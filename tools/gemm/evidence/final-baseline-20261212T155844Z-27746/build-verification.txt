@@ -1,0 +1,22 @@
+2026-12-13T00:34:35+08:00
+hsun-MS-7C02
+/home/hsun/aaml/final-baseline-20261212T155844Z-27746
+8cf3d6968b5d58fb2cef9fc25cbcfbf30cf7bbd950e1e7ceb0860980d204d07a  Platform/sw/models/bert_medium_int8.tflite
+445edf6218f8cfa78b66ba4cd8a1796a21531c70bfa62137a2f4e2b0f3c56fa6  Platform/sw/models/public_testbench.h
+b4be47efb011f8b8b614d3ccc56c20d79d73e667cbd82a2dad4267f7ebe69f14  Platform/sw/models/bert_stream_fe_profile.cc
+72494acfb7a7bc0e258ccc8c394cd9a39129bdb1dad57cdefa38ed3f4e968cca  Platform/sw/app/tflm_runner.cc
+2b4ca5e5be720f67c9a540aef84a0cce1c45f1a61cb1b63c235bf03965d78c38  Platform/build/out.bit
+c58e9dcebfea1713e878e0d24ab405b641c91921e57263e361061a32df815e6b  Platform/build/sw/main.bin
+98701fccac6617a5c25420e54729f3713005df262cc6f261814231ef55406952  board-baseline.log
+6e600af93e0f2e432040005f7be11544041a12ae0a3aff16a8509a684857ff7d  usb-reconnect-2.log
+23a1814962e79d68ddf6958aa6c6658a9391683f6fe4e7533d9378151f2c6609  usb-reconnect.log
+1f79442bb37f6ead980b09666e9ec98b628a434add9311de319e871db5f36bc3  sw-build.log
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  sw-build.exit
+3825888 bytes Platform/build/out.bit
+42640524 bytes Platform/build/sw/main.bin
+sw_build exit: 0
+Model byte count: 42311176 exact matches in main.bin: 1
+Bus 003 Device 062: ID 0403:6010 Future Technology Devices International, Ltd FT2232C/D/H Dual UART/FIFO IC
+ls: cannot access '/dev/ttyUSB*': No such file or directory
+ls: cannot access '/dev/serial/by-id/': No such file or directory
+3-2 serial absent

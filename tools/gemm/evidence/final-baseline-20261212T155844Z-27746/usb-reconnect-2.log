@@ -1,0 +1,43 @@
+2026-12-13T00:19:18+08:00
+Resetting Digilent USB Device ... failed [No such device]
+/:  Bus 04.Port 1: Dev 1, Class=root_hub, Driver=xhci_hcd/4p, 5000M
+/:  Bus 03.Port 1: Dev 1, Class=root_hub, Driver=xhci_hcd/4p, 480M
+/:  Bus 02.Port 1: Dev 1, Class=root_hub, Driver=xhci_hcd/4p, 10000M
+/:  Bus 01.Port 1: Dev 1, Class=root_hub, Driver=xhci_hcd/10p, 480M
+ls: cannot access '/dev/serial/by-id/': No such file or directory
+2026-12-13T00:19:34+08:00
+Dec 13 00:17:58 hsun-MS-7C02 kernel: ftdi_sio ttyUSB1: FTDI USB Serial Device converter now disconnected from ttyUSB1
+Dec 13 00:17:58 hsun-MS-7C02 kernel: usb 3-2: reset high-speed USB device number 60 using xhci_hcd
+Dec 13 00:17:58 hsun-MS-7C02 kernel: usb 3-2: device descriptor read/64, error -32
+Dec 13 00:17:58 hsun-MS-7C02 kernel: usb 3-2: device firmware changed
+Dec 13 00:17:58 hsun-MS-7C02 kernel: usb 3-2: USB disconnect, device number 60
+Dec 13 00:17:59 hsun-MS-7C02 kernel: usb 3-2: new high-speed USB device number 61 using xhci_hcd
+Dec 13 00:17:59 hsun-MS-7C02 kernel: usb 3-2: New USB device found, idVendor=0403, idProduct=6010, bcdDevice= 7.00
+Dec 13 00:17:59 hsun-MS-7C02 kernel: usb 3-2: New USB device strings: Mfr=1, Product=2, SerialNumber=3
+Dec 13 00:17:59 hsun-MS-7C02 kernel: usb 3-2: Product: Digilent USB Device
+Dec 13 00:17:59 hsun-MS-7C02 kernel: usb 3-2: Manufacturer: Digilent
+Dec 13 00:17:59 hsun-MS-7C02 kernel: usb 3-2: SerialNumber: 210319BE75FD
+Dec 13 00:17:59 hsun-MS-7C02 kernel: usb 3-2: Detected FT2232H
+Dec 13 00:17:59 hsun-MS-7C02 kernel: usb 3-2: FTDI USB Serial Device converter now attached to ttyUSB0
+Dec 13 00:17:59 hsun-MS-7C02 kernel: usb 3-2: Detected FT2232H
+Dec 13 00:17:59 hsun-MS-7C02 kernel: usb 3-2: FTDI USB Serial Device converter now attached to ttyUSB1
+Dec 13 00:19:18 hsun-MS-7C02 kernel: ftdi_sio ttyUSB0: FTDI USB Serial Device converter now disconnected from ttyUSB0
+Dec 13 00:19:18 hsun-MS-7C02 kernel: ftdi_sio ttyUSB1: FTDI USB Serial Device converter now disconnected from ttyUSB1
+Dec 13 00:19:18 hsun-MS-7C02 kernel: usb 3-2: reset high-speed USB device number 61 using xhci_hcd
+Dec 13 00:19:18 hsun-MS-7C02 kernel: usb 3-2: device descriptor read/all, error -32
+Dec 13 00:19:18 hsun-MS-7C02 kernel: usb 3-2: reset high-speed USB device number 61 using xhci_hcd
+Dec 13 00:19:18 hsun-MS-7C02 kernel: usb 3-2: device firmware changed
+Dec 13 00:19:18 hsun-MS-7C02 kernel: usb 3-2: USB disconnect, device number 61
+Dec 13 00:19:18 hsun-MS-7C02 kernel: usb 3-2: new high-speed USB device number 62 using xhci_hcd
+Dec 13 00:19:19 hsun-MS-7C02 kernel: usb 3-2: New USB device found, idVendor=0403, idProduct=6010, bcdDevice= 7.00
+Dec 13 00:19:19 hsun-MS-7C02 kernel: usb 3-2: New USB device strings: Mfr=1, Product=2, SerialNumber=3
+Dec 13 00:19:19 hsun-MS-7C02 kernel: usb 3-2: can't set config #1, error -32
+/:  Bus 04.Port 1: Dev 1, Class=root_hub, Driver=xhci_hcd/4p, 5000M
+/:  Bus 03.Port 1: Dev 1, Class=root_hub, Driver=xhci_hcd/4p, 480M
+/:  Bus 02.Port 1: Dev 1, Class=root_hub, Driver=xhci_hcd/4p, 10000M
+/:  Bus 01.Port 1: Dev 1, Class=root_hub, Driver=xhci_hcd/10p, 480M
+ls: cannot access '/dev/serial/by-id/': No such file or directory
+Couldn't open device, some information will be missing
+  iSerial                 3 
+      iInterface              2 
+      iInterface              2 
