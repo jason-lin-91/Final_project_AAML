@@ -1,0 +1,55 @@
+$ /var/folders/gw/3lsr5mls1g994ws0pw7kx7140000gn/T/gemm-pc-kbz48u53/public-baseline /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/sw/models/bert_medium_int8.tflite
+Profile: bert_medium_classifier
+Input profile: public text fixtures
+Output profile: golden outputs check, tolerance=0.000100
+Samples: 5
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+public_test_0 output[0] actual=0.0766530782 (0x3d9cfc4a) golden=0.0766530037 (0x3d9cfc40) abs_error=7.4505806e-08 exact=FAIL
+public_test_0 output[1] actual=0.204408199 (0x3e515062) golden=0.204408005 (0x3e515055) abs_error=1.93715096e-07 exact=FAIL
+Public fixture byte check 0: FAIL
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+public_test_1 output[0] actual=0.101352401 (0x3dcf91d9) golden=0.101351999 (0x3dcf91a3) abs_error=4.02331352e-07 exact=FAIL
+public_test_1 output[1] actual=0.186522484 (0x3e3effc0) golden=0.186522007 (0x3e3effa0) abs_error=4.76837158e-07 exact=FAIL
+Public fixture byte check 1: FAIL
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+public_test_2 output[0] actual=0.0170340165 (0x3c8b8aec) golden=0.0170329995 (0x3c8b88ca) abs_error=1.01700425e-06 exact=FAIL
+public_test_2 output[1] actual=0.0962421969 (0x3dc51aa1) golden=0.0962420031 (0x3dc51a87) abs_error=1.93715096e-07 exact=FAIL
+Public fixture byte check 2: FAIL
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+public_test_3 output[0] actual=0.094538793 (0x3dc19d8e) golden=0.0945390016 (0x3dc19daa) abs_error=2.08616257e-07 exact=FAIL
+public_test_3 output[1] actual=0.215480313 (0x3e5ca6df) golden=0.21548 (0x3e5ca6ca) abs_error=3.12924385e-07 exact=FAIL
+Public fixture byte check 3: FAIL
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+public_test_4 output[0] actual=0.0306612309 (0x3cfb2d43) golden=0.0306609999 (0x3cfb2cc7) abs_error=2.30967999e-07 exact=FAIL
+public_test_4 output[1] actual=0.160119757 (0x3e23f66f) golden=0.160119995 (0x3e23f67f) abs_error=2.38418579e-07 exact=FAIL
+Public fixture byte check 4: FAIL
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+Public fixture byte check: 0/5 cases pass

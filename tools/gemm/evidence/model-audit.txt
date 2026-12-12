@@ -1,0 +1,34 @@
+subgraphs=1
+ops=358 fc=50 bmm=16 fc_weights_per_channel=50
+shared input=166
+  fc op=17 output_scale=0.0391594 output_zero_point=-3 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._0/attention/self/key/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._0/attention/self/key/BiasAdd
+  fc op=20 output_scale=0.0377627 output_zero_point=0 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._0/attention/self/query/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._0/attention/self/query/BiasAdd
+  fc op=28 output_scale=0.0353601 output_zero_point=-13 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._0/attention/self/value/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._0/attention/self/value/BiasAdd
+shared input=208
+  fc op=59 output_scale=0.0614741 output_zero_point=11 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._1/attention/self/key/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._1/attention/self/key/BiasAdd
+  fc op=62 output_scale=0.0871223 output_zero_point=22 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._1/attention/self/query/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._1/attention/self/query/BiasAdd
+  fc op=70 output_scale=0.0304467 output_zero_point=4 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._1/attention/self/value/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._1/attention/self/value/BiasAdd
+shared input=250
+  fc op=101 output_scale=0.042239 output_zero_point=10 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._2/attention/self/key/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._2/attention/self/key/BiasAdd
+  fc op=104 output_scale=0.0499866 output_zero_point=-11 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._2/attention/self/query/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._2/attention/self/query/BiasAdd
+  fc op=112 output_scale=0.0290756 output_zero_point=19 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._2/attention/self/value/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._2/attention/self/value/BiasAdd
+shared input=292
+  fc op=143 output_scale=0.0372134 output_zero_point=17 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._3/attention/self/key/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._3/attention/self/key/BiasAdd
+  fc op=146 output_scale=0.0406265 output_zero_point=14 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._3/attention/self/query/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._3/attention/self/query/BiasAdd
+  fc op=154 output_scale=0.0228724 output_zero_point=-4 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._3/attention/self/value/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._3/attention/self/value/BiasAdd
+shared input=334
+  fc op=185 output_scale=0.0386856 output_zero_point=-4 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._4/attention/self/key/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._4/attention/self/key/BiasAdd
+  fc op=188 output_scale=0.0457911 output_zero_point=-11 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._4/attention/self/query/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._4/attention/self/query/BiasAdd
+  fc op=196 output_scale=0.0147196 output_zero_point=-14 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._4/attention/self/value/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._4/attention/self/value/BiasAdd
+shared input=376
+  fc op=227 output_scale=0.0316312 output_zero_point=0 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._5/attention/self/key/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._5/attention/self/key/BiasAdd
+  fc op=230 output_scale=0.0516397 output_zero_point=6 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._5/attention/self/query/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._5/attention/self/query/BiasAdd
+  fc op=238 output_scale=0.0239533 output_zero_point=30 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._5/attention/self/value/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._5/attention/self/value/BiasAdd
+shared input=418
+  fc op=269 output_scale=0.0314386 output_zero_point=10 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._6/attention/self/key/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._6/attention/self/key/BiasAdd
+  fc op=272 output_scale=0.0501216 output_zero_point=22 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._6/attention/self/query/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._6/attention/self/query/BiasAdd
+  fc op=280 output_scale=0.0233401 output_zero_point=9 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._6/attention/self/value/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._6/attention/self/value/BiasAdd
+shared input=460
+  fc op=311 output_scale=0.0312758 output_zero_point=-5 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._7/attention/self/key/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._7/attention/self/key/BiasAdd
+  fc op=314 output_scale=0.0474478 output_zero_point=7 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._7/attention/self/query/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._7/attention/self/query/BiasAdd
+  fc op=322 output_scale=0.0195423 output_zero_point=2 tensor=model/tf_bert_for_sequence_classification/bert/encoder/layer_._7/attention/self/value/Tensordot;model/tf_bert_for_sequence_classification/bert/encoder/layer_._7/attention/self/value/BiasAdd
