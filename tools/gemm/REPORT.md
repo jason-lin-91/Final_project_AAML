@@ -19,6 +19,12 @@ B、C、25 筆逐 op 驗證與板測均未做。模型與原有 checker、golden
 
 **需要澤勳決定。** 若 A1 以現有課程 checker 的通過條件驗收，後續可由這份原版 TFLM 生成 25 筆逐 op 的 byte 基準，所有 GEMM 版本對它比對。若公開 golden 也必須逐 byte 相同，維持現行停止點。
 
+## 原版板測嘗試
+
+依澤勳追加的指示，嘗試把原始 commit `5ace82f` 的軟硬體送往 `labpc2`，使用既有 `make prog`、`make run` 和選單 `t` 跑 BERT 公開測資。啟用 `USE_SOFTWARE_CFU=1`，使用 8,000,000-byte arena。SSH 在傳輸前回報 `Operation not permitted`，板測未做，板上 cycles 待量。[SSH 原始輸出](evidence/board-baseline-ssh.log)
+
+在能 SSH 到 `labpc2` 的 Mac Terminal，從本 repo 執行 `bash tools/gemm/run_board_baseline.sh`。腳本會顯示板測 log 的遠端路徑。`main>` 出現後按 `t`。已用模擬的 SSH 和板上工具驗證指令順序、參數及 log 擷取，實際 Vivado 和 FPGA 執行待驗證。[上板腳本](run_board_baseline.sh)
+
 ## 各項狀態
 
 | 項目 | 狀態 |
