@@ -1,8 +1,8 @@
 # GEMM driver 進度回報
 
-2026-12-12。原版 TFLM 的 Mac 編譯與五筆公開推論完成，課程原有 checker 5/5 通過。
+2026-12-13。原版 TFLM 在 Mac 和 FPGA 各通過五筆課程 golden。板上合計 [263,304,313,514 cycles](evidence/final-baseline-20261212T155844Z-27746/uart.txt)，實際加速倍率待量。
 A1 與公開 golden 的 float32 逐 byte 檢查為 0/5。依派工停在 A1。
-B、C、25 筆逐 op 驗證均未做。原版板測進度見下方。模型與原有 checker、golden 的 SHA-256 均相符。
+B、C、25 筆逐 op 驗證均未做。已另完成[效能分析](PERFORMANCE.md)與[組員合併提案](TEAM_HANDOFF.md)。模型與原有 checker、golden 的 SHA-256 均相符。
 
 ## A1 結果與重跑
 
@@ -15,22 +15,33 @@ B、C、25 筆逐 op 驗證均未做。原版板測進度見下方。模型與�
 | 原版 profile checker，既有絕對容許值 0.0001 | 5/5 |
 | 原版模型輸出與公開 float32 golden 逐 byte | 0/5，十個 float 的 bits 均不同 |
 
-第一個差異是 `public_test_0` 的 output[0]。原版 `0.0766530782`（`0x3d9cfc4a`），golden `0.0766530037`（`0x3d9cfc40`），絕對差約 7.45 × 10⁻⁸。最大差異出現在 `public_test_2` 的 output[0]。原版 `0.0170340165`（`0x3c8b8aec`），golden `0.0170329995`（`0x3c8b88ca`），絕對差約 1.017 × 10⁻⁶。公開 fixture 中的 float 常值只寫到小數第六位，課程規格頁的示範也顯示 case 2 的第一個值為 Actual 0.017034、Golden 0.017033。這次只量了模型末端輸出，第一個逐 op 差異未做定位。[公開 fixture](../../Platform/sw/models/public_testbench.h#L114) · [原 checker](../../Platform/sw/models/bert_stream_fe_profile.cc#L89) · [課程規格](https://nycu-caslab.github.io/AAML2026/project/final_project.html#golden-test) · [完整推論輸出](evidence/public-baseline.txt)
+第一個差異是 `public_test_0` 的 output[0]。原版 `0.0766530782`（`0x3d9cfc4a`），golden `0.0766530037`（`0x3d9cfc40`），絕對差約 7.45 × 10⁻⁸。最大差異出現在 `public_test_2` 的 output[0]。原版 `0.0170340165`（`0x3c8b8aec`），golden `0.0170329995`（`0x3c8b88ca`），絕對差約 1.017 × 10⁻⁶。公開 fixture 中的 float 常值只寫到小數第六位，課程規格頁的示範也顯示 case 2 的第一個值為 Actual 0.017034、Golden 0.017033。這次只量了模型末端輸出，第一個逐 op 差異未做定位。[公開 fixture](../../Platform/sw/models/public_testbench.h#L114) · [原 checker](../../Platform/sw/models/bert_stream_fe_profile.cc#L104) · [課程規格](https://nycu-caslab.github.io/AAML2026/project/final_project.html#golden-test) · [完整推論輸出](evidence/public-baseline.txt)
 
 **需要澤勳決定。** 若 A1 以現有課程 checker 的通過條件驗收，後續可由這份原版 TFLM 生成 25 筆逐 op 的 byte 基準，所有 GEMM 版本對它比對。若公開 golden 也必須逐 byte 相同，維持現行停止點。
 
-## 原版板測（2026-12-12 至 12-13，台北時間）
+## 原版板測（2026-12-13，台北時間）
 
-**目前停在 `make prog` 的 JTAG 燒錄。** 已產生 bitstream，尚未執行 `make run`、進入 `main>` 或送出 `t`。五筆 `public_test_0` 至 `public_test_4` 的板上 golden 均未測，逐筆及總 Invoke cycles、實際加速倍率均待量。Mac checker 的結果另見上方。
+**五筆公開測資全部 PASS，總計 263,304,313,514 Invoke cycles。** 65 MHz 下約 4,050.836 秒，平均每筆 810.167 秒。只計 [Invoke](../../Platform/sw/app/tflm_runner.cc#L82) 的時間。實際硬體加速倍率待量。[UART 文字摘錄](evidence/final-baseline-20261212T155844Z-27746/uart.txt)可直接閱讀，[完整原始 log](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log)保留上板、重試與傳輸紀錄。
 
-- 來源為 [上板腳本](run_board_baseline.sh) 版本 `9194373` 固定的 `5ace82fd26a976fe0d868329087c823f4afa19cc`。本機與遠端模型、公開測資及 golden、checker、runner 符合[原版 SHA-256](baseline_inputs.sha256)。使用 `bert_medium_int8.tflite`、`bert_stream_fe`、`TENSOR_ARENA_SIZE=8000000`、`USE_SOFTWARE_CFU=1`。僅授權原版基準，不延伸至 GEMM 驗證。
-- 沙箱內 SSH 回報 `ssh: connect to host 140.113.213.93 port 22: Operation not permitted`，沙箱外同一指令回傳 `hsun-MS-7C02`。使用 PTY 執行 `bash tools/gemm/run_board_baseline.sh`，遠端用 tmux 防斷線。前兩次在隔離網路的環境中，Vivado 讀取主機資訊時中止。保留 [第一次 log](evidence/final-baseline-20261212T155103Z-27539/board-baseline.log)、[第一次 crash trace](evidence/final-baseline-20261212T155103Z-27539/hs_err_pid2662029.log)、[第二次 log](evidence/final-baseline-20261212T155544Z-27673/board-baseline.log)、[第二次 crash trace](evidence/final-baseline-20261212T155544Z-27673/hs_err_pid2663761.log)。
-- 第三次讓 `make prog` 使用原生環境。[原版 BD 位寬警告](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L136)仍在，未修改 RTL。Vivado 2024.1 [成功寫出 bitstream](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1311)，[WNS 為 0.601 ns](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1365)。首次燒錄與 USB 重連後的重試都回報 `ERROR: [Labtoolstcl 44-469] There is no current hw_target.`。[首次失敗](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1414)和[重試失敗](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1489)均保留在完整 log 中。重試沿用官方流程，僅以 `tee -a` 附加紀錄。
-- Digilent `210319BE75FD` 的 [USB 狀態讀取失敗](evidence/final-baseline-20261212T155844Z-27746/usb-reconnect.log)。對同板做兩次 USB 重連，裝置編號 60 → 61 → 62。第二次後核心回報 [can't set config #1, error -32](evidence/final-baseline-20261212T155844Z-27746/usb-reconnect-2.log#L34)，之後序號與 UART 消失。現有帳號無法直接重啟該埠。未確認根因。需要現場重新連接 USB 並確認供電。
-- 遠端目錄 `labpc2:~/aaml/final-baseline-20261212T155844Z-27746/`。已回收[完整 board-baseline.log](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log)，SHA-256 與遠端相同，為 `98701fccac6617a5c25420e54729f3713005df262cc6f261814231ef55406952`。
-- 在同目錄另行執行官方 [`make -C Platform sw_build`](../../Platform/Makefile#L30)，參數同上。[編譯 log](evidence/final-baseline-20261212T155844Z-27746/sw-build.log) 和 [退出碼 0](evidence/final-baseline-20261212T155844Z-27746/sw-build.exit) 已收回。已檢查 42,640,524 bytes 的 `main.bin` 中完整原版模型出現一次。[建置產物、原始檔與 log 雜湊及 00:34:35 裝置狀態](evidence/final-baseline-20261212T155844Z-27746/build-verification.txt) 已保存。編譯與板測 PTY 都已結束。
+| 測資 | 課程 golden | Invoke cycles | 秒，依 cycles 換算 |
+|---|---|---:|---:|
+| [public_test_0](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1637) | PASS | 52,662,757,035 | 810.196 |
+| [public_test_1](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1651) | PASS | 52,663,791,728 | 810.212 |
+| [public_test_2](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1665) | PASS | 52,662,286,710 | 810.189 |
+| [public_test_3](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1679) | PASS | 52,660,629,276 | 810.164 |
+| [public_test_4](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1693) | PASS | 52,654,848,765 | 810.075 |
+| [板上總計](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1700) | 5 PASS / 0 FAIL | 263,304,313,514 | 4,050.836 |
 
-**接續方式**　確認同一序號和 UART 恢復、無占用，先查遠端目錄原始檔雜湊、最新 log 和程序，避免重送。使用該目錄的 `Platform/build/out.bit`，以 [上板腳本](run_board_baseline.sh) 內的相同環境和指令重跑 `make prog`、`make run`，保留已有 log。僅在 `make run` 階段使用只開 localhost 的臨時網路環境，避免 [JTAG 服務](../../Platform/hw/jtag_server.tcl) 對外開放。看到實際 `main>` 後送一次 `t`，等五筆 summary、總 cycles 及選單回來後按 Ctrl-C。收回 log，核對 SHA-256、五筆 golden、逐筆 cycles 加總與板上總數。
+- 來源為 [`5ace82fd26a976fe0d868329087c823f4afa19cc`](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1493)，使用 [`9194373` 的腳本](run_board_baseline.sh)，`bert_medium_int8.tflite`、`bert_stream_fe`、8,000,000 bytes arena、[`USE_SOFTWARE_CFU=1`](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1591)。[四項輸入雜湊](evidence/final-baseline-20261212T155844Z-27746/build-verification.txt#L4)和[預先紀錄](baseline_inputs.sha256)核對過。重連後 [out.bit 與 main.bin](evidence/final-baseline-20261212T155844Z-27746/usb-port-recovery.log#L21) 也核對一致。
+- [官方燒錄成功](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1564)後由 `make run` 重新編譯並上傳，看到 [`main>` 後只送一次 `t`](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1619)。逐筆核對兩個輸出、狀態及時脈，五筆獨立相加與板上 summary 一致。每筆時間和總時間機器輸出均為截斷的整數 ms。04:19 返回選單後 Ctrl-C 正常離開，本次工作啟動的 Vivado、JTAG 相關程序已結束，USB 與 UART 已釋放。
+- 遠端 `labpc2:~/aaml/final-baseline-20261212T155844Z-27746/board-baseline.log` 與本機原檔共 4,465,814 bytes，SHA-256 均為 `a4356462a75cac3e933767773b763698ab96641f181daf9047db1764d633a228`。原始 log 混用換行及傳輸進度控制字元，僅對此檔停用 Git 文字轉換。UART 摘錄從功能驗證標題至總時間，只將 CRLF 轉成 LF。
+- 板上採[課程原始容許值](../../Platform/sw/models/bert_stream_fe_profile.cc#L104)。例如 [public_test_2](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1665) 顯示 0.017034 與 0.017033，判定 PASS。這份結果不解除上方 A1 的額外逐 byte 停止點，也未測新硬體。後續可看[效能方案](PERFORMANCE.md)與[分工、介面和合併順序](TEAM_HANDOFF.md)。
+
+### 重試歷程
+
+- 第一次沙箱內 SSH 回報 `ssh: connect to host 140.113.213.93 port 22: Operation not permitted`，沙箱外同一指令回傳 `hsun-MS-7C02`。在 PTY 執行腳本，遠端用 tmux 防斷線。前兩次在隔離網路環境中，Vivado 讀取主機資訊時中止。保留 [第一次 log](evidence/final-baseline-20261212T155103Z-27539/board-baseline.log)、[第一次 crash](evidence/final-baseline-20261212T155103Z-27539/hs_err_pid2662029.log)、[第二次 log](evidence/final-baseline-20261212T155544Z-27673/board-baseline.log)、[第二次 crash](evidence/final-baseline-20261212T155544Z-27673/hs_err_pid2663761.log)。
+- `make prog` 改回原生環境，僅在 `make run` 以臨時 network namespace 限制 [JTAG 服務](../../Platform/hw/jtag_server.tcl) 只能透過 localhost 使用。未修改官方檔案。原設計有 [BD 位寬警告](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L136)，Vivado 2024.1 [產生 bitstream](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1311)，[WNS 0.601 ns](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1365)。[第一次燒錄](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1414)與[第一次重試](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1489)出現 `ERROR: [Labtoolstcl 44-469] There is no current hw_target.`。等待連線期間另行執行同參數的 [sw_build](evidence/final-baseline-20261212T155844Z-27746/sw-build.log)，[退出碼 0](evidence/final-baseline-20261212T155844Z-27746/sw-build.exit)，已核對原版模型完整嵌入。
+- [兩次 USB 重連](evidence/final-baseline-20261212T155844Z-27746/usb-reconnect.log)過程有 [can't set config #1, error -32](evidence/final-baseline-20261212T155844Z-27746/usb-reconnect-2.log#L34)。使用者執行單埠重連後，[03:02:54 恢復同一 Digilent 序號及 UART](evidence/final-baseline-20261212T155844Z-27746/usb-port-recovery.log#L3)。既有目錄採腳本內同一套命令再次執行 `make prog`、`make run`，以 `tee -a` 追加紀錄。確認最終原檔開頭逐 byte 保留 `f1b672f` 的兩次燒錄失敗紀錄，成功輪從[第 1493 行](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1493)開始。
 
 ## 各項狀態
 
@@ -44,7 +55,7 @@ B、C、25 筆逐 op 驗證均未做。原版板測進度見下方。模型與�
 | C5 Q/K/V 輸入重用，C6 FFN 串接，C7 少算介面 | 未做 |
 | 開關組合、反向測試、動態路徑計數、ASan/UBSan | 未做 |
 | 原版板測 | 詳見上方原版板測紀錄 |
-| 指令數、傳輸 bytes、MAC 數 | 待量 |
+| 指令數、傳輸 bytes、MAC 數 | 動態值待量，已做[靜態 MAC 計算與排程估算](evidence/workload.txt#L361) |
 | 指定 FC 的逐項手算例 | 未做 |
 
 ## 已知事實的查核

@@ -6,7 +6,7 @@
 
 ## 先分清楚兩個比較對象
 
-- **自己的加速倍率**用[原版五筆 Invoke](REPORT.md)除以候選同五筆的總時間。原版計時只包 [interpreter.Invoke()](../../Platform/sw/app/tflm_runner.cc#L81)。同頻可用總 cycles 相除，異頻用 `(C原 / f原) ÷ (C新 / f新)`。另列單筆時間，避免平均掩蓋某些輸入退化。
+- **自己的加速倍率**用[原版五筆 Invoke](evidence/final-baseline-20261212T155844Z-27746/uart.txt)的 263,304,313,514 cycles ÷ 65,000,000 Hz（約 4,050.836 秒），除以候選同五筆的總時間。原版計時只包 [interpreter.Invoke()](../../Platform/sw/app/tflm_runner.cc#L81)。同頻可用總 cycles 相除，異頻用 `(C原 / f原) ÷ (C新 / f新)`。另列單筆時間，避免平均掩蓋某些輸入退化。
 - **課程基本門檻**還要實作 FC 與 BMM 硬體加速、通過輸出驗證、時脈以 5 MHz 為單位、slack 非負，效能至少達到 SIMD MAC 加 AXI burst 的參考實作。[評分規定](https://nycu-caslab.github.io/AAML2026/project/final_project.html#grading-policy)把基本要求和 latency 排名分開。該參考實作的同條件總時間尚未取得，請團隊向 TA 索取版本、設定和數字。單靠今晚的軟體時間無法判定過門檻。
 
 ## 1　先量四種工作
