@@ -16,6 +16,7 @@
 #include "tflm_ops.h"
 #ifdef GEMM_SUITE
 #include "gemm_driver.h"
+#include "gemm_plan.h"
 #endif
 
 void reset_profile_state();
@@ -35,12 +36,45 @@ int sample, next_op;
 #ifdef GEMM_SUITE
 bool queried[kOps][8];
 int queries;
-bool full_schedule(int current, int op, int head, gemm::Plan*) {
+enum TestPlan { Full, Exact, Poison, Discard };
+TestPlan mode;
+bool skip_qk, only_cls;
+size_t compared, payload;
+int ignored, partial, selected;
+std::vector<int8_t> original[kOps];
+int8_t poison[125*2048];
+bool affected(int op) { return op < 328 ? skip_qk : only_cls; }
+
+// Oracle-only positive control. No other variant loads original activations.
+// Read a whole sample ahead to allow a fused producer to query its consumer.
+bool read_preserved() {
+  const long pos = std::ftell(trace);
+  if (pos < 0) return false;
+  for (int i = 0; i < kOps; ++i) {
+    int32_t h[6];
+    if (std::fread(h, sizeof(h), 1, trace) != 1 || h[0] != sample ||
+        h[1] != i || h[4] < 0 || h[4] > 8 || h[5] <= 0 ||
+        std::fseek(trace, h[4]*sizeof(int), SEEK_CUR)) return false;
+    if (gemm::live::keep_rows(i) >= 0) {
+      if (h[5] != 125*gemm::live::cols(i)*(gemm::live::bmm(i) ? 8 : 1)) return false;
+      original[i].resize(h[5]);
+      if (std::fread(original[i].data(), 1, h[5], trace) != size_t(h[5])) return false;
+    } else if (std::fseek(trace, h[5], SEEK_CUR)) return false;
+  }
+  return !std::fseek(trace, pos, SEEK_SET);
+}
+bool full_schedule(int current, int op, int head, gemm::Plan* out) {
   if (current != sample || op < 0 || op >= kOps || head < 0 || head >= 8 ||
       queried[op][head]) std::abort();
   queried[op][head] = true;
   ++queries;
-  return false;
+  if (!affected(op) || !gemm::discard_dead_rows(current, op, head, out)) return false;
+  ++selected;
+  if (mode == Discard) return true;
+  out->discard = false;
+  out->bytes = 125*gemm::live::cols(op);
+  out->preserved = mode == Exact ? original[op].data()+head*out->bytes : poison;
+  return true;
 }
 #endif
 Clock::time_point start;
@@ -63,7 +97,24 @@ void check(const void* data, size_t size, int op, int tensor, const char* field)
   reference.resize(size);
   require(std::fread(reference.data(), 1, size, trace) == size, "truncated baseline");
   const auto* bytes = static_cast<const uint8_t*>(data);
-  if (std::memcmp(reference.data(), bytes, size) == 0) return;
+#ifdef GEMM_SUITE
+  if (!std::strcmp(field, "output")) {
+    payload += size;
+    if (mode >= Poison && affected(op)) {
+      const int keep = gemm::live::prefix(op, int(size));
+      require(keep >= 0 && size_t(keep) <= size, "invalid live extent");
+      ignored += keep == 0;
+      partial += keep > 0 && size_t(keep) < size;
+      if (mode == Poison && gemm::live::keep_rows(op) >= 0) {
+        for (size_t i = keep; i < size; ++i)
+          require(bytes[i] == 0x33, "missing poison in skipped output");
+      }
+      size = keep;
+    }
+    compared += size;
+  }
+#endif
+  if (!size || std::memcmp(reference.data(), bytes, size) == 0) return;
   size_t first = 0;
   while (first < size && reference[first] == bytes[first]) ++first;
   std::fprintf(stderr,
@@ -119,10 +170,21 @@ int main(int argc, char** argv) {
   const int cases = std::atoi(argv[5]);
   require(cases >= 1 && cases <= 25, "cases out of range");
 #ifdef GEMM_SUITE
-  const char* suffix = std::strstr(argv[4], "_planner");
+  const char* suffix = std::strchr(argv[4], '_');
   char base[48] = {};
   if (suffix) {
-    require(!std::strcmp(suffix, "_planner") && size_t(suffix-argv[4]) < sizeof(base),
+    if (!std::strcmp(suffix, "_exact")) mode = Exact;
+    else if (!std::strcmp(suffix, "_poison")) mode = Poison;
+    else if (!std::strcmp(suffix, "_dead") || !std::strcmp(suffix, "_qk") ||
+             !std::strcmp(suffix, "_cls")) mode = Discard;
+    else if (std::strncmp(argv[4], "fault_", 6) == 0) suffix = nullptr;
+    else require(!std::strcmp(suffix, "_planner"), "unknown planner");
+  }
+  if (suffix) {
+    skip_qk = mode != Full && std::strcmp(suffix, "_cls");
+    only_cls = mode != Full && std::strcmp(suffix, "_qk");
+    if (mode == Poison) std::memset(poison, 0x33, sizeof(poison));
+    require(size_t(suffix-argv[4]) < sizeof(base),
             "planner suffix");
     std::memcpy(base, argv[4], suffix-argv[4]);
   }
@@ -185,7 +247,9 @@ int main(int argc, char** argv) {
     check(mask->data.raw, mask->bytes, -1, 0, "input");
     check(ids->data.raw, ids->bytes, -1, 1, "input");
 #ifdef GEMM_SUITE
-    queries = 0;
+    if (mode == Exact) require(read_preserved(), "oracle control");
+    queries = selected = ignored = partial = 0;
+    compared = payload = 0;
     std::memset(queried, 0, sizeof(queried));
     if (!gemm::enabled()) gemm::begin_sample(sample);
 #endif
@@ -193,6 +257,13 @@ int main(int argc, char** argv) {
 #ifdef GEMM_SUITE
     if (suffix) require(queries == 50+16*8, "planner coverage");
     require(gemm::end_sample(), "driver validation failed");
+    if (mode != Full) {
+      const bool masked = mode >= Poison;
+      require(selected == skip_qk*60+only_cls*3 && ignored == masked*skip_qk*42 &&
+              partial == masked*only_cls*25, "plan scope");
+      std::printf("LIVE sample=%d decisions=%d ignored=%d partial=%d compared=%zu total=%zu\n",
+                  sample, selected, ignored, partial, compared, payload);
+    }
 #endif
     if (sample < 5) model_io_verify_output(output, sample);
     std::printf("TRACE_OK sample=%d ops=%d\n", sample, next_op);

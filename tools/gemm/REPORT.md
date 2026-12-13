@@ -123,3 +123,9 @@
 從 9c7c491 驗證外部審查。依序處理正式 runner 生命週期、最小 L2、固定命令格式、少算表及驗證、來源核對與效能限制。只做本機，無 RTL、上板、merge 或 push。暫存 Platform/build/integration，保留 tools/gemm/evidence/integration。原始四檔 SHA 核對成功。正式流程的選用設定由 project.mk 提供，保持全關預設。
 
 舊版只在第一筆重設確實於第二筆 op 17 FC index 停止，舊版亦接受 dirty 及換 HEAD。新的 minimal 25 筆逐 op 通過，每筆命令固定 1,545。正式 runner 純版在同一程序兩輪 5/5，觀測建置中。下一步讓 mock 只接收固定格式。原版 9c7c491 的 Linux 測試在本機 Docker gcc:11 斷網隔離副本執行，輸出 Platform/build/claude-timing/linux。
+
+固定格式已接到 mock，核心測試通過，補強欄位拒絕測試中。第一輪 counters、observed 的 2 × 5 逐筆驗證通過，off 編譯中。第 4 項開始，bash tools/gemm/proof/proof.sh tools/gemm/evidence/integration/proof 取得 Prepare 參數與活資料範圍，測試暫存 Platform/build/gemm-proof。全算及保留正確值一律全比，僅垃圾值與不複製實驗依已證明的下游範圍比對。
+
+初版 handoff_dead 的跳算、遮罩與 checker 已進入整模型驗證。開始 6 組 × 5 種表和回歸組的 pc_suite.py，主控台 Platform/build/integration/release.log，原始紀錄 tools/gemm/evidence/integration/pc。未做上板。
+
+Wire 已通過 host、scalar、ASan+UBSan，正式圖測試關閉版和開啟版各 3580 op 全比成功。六個 MUL 常數由原版 Prepare 全 256 值及 graph 消費者分析證實，mask 限制於測試。用整合後的來源重新驗收 python3 tools/gemm/native_flow.py --pc tools/gemm/evidence/integration/pc --out tools/gemm/evidence/integration/native-final --jobs 3，主控台 Platform/build/integration/native-final.log。

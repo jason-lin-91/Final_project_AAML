@@ -77,3 +77,7 @@ FFN 只在已固定的相鄰兩個 FC 上串接。第一個 FC 完整量化後�
 ## 正式 runner 的本機測試
 
 最新版本由 TFLM 的 FC Init、FC 和 BMM Prepare 記錄節點身分。每次第一個 FC Eval 自行開始該次推論。保留原始 runner、MicroGraph、預設全關與既有 Makefile。使用 [minimal.mk](minimal.mk) 作為乾淨測試副本的 Platform/sw/project.mk 可明確選擇 L2 軟體 mock，兩類 C++ 編譯命令都要看見開關。這是本機驗證設定，尚未接上 RTL。GEMM_AUTO_TRACE 預設關閉，開啟時在最後一個 FC 印出計數，會污染 Invoke 計時。
+
+## 少算表實驗
+
+[Prepare 證明](proof/proof.sh)固定模型與參數。先跑 bash tools/gemm/proof/proof.sh，再用 pc_suite.py 測六組 handoff、fast64、fastall、all、mix、wide。每組加後綴 _exact 會在測試程式讀取當筆原版輸出作為保存區，逐 byte 全比，限正確性實驗。_poison 只複製 0x33，_dead 不複製，兩者依 [下游需求](evidence/integration/proof/mask.csv)核對所有有效 bytes。_qk 與 _cls 分別單獨驗證兩種不複製規則。少算模式和全算模式都不更改 checker。尚未有同組的真實表或硬體效能數據。

@@ -41,7 +41,7 @@ void fc(int src, int dst, const int8_t* a, const int8_t* weights, int8_t* y,
 void bmm(const int8_t* a, const int8_t* b, int8_t* y, int heads, int m, int n,
          int k, bool transposed_b, Quant quant);
 
-// A partial plan requires a previously materialized, exact output for the
+// By default a partial plan requires a materialized, exact output for the
 // omitted rows. No implicit mask inference or reliance on stale arena data.
 // Plans refer to original row coordinates. When chaining is enabled the
 // driver may query FFN2 at FFN1 time. A returned buffer must remain valid
@@ -51,8 +51,12 @@ struct Plan {
   int sample, op, head, first, count;
   const int8_t* preserved;
   int bytes;
+  // Only for graph-proved dead rows. Supply no preservation buffer or bytes.
+  // The caller must select the pinned graph and verify every live output.
+  bool discard;
 };
 typedef bool (*Planner)(int sample, int op, int head, Plan* out);
 void set_planner(Planner callback);
+bool discard_dead_rows(int sample, int op, int head, Plan* out);
 }  // namespace gemm
 #endif

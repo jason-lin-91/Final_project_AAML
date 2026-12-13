@@ -1,0 +1,35 @@
+L=0 MUL=24 Prepare za=-37 zb=-128 zy=127 multiplier=1161046045 shift=-16 actual_RHS=127 runs=[-128,127]->127 PROVED
+L=1 MUL=66 Prepare za=8 zb=-128 zy=126 multiplier=1129622657 shift=-14 actual_RHS=127 runs=[-128,-54]->125 [-53,69]->126 [70,127]->127 UNPROVED; BMM witness Q[:]=127,K[:]=-128 -> -128 -> 125 vs Q[:]=22,K[:]=11 -> 8 -> 126
+L=2 MUL=108 Prepare za=8 zb=-128 zy=127 multiplier=1133882932 shift=-16 actual_RHS=127 runs=[-128,127]->127 PROVED
+L=3 MUL=150 Prepare za=-9 zb=-128 zy=127 multiplier=1164088775 shift=-16 actual_RHS=127 runs=[-128,127]->127 PROVED
+L=4 MUL=192 Prepare za=46 zb=-128 zy=127 multiplier=1614116719 shift=-16 actual_RHS=127 runs=[-128,-125]->126 [-124,127]->127 UNPROVED; BMM witness Q[:]=127,K[:]=-128 -> -128 -> 126 vs Q[:]=-11,K[:]=-4 -> 46 -> 127
+L=5 MUL=234 Prepare za=-44 zb=-128 zy=127 multiplier=1299217311 shift=-16 actual_RHS=127 runs=[-128,127]->127 PROVED
+L=6 MUL=276 Prepare za=-55 zb=-128 zy=127 multiplier=2129956845 shift=-17 actual_RHS=127 runs=[-128,127]->127 PROVED
+L=7 MUL=318 Prepare za=-44 zb=-128 zy=127 multiplier=1835194679 shift=-17 actual_RHS=127 runs=[-128,127]->127 PROVED
+SLICE 353 pulls source indices [0,511], row 0 only
+ROW 328 FULLY_CONNECTED users=329, bytes=[0,512) of 64000
+ROW 329 ADD users=330,331,336, bytes=[0,512) of 64000
+ROW 330 MEAN users=331,337, bytes=[0,1) of 125
+ROW 331 SQUARED_DIFFERENCE users=332, bytes=[0,512) of 64000
+ROW 332 MEAN users=333, bytes=[0,1) of 125
+ROW 333 ADD users=334, bytes=[0,1) of 125
+ROW 334 RSQRT users=335, bytes=[0,1) of 125
+ROW 335 MUL users=336,337, bytes=[0,512) of 64000
+ROW 336 MUL users=339, bytes=[0,512) of 64000
+ROW 337 MUL users=338, bytes=[0,512) of 64000
+ROW 338 SUB users=339, bytes=[0,512) of 64000
+ROW 339 ADD users=340,342, bytes=[0,512) of 64000
+ROW 340 FULLY_CONNECTED users=341, bytes=[0,2048) of 256000
+ROW 341 FULLY_CONNECTED users=342, bytes=[0,512) of 64000
+ROW 342 ADD users=343,344,349, bytes=[0,512) of 64000
+ROW 343 MEAN users=344,350, bytes=[0,1) of 125
+ROW 344 SQUARED_DIFFERENCE users=345, bytes=[0,512) of 64000
+ROW 345 MEAN users=346, bytes=[0,1) of 125
+ROW 346 ADD users=347, bytes=[0,1) of 125
+ROW 347 RSQRT users=348, bytes=[0,1) of 125
+ROW 348 MUL users=349,350, bytes=[0,512) of 64000
+ROW 349 MUL users=352, bytes=[0,512) of 64000
+ROW 350 MUL users=351, bytes=[0,512) of 64000
+ROW 351 SUB users=352, bytes=[0,512) of 64000
+ROW 352 ADD users=353, bytes=[0,512) of 64000
+Per sample (poison both): full=291 ignored=42 partial=25 checked=17582669 bytes total=21907421

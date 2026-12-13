@@ -6,6 +6,7 @@
 #include "tensorflow/lite/micro/memory_helpers.h"
 #if GEMM_MOCK
 #include "gemm_driver.h"
+#include "gemm_plan.h"
 #endif
 
 #if !defined(CFU_SOFTWARE_DEFINED) || TENSOR_ARENA_SIZE != 8000000
@@ -47,6 +48,9 @@ void begin_sample(int index) {
   next_op = 0;
 #if GEMM_MOCK
   if (!gemm::enabled()) gemm::begin_sample(index);
+#if GEMM_DISCARD
+  gemm::set_planner(gemm::discard_dead_rows);
+#endif
 #endif
 }
 
@@ -60,7 +64,13 @@ bool capture(int op, const TfLiteNode* node, TfLiteContext* ctx, uint64_t cycles
       tflite::TfLiteEvalTensorByteLength(y, &bytes) != kTfLiteOk || bytes == 0)
     return false;
   uint32_t hash = 2166136261u;
-  for (size_t i = 0; i < bytes; ++i)
+  size_t live = bytes;
+#if GEMM_DISCARD
+  const int prefix = gemm::live::prefix(op, int(bytes));
+  if (prefix < 0 || size_t(prefix) > bytes) return false;
+  live = prefix;
+#endif
+  for (size_t i = 0; i < live; ++i)
     hash = (hash ^ static_cast<uint8_t>(y->data.raw[i])) * 16777619u;
   ops[op] = {cycles, id, int(y->type), unsigned(bytes), hash};
 #if TRACE_SAMPLE >= 0

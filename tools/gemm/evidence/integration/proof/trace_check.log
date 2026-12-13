@@ -1,0 +1,45 @@
+sample=0 op=24 actual_bmm_signed_range=[-126,119] mul_counts={127: 125000}
+sample=0 op=66 actual_bmm_signed_range=[-78,72] mul_counts={126: 124324, 127: 3, 125: 673}
+sample=0 op=108 actual_bmm_signed_range=[-128,109] mul_counts={127: 125000}
+sample=0 op=150 actual_bmm_signed_range=[-128,102] mul_counts={127: 125000}
+sample=0 op=192 actual_bmm_signed_range=[-128,116] mul_counts={127: 123095, 126: 1905}
+sample=0 op=234 actual_bmm_signed_range=[-128,49] mul_counts={127: 125000}
+sample=0 op=276 actual_bmm_signed_range=[-128,72] mul_counts={127: 125000}
+sample=0 op=318 actual_bmm_signed_range=[-128,75] mul_counts={127: 125000}
+PASS sample=0 full=291 ignored=42 partial=25 checked=17582669 bytes total=21907421
+sample=1 op=24 actual_bmm_signed_range=[-126,119] mul_counts={127: 125000}
+sample=1 op=66 actual_bmm_signed_range=[-74,82] mul_counts={126: 124460, 127: 2, 125: 538}
+sample=1 op=108 actual_bmm_signed_range=[-128,100] mul_counts={127: 125000}
+sample=1 op=150 actual_bmm_signed_range=[-128,101] mul_counts={127: 125000}
+sample=1 op=192 actual_bmm_signed_range=[-128,115] mul_counts={127: 123322, 126: 1678}
+sample=1 op=234 actual_bmm_signed_range=[-128,35] mul_counts={127: 125000}
+sample=1 op=276 actual_bmm_signed_range=[-128,62] mul_counts={127: 125000}
+sample=1 op=318 actual_bmm_signed_range=[-128,71] mul_counts={127: 125000}
+PASS sample=1 full=291 ignored=42 partial=25 checked=17582669 bytes total=21907421
+sample=2 op=24 actual_bmm_signed_range=[-126,105] mul_counts={127: 125000}
+sample=2 op=66 actual_bmm_signed_range=[-80,73] mul_counts={126: 124181, 125: 818, 127: 1}
+sample=2 op=108 actual_bmm_signed_range=[-128,109] mul_counts={127: 125000}
+sample=2 op=150 actual_bmm_signed_range=[-128,111] mul_counts={127: 125000}
+sample=2 op=192 actual_bmm_signed_range=[-128,119] mul_counts={127: 123454, 126: 1546}
+sample=2 op=234 actual_bmm_signed_range=[-128,55] mul_counts={127: 125000}
+sample=2 op=276 actual_bmm_signed_range=[-128,68] mul_counts={127: 125000}
+sample=2 op=318 actual_bmm_signed_range=[-128,81] mul_counts={127: 125000}
+PASS sample=2 full=291 ignored=42 partial=25 checked=17582669 bytes total=21907421
+sample=3 op=24 actual_bmm_signed_range=[-126,101] mul_counts={127: 125000}
+sample=3 op=66 actual_bmm_signed_range=[-96,87] mul_counts={126: 123614, 127: 7, 125: 1379}
+sample=3 op=108 actual_bmm_signed_range=[-128,112] mul_counts={127: 125000}
+sample=3 op=150 actual_bmm_signed_range=[-128,115] mul_counts={127: 125000}
+sample=3 op=192 actual_bmm_signed_range=[-128,119] mul_counts={127: 123545, 126: 1455}
+sample=3 op=234 actual_bmm_signed_range=[-128,50] mul_counts={127: 125000}
+sample=3 op=276 actual_bmm_signed_range=[-128,75] mul_counts={127: 125000}
+sample=3 op=318 actual_bmm_signed_range=[-128,70] mul_counts={127: 125000}
+PASS sample=3 full=291 ignored=42 partial=25 checked=17582669 bytes total=21907421
+sample=4 op=24 actual_bmm_signed_range=[-125,105] mul_counts={127: 125000}
+sample=4 op=66 actual_bmm_signed_range=[-128,97] mul_counts={126: 121633, 127: 63, 125: 3304}
+sample=4 op=108 actual_bmm_signed_range=[-128,127] mul_counts={127: 125000}
+sample=4 op=150 actual_bmm_signed_range=[-128,109] mul_counts={127: 125000}
+sample=4 op=192 actual_bmm_signed_range=[-128,118] mul_counts={127: 121797, 126: 3203}
+sample=4 op=234 actual_bmm_signed_range=[-128,26] mul_counts={127: 125000}
+sample=4 op=276 actual_bmm_signed_range=[-128,93] mul_counts={127: 125000}
+sample=4 op=318 actual_bmm_signed_range=[-128,62] mul_counts={127: 125000}
+PASS sample=4 full=291 ignored=42 partial=25 checked=17582669 bytes total=21907421

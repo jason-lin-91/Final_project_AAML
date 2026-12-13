@@ -40,7 +40,7 @@ void plans(int level) {
   run(30);
   memcpy(saved, output, 6);
   gemm::set_planner(provide);
-  plan = {9, 17, 0, 0, 0, saved, 6};
+  plan = {9, 17, 0, 0, 0, saved, 6, false};
   run(0);
   assert(gm::stats().commands == 0);
   plan.count = 1;
@@ -185,7 +185,7 @@ void mixed_heads() {
     if (test) gemm::set_planner([](int s, int op, int h, gemm::Plan* out) {
       assert(s == 8 && op == 31 && h == visited++);
       if (h == 0) return false;
-      *out = {s, op, h, 90, 3, dense+m*n, m*n};
+      *out = {s, op, h, 90, 3, dense+m*n, m*n, false};
       return true;
     });
     gemm::begin_sample(8);
@@ -222,7 +222,7 @@ void ffn_plans() {
     if (cfg.ffn) gemm::set_planner([](int s, int o, int head, gemm::Plan* out) {
       assert(s == 2 && o == 46+visits++ && head == 0);
       if (o != target) return false;
-      *out = {s, o, head, 101, 2, o == 46 ? ref1 : ref2, m*(o == 46 ? n : k)};
+      *out = {s, o, head, 101, 2, o == 46 ? ref1 : ref2, m*(o == 46 ? n : k), false};
       return true;
     });
     gemm::prepare_fc(1,2,w1,nullptr,n,k,{0,0,0,1234567890,-3,-128,127});

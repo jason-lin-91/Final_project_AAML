@@ -23,13 +23,14 @@ import tempfile
 
 sys.dont_write_bytecode = True
 from account import MACS
+import live_table
 from pc_suite import BASE, HERE, ROOT, check_inputs, digest
 
 PC = HERE / 'evidence/mock-pc/reference.csv'
 PATCH = 'tflm_patches/tensorflow/lite'
 OVERLAY = (
     'app/software_cfu.cc', 'app/gemm_driver.cc', 'app/gemm_driver.h',
-    'app/gemm_node.h', 'app/gemm_switches.h', 'app/gemm_mock.cc', 'app/gemm_mock.h',
+    'app/gemm_plan.h', 'app/gemm_node.h', 'app/gemm_wire.h', 'app/gemm_switches.h', 'app/gemm_mock.cc', 'app/gemm_mock.h',
     f'{PATCH}/micro/kernels/fully_connected.cc',
     f'{PATCH}/micro/kernels/batch_matmul.cc',
     f'{PATCH}/kernels/internal/reference/fully_connected.h',
@@ -44,6 +45,7 @@ CONFIGS = {
     'reduce64': (3, 64, 1, 1, 1, 0, 1, 1, 1, 1),
     'portable': (3, 64, 1, 1, 1, 0, 1, 1, 1, 1),
     'minimal': (2, 64, 1, 0, 0, 0, 0, 0, 0, 0),
+    'planned': (2, 64, 1, 0, 0, 0, 0, 1, 0, 1),
     'handoff': (2, 64, 1, 0, 0, 0, 0, 1, 0, 1),
     'sparse': (3, 32, 0, 0, 0, 0, 0, 0, 0, 1),
     'off': (0, 32, 0, 0, 0, 0, 0, 0, 0, 0),
@@ -58,7 +60,9 @@ def switches(config):
     if config in ('reduce32', 'reduce64'):
         # These variants explicitly disable the AArch64-only host fast path.
         flags.update(SPARSE_ROWS=int(config[6:]), UNIQUE=1, CONSTANT=1, PANEL=0)
-    if config == 'handoff':
+    if config == 'planned':
+        flags.update(DISCARD=1)
+    if config in ('handoff','planned'):
         flags.update(SPARSE_ROWS=64, UNIQUE=1, CONSTANT=1, PANEL=0)
     if config == 'portable':
         flags.update(SPARSE_ROWS=64, UNIQUE=1, CONSTANT=1, PANEL=0,
@@ -118,6 +122,8 @@ def instrument(tree):
 def stage(args):
     check_inputs()
     sample, op = args.dump or (-1, -1)
+    if args.config == 'planned' and op in live_table.plan()[0]:
+        raise ValueError('use a full run for byte dumps of masked outputs')
     if args.dump and not (0 <= sample < 5 and 0 <= op < 358):
         raise ValueError('dump requires a public sample 0..4 and operator 0..357')
     if args.out:
@@ -151,8 +157,10 @@ def stage(args):
         'overlay_head': head, 'overlay_changes': status.splitlines(),
         'overlay_sha256': {name: digest(sw / name) for name in OVERLAY},
         'tools_sha256': {name: digest(HERE / name) for name in
-                         ('board_suite.py', 'board_trace.cc', 'board_trace.h')},
+                         ('board_suite.py', 'board_trace.cc', 'board_trace.h', 'live_table.py')},
     }
+    if args.config == 'planned':
+        manifest['plan_sha256'] = live_table.signature()
     pair = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()[:16]
     manifest['pair_id'] = pair
     for tree in [ref, cand]:
@@ -211,25 +219,29 @@ def check_dispatch(line, config, sample):
 
     # No custom planner is installed by board_trace. A chained FFN consumes
     # its second matrix from scratch, bypassing the standalone sparse scans.
+    retained, skip, partial, not_written = (live_table.plan() if flags.get('DISCARD')
+                                            else ({}, 0, 0, 0))
     pairs = 8 * flags['FFN']
-    scans = flags['SPARSE'] * (8 - pairs) * (1 + 124 // flags['SPARSE_ROWS'])
+    scans = flags['SPARSE'] * (8 - pairs - int(341 in retained)) * (1 + 124 // flags['SPARSE_ROWS'])
     l2 = flags['LEVEL'] == 2
     # Current firmware queries once per FC/head. Archived presets counted
     # each sparse group separately and did not consult the chained FFN pair.
     plans = {178} if flags['PLAN'] else {0}
-    if flags['PLAN'] and config != 'handoff':
+    if flags['PLAN'] and config not in ('handoff','planned'):
         plans.add(178 - 2 * pairs + max(0, scans - 8))
     if counts['plan_calls'] not in plans:
         raise ValueError(f"unexpected plan_calls={counts['plan_calls']} for {config}")
     # FC and BMM output elements before restoring repeated rows. The FFN tap
     # accounts separately for outputs written to scratch instead of memory.
     outputs = 8 * 125 * (5 * 512 + 2048) + 512 + 2 + 8 * 8 * 125 * (125 + 64)
+    outputs -= not_written
     if flags.get('UNIQUE'):
-        outputs -= (8 * 125 - counts['projection_rows']) * 512
+        # A planned projection has already been accounted for above.
+        outputs -= ((8-int(328 in retained))*125 - counts['projection_rows']) * 512
         outputs -= (8 * 8 * 125 - counts['attention_rows']) * 64
     expected = dict(fc=50, bmm=16, qkv_fills=8 * flags['QKV'], qkv_hits=16 * flags['QKV'],
                     ffn_pairs=pairs, deferred=pairs, direct=8 * flags['BMM_DIRECT'],
-                    skip=0, partial=0, folded=37378 * flags['FOLD'], scans=scans,
+                    skip=skip, partial=partial, folded=37378 * flags['FOLD'], scans=scans,
                     tap_bytes=pairs * 125 * 2048,
                     read_bytes=counts['a_bytes'] + counts['b_bytes'] + counts['bias_bytes'],
                     write_bytes=(outputs - counts['tap_bytes']) * (4 if l2 else 1),
@@ -353,19 +365,20 @@ def compare(args):
         if getattr(args, 'config', None) and config != args.config:
             raise ValueError(f'expected {args.config}, got {config}')
         pc = pc_reference(args.pc)
+        expected = live_table.expected_hashes(args.pc, pc) if config == 'planned' else pc
     except ValueError as exc:
         print(f'FAIL {exc}')
         return 1
     print(f'{target} {pair} {config} checker reference={ref_ok} candidate={cand_ok}')
     print(f'PC manifest SHA-256 {digest(args.pc)}')
-    for name, run in [('reference', ref), ('candidate', cand)]:
-        diffs = [i for i, (x, y) in enumerate(zip(pc, run)) if x != y]
+    for name, run, wanted in [('reference', ref, pc), ('candidate', cand, expected)]:
+        diffs = [i for i, (x, y) in enumerate(zip(wanted, run)) if x != y]
         print(f'PC vs {name}: {len(diffs)} / {len(pc)} differing hashes or metadata')
         if diffs:
             j = diffs[0]
             sample, op = divmod(j, 358)
-            print(f'PC_FIRST_DIFF sample={sample} op={op} pc={pc[j]} {name}={run[j]}')
-    for i, (left, right) in enumerate(zip(ref, cand)):
+            print(f'PC_FIRST_DIFF sample={sample} op={op} pc={wanted[j]} {name}={run[j]}')
+    for i, (left, right) in enumerate(zip(expected if config == 'planned' else ref, cand)):
         sample, op = divmod(i, 358)
         if left != right or (pos == (sample, op) and a != b):
             print(f'FIRST_DIFF sample={sample} op={op} reference={left} candidate={right}')
@@ -377,10 +390,11 @@ def compare(args):
             else:
                 print(f'Restage both images with --config {config} --dump {sample} {op}')
             return 1
-    if not (ref_ok and cand_ok and pc == ref == cand):
+    if not (ref_ok and cand_ok and pc == ref and expected == cand):
         return 1
     dispatch = 'disabled' if config == 'off' else '50 FC and 16 BMM per sample'
-    print(f'PASS 1790 output hashes and metadata match PC, 5/5 checks on both runs, '
+    scope = 'masked live-prefix' if config == 'planned' else 'output'
+    print(f'PASS 1790 {scope} hashes and metadata match PC, 5/5 checks on both runs, '
           f'candidate mock dispatch {dispatch}')
     return 0
 

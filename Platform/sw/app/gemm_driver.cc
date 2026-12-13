@@ -1,5 +1,6 @@
 #if GEMM_MOCK
 #include "gemm_driver.h"
+#include "gemm_plan.h"
 #include "gemm_mock.h"
 #include "gemm_switches.h"
 #include <stdio.h>
@@ -159,19 +160,28 @@ Plan lookup(int op, int head, int m, int n) {
   if (!planner || !planner(sample_id, op, head, &p) ||
       p.sample != sample_id || p.op != op || p.head != head ||
       p.first < 0 || p.first > m || p.count < 0 || p.count >= m ||
-      p.count > m-p.first || !p.preserved || p.bytes != m*n) return {};
+      p.count > m-p.first) return {};
+  if (p.discard) {
+    if (p.preserved || p.bytes || p.first || p.count != live::keep_rows(op) ||
+        m != kRows || n != live::cols(op) || head < 0 ||
+        head >= (live::bmm(op) ? 8 : 1)) return {};
+  } else if (!p.preserved || p.bytes != m*n) {
+    return {};
+  }
   return p;
 }
 
 bool apply_plan(const Plan& p, const int8_t* a, const int8_t* b, int8_t* y,
                 int m, int n, int k, Quant q, const int32_t* bias,
                 bool raw = false, bool local = false) {
-  if (!p.preserved || !disjoint(p.preserved, y, m*n)) return false;
-  check(gm::cpu_readable(p.preserved, m*n), "preserved rows");
-  const int end = p.first+p.count;
-  memcpy(y, p.preserved, p.first*n);
-  memcpy(y+end*n, p.preserved+end*n, (m-end)*n);
-  c.copy_bytes += 2*(m-p.count)*n;
+  if (!p.discard) {
+    if (!p.preserved || !disjoint(p.preserved, y, m*n)) return false;
+    check(gm::cpu_readable(p.preserved, m*n), "preserved rows");
+    const int end = p.first+p.count;
+    if (p.first) memcpy(y, p.preserved, p.first*n);
+    if (end < m) memcpy(y+end*n, p.preserved+end*n, (m-end)*n);
+    c.copy_bytes += 2*(m-p.count)*n;
+  }
   c.avoided_macs += uint64_t(m-p.count)*n*k;
   if (p.count) {
     ++c.partials;
@@ -486,6 +496,12 @@ bool configure(const char* name) {
 }
 #endif
 void set_planner(Planner callback) { planner = callback; }
+bool discard_dead_rows(int sample, int op, int head, Plan* out) {
+  const int count = live::keep_rows(op);
+  if (count < 0) return false;
+  *out = {sample, op, head, 0, count, nullptr, 0, true};
+  return true;
+}
 bool enabled() { return cfg.level != 0; }
 bool direct_bmm() { return cfg.bmm; }
 void begin_sample(int sample) {
@@ -570,7 +586,7 @@ void fc(int src, int dst, const int8_t* a, const int8_t* w, int8_t* y,
                       layers[i+1].n == kHidden && layers[i+1].k == n;
   const bool down = m == kRows && n == kHidden && k == kWide;
   Plan p;
-  if (next_plan.preserved) {
+  if (next_plan.preserved || next_plan.discard) {
     check(down && next_plan.op == op_id, "planned FFN consumer");
     p = next_plan;
     next_plan = Plan{};
@@ -585,9 +601,9 @@ void fc(int src, int dst, const int8_t* a, const int8_t* w, int8_t* y,
   }
   if (expand) {
     next_plan = lookup(op_id+1, 0, m, kHidden);
-    if (next_plan.preserved) ++c.unpaired;
+    if (next_plan.preserved || next_plan.discard) ++c.unpaired;
   }
-  if (expand && !next_plan.preserved) {
+  if (expand && !next_plan.preserved && !next_plan.discard) {
     const Layer& next = layers[i+1];
     const int rows = gm::kFfnBytes/n;
     auto* tmp = gm::scratch(gm::kFfnSlot);
@@ -681,7 +697,7 @@ bool end_sample(bool report) {
                                 (1+(kRows-1)/cfg.sparse_rows) : 0;
   return gm::begin() && prepared == kFc && c.fc == kFc && c.bmm == 2*kLayers &&
          c.fills == cfg.qkv*kLayers && c.hits == cfg.qkv*2*kLayers &&
-         c.scans == scans && !next_plan.preserved &&
+         c.scans == scans && !next_plan.preserved && !next_plan.discard &&
          c.pairs == pairs && c.deferred == pairs && c.direct == cfg.bmm*kLayers &&
          pending_op < 0 && resident < 0 && used == cfg.fold*kChannels &&
          c.plans == cfg.plan*(kFc+2*kLayers*8) &&
