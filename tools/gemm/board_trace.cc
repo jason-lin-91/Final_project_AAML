@@ -39,24 +39,14 @@ bool configure() {
   puts("TRACE_SOURCE " TRACE_SOURCE);
   puts("TRACE_SWITCHES " TRACE_SWITCHES);
   puts("DIAGNOSTIC ONLY: Invoke includes output hashing and is not a performance baseline.");
-#if GEMM_MOCK
-  return gemm::configure(gemm::build_config());
-#else
   return true;
-#endif
 }
 
 void begin_sample(int index) {
   sample = index;
   next_op = 0;
 #if GEMM_MOCK
-  gemm::begin_sample(index);
-#endif
-}
-
-void begin_op(int op) {
-#if GEMM_MOCK
-  gemm::begin_op(op);
+  if (!gemm::enabled()) gemm::begin_sample(index);
 #endif
 }
 

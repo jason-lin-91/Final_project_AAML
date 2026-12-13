@@ -28,12 +28,16 @@ bool enabled();
 bool direct_bmm();
 void begin_sample(int sample);
 void begin_op(int op);
-bool end_sample();
+bool end_sample(bool report = true);
+// TFLM initializes all nodes before Prepare. One interpreter at a time.
+void init_graph();
+void enter_fc(int layer, int op);
+void leave_fc(int layer);
 
-void prepare_fc(int src, int dst, const int8_t* weights, const int32_t* bias,
+int prepare_fc(int src, int dst, const int8_t* weights, const int32_t* bias,
                 int n, int k, Quant quant);
 void fc(int src, int dst, const int8_t* a, const int8_t* weights, int8_t* y,
-        int rows, int cols, int depth);
+        int rows, int cols, int depth, int layer);
 void bmm(const int8_t* a, const int8_t* b, int8_t* y, int heads, int m, int n,
          int k, bool transposed_b, Quant quant);
 

@@ -4,9 +4,13 @@
 
 原版和 [mock 測試向量](evidence/mock-unit/vectors.json)已對齊，完整模型的[逐 op 檢查](REPORT.md)也已在 PC 驗證。硬體指令、容量和分支仍待雙方確認。本次沒有合併。現行 [mock 合約](MOCK.md)的 stride 單位是元素，以下硬體提案用 bytes，轉接時 L2 的 int32 列距要乘 4。
 
-## 第一次對接用 handoff
+## 第一次對接用 minimal
 
-先用 [handoff 設定](board_suite.py)做軟體對照。A 是 M×K、B 是 N×K，硬體只回傳 int32 內積，CPU 加 bias、量化、寫出 int8。每個 tile 最大 64×64，完整跑完 K。不依賴預載命令、片上槽位或直接讀 K×N。這些是待確認的需求，[本機紀錄](evidence/guard/scalar/recheck.log)只驗到軟體。L2 一塊 64×64 輸出需要 16,384 bytes，實際可用容量和對齊請先與 RTL 端核對。
+先用 [minimal.mk](minimal.mk) 和同名 PC 設定。L2、64×64、完整 K，只開 fold，B 固定 N×K。其餘全部關閉，CPU 完成量化。先比兩個小向量、尾列和完整模型的 int32 D，再比 Y。每筆 50 FC、16 BMM，五筆形狀和命令數固定，方便隔離硬體錯誤。FC 使用命令內的補償後零點，BMM 仍帶原來的兩個零點。
+
+## 第二次對接用 handoff
+
+minimal 對齊後，再用 [handoff 設定](board_suite.py)做軟體對照。A 是 M×K、B 是 N×K，硬體只回傳 int32 內積，CPU 加 bias、量化、寫出 int8。每個 tile 最大 64×64，完整跑完 K。不依賴預載命令、片上槽位或直接讀 K×N。這些是待確認的需求，[本機紀錄](evidence/guard/scalar/recheck.log)只驗到軟體。L2 一塊 64×64 輸出需要 16,384 bytes，實際可用容量和對齊請先與 RTL 端核對。
 
 注意 `handoff` 啟用了 bias folding。FC 在權重零點為 0 時可把輸入零點的補償移入 bias。硬體請用**命令內的 zA、zB 和實際 K** 做下方 D，別再扣模型裡的原始零點。若先用[兩個小向量](evidence/interface_examples.json)對答案，直接用向量的參數。正式模型的壓縮會改變送進去的矩陣，請先比每一命令的 D，再比還原後的 Y。
 
@@ -18,7 +22,7 @@
 
 ## 可以直接貼到群組
 
-> 我這邊接 50 個 FC 和 16 個 BMM 的 driver。第一版先用 handoff，A 擺 M×K、B 擺 N×K。我給地址、尺寸、byte stride 和 zero point，硬體跑完整個 K，把 int32 內積寫回，bias 和轉 int8 先由我處理。先讓軟體跟 RTL 對同一份 2×3 輸出，然後測 125 的尾端和 K=2048。
+> 我這邊接 50 個 FC 和 16 個 BMM 的 driver。第一版先用 minimal，A 擺 M×K、B 擺 N×K。我給地址、尺寸、byte stride 和 zero point，硬體跑完整個 K，把 int32 內積寫回，bias 和轉 int8 先由我處理。先讓軟體跟 RTL 對同一份 2×3 輸出，然後測 125 的尾端和 K=2048。
 > 硬體端能先回覆你目前的 branch／commit、已有指令表、A/B/C 各能放幾 bytes、對齊限制、一次能算多大，以及 done 是否保證最後一筆寫回已完成嗎？有現成介面我來寫轉接。
 > 少算表這邊請先給我一份「全算」範例，約定 op 編號、哪些列有效、下游哪些值還會讀。先讓完整版過，再開少算。大家先別一起改同一份 kernel，合併用獨立整合分支，每次只接一個功能。
 

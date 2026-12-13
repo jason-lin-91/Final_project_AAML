@@ -83,9 +83,6 @@ uint32_t next_token(uint32_t* seed) {
 
 void suite_before(int op) {
   require(op == next_op && op < kOps, "unexpected operator order");
-#ifdef GEMM_SUITE
-  gemm::begin_op(op);
-#endif
   start = Clock::now();
 }
 
@@ -190,7 +187,7 @@ int main(int argc, char** argv) {
 #ifdef GEMM_SUITE
     queries = 0;
     std::memset(queried, 0, sizeof(queried));
-    gemm::begin_sample(sample);
+    if (!gemm::enabled()) gemm::begin_sample(sample);
 #endif
     require(interpreter.Invoke() == kTfLiteOk && next_op == kOps, "invoke failed");
 #ifdef GEMM_SUITE

@@ -26,7 +26,8 @@ Planner planner;
 // Retain only the decision. Preserved rows are read at the consumer itself.
 Plan next_plan;
 Layer layers[kFc];
-int prepared, used;
+int prepared, used, current_layer, invocation;
+bool configured;
 int32_t folded[kChannels];
 int32_t partial[gm::kMaxM * gm::kMaxN];
 int8_t pending[kRows * kHidden];
@@ -126,7 +127,7 @@ void matrix(const int8_t* a, const int8_t* b, int8_t* y, int m, int n, int k,
         j.resident = (cfg.resident && expand) || cfg.resident_512;
         j.lanes = cfg.lanes;
         j.zero_clamp = cfg.zero_clamp && expand;
-        j.skip_zero = cfg.skip_zero && expand && m == kRows && c.fc > 5*6;
+        j.skip_zero = cfg.skip_zero && expand && m == kRows && current_layer >= 5*6;
         j.za = q.za; j.zb = q.zb; j.zy = q.zy;
         j.multiplier = q.multiplier; j.shift = q.shift;
         j.lo = q.lo; j.hi = q.hi;
@@ -386,6 +387,7 @@ bool configure(Config config) {
       (config.ffn && (config.level != 3 || gm::kFfnBytes < kWide)) ||
       (config.qkv && gm::kQkvBytes < kRows*kHidden)) return false;
   cfg = config;
+  configured = true;
   panel_active = gm::set_panel(cfg.panel);
   prepared = used = 0;
   planner = nullptr;
@@ -394,6 +396,13 @@ bool configure(Config config) {
 }
 #ifdef GEMM_SUITE
 bool configure(const char* name) {
+  if (!strcmp(name, "minimal")) {
+    Config v = {};
+    v.level = 2;
+    v.tile = 64;
+    v.fold = true;
+    return configure(v);
+  }
   if (!strcmp(name, "handoff")) {
     // First hardware contract: B[N,K], int32 D, no scratch load commands.
     Config v = {};
@@ -487,7 +496,20 @@ void begin_sample(int sample) {
   gm::reset();
 }
 void begin_op(int op) { op_id = op; }
-void prepare_fc(int src, int dst, const int8_t* w, const int32_t* bias,
+void init_graph() {
+  if (!configured) check(configure(build_config()), "build configuration");
+  // Called by each FC Init, before any FC Prepare, including after a new
+  // interpreter reuses exactly the same address and tensor arena.
+  invocation = prepared = used = 0;
+}
+void enter_fc(int layer, int op) {
+  if (layer == 0) begin_sample(invocation++);
+  begin_op(op);
+}
+void leave_fc(int layer) {
+  if (layer == kFc-1) check(end_sample(GEMM_AUTO_TRACE), "graph dispatch");
+}
+int prepare_fc(int src, int dst, const int8_t* w, const int32_t* bias,
                 int n, int k, Quant q) {
   check(prepared < kFc && k > 0 && k <= gm::kMaxK && n > 0 && n <= kWide,
         "FC shape");
@@ -506,13 +528,15 @@ void prepare_fc(int src, int dst, const int8_t* w, const int32_t* bias,
     bias = folded+used;
     used += n;
   }
-  layers[prepared++] = {src, dst, n, k, q, w, bias, original_za, original_bias};
+  layers[prepared] = {src, dst, n, k, q, w, bias, original_za, original_bias};
+  return prepared++;
 }
 
 void fc(int src, int dst, const int8_t* a, const int8_t* w, int8_t* y,
-        int m, int n, int k) {
-  const int i = c.fc++;
-  check(i < prepared && m > 0 && m <= kRows, "FC index");
+        int m, int n, int k, int i) {
+  ++c.fc;
+  current_layer = i;
+  check(i >= 0 && i < prepared && m > 0 && m <= kRows, "FC index");
   Layer d = layers[i];
   check(d.src == src && d.dst == dst && d.w == w && d.n == n && d.k == k,
         "FC metadata");
@@ -621,34 +645,36 @@ void bmm(const int8_t* a, const int8_t* b, int8_t* y, int heads, int m, int n,
   }
 }
 
-bool end_sample() {
+bool end_sample(bool report) {
   const auto& s = gm::stats();
-  printf("GEMM sample=%d fc=%d bmm=%d qkv_fills=%d qkv_hits=%d ffn_pairs=%d"
-         " deferred=%d direct=%d plan_calls=%d skip=%d partial=%d folded=%d",
-         sample_id, c.fc, c.bmm, c.fills, c.hits, c.pairs, c.deferred, c.direct,
-         c.plans, c.skipped, c.partials, used);
-  printf(" scans=%d removed=%d pack_bytes=%llu scratch_read=%llu scratch_write=%llu",
-         c.scans, c.removed, (unsigned long long)c.pack_bytes,
-         (unsigned long long)s.scratch_read_bytes, (unsigned long long)s.scratch_write_bytes);
-  if (cfg.unique || cfg.constant || cfg.panel || cfg.center)
-    printf(" attention_rows=%d projection_rows=%d cpu_macs=%llu probe_bytes=%llu panel=%d",
-           c.attention_rows, c.projection_rows, (unsigned long long)c.cpu_macs,
-           (unsigned long long)c.probe_bytes, int(panel_active));
-  if (cfg.resident || cfg.resident_512 || cfg.lanes || cfg.zero_clamp || cfg.center || cfg.skip_zero)
-    printf(" resident_jobs=%llu lane_jobs=%llu clamped=%llu skipped_macs=%llu centered=%d residual_zeros=%llu",
-           (unsigned long long)s.resident_jobs, (unsigned long long)s.lane_jobs,
-           (unsigned long long)s.clamped,
-           (unsigned long long)s.skipped_macs, c.centered, (unsigned long long)c.residual_zeros);
-  printf(" commands=%llu read_bytes=%llu write_bytes=%llu macs=%llu"
-         " a_bytes=%llu b_bytes=%llu bias_bytes=%llu loads=%llu k_chunks=%llu"
-         " tap_bytes=%llu post_bytes=%llu copy_bytes=%llu avoided_macs=%llu\n",
-         (unsigned long long)s.commands, (unsigned long long)s.read_bytes,
-         (unsigned long long)s.write_bytes, (unsigned long long)s.macs,
-         (unsigned long long)s.a_bytes, (unsigned long long)s.b_bytes,
-         (unsigned long long)s.bias_bytes, (unsigned long long)s.load_commands,
-         (unsigned long long)s.k_chunks, (unsigned long long)s.tap_bytes,
-         (unsigned long long)c.post_bytes, (unsigned long long)c.copy_bytes,
-         (unsigned long long)(c.avoided_macs+s.skipped_macs));
+  if (report) {
+    printf("GEMM sample=%d fc=%d bmm=%d qkv_fills=%d qkv_hits=%d ffn_pairs=%d"
+           " deferred=%d direct=%d plan_calls=%d skip=%d partial=%d folded=%d",
+           sample_id, c.fc, c.bmm, c.fills, c.hits, c.pairs, c.deferred, c.direct,
+           c.plans, c.skipped, c.partials, used);
+    printf(" scans=%d removed=%d pack_bytes=%llu scratch_read=%llu scratch_write=%llu",
+           c.scans, c.removed, (unsigned long long)c.pack_bytes,
+           (unsigned long long)s.scratch_read_bytes, (unsigned long long)s.scratch_write_bytes);
+    if (cfg.unique || cfg.constant || cfg.panel || cfg.center)
+      printf(" attention_rows=%d projection_rows=%d cpu_macs=%llu probe_bytes=%llu panel=%d",
+             c.attention_rows, c.projection_rows, (unsigned long long)c.cpu_macs,
+             (unsigned long long)c.probe_bytes, int(panel_active));
+    if (cfg.resident || cfg.resident_512 || cfg.lanes || cfg.zero_clamp || cfg.center || cfg.skip_zero)
+      printf(" resident_jobs=%llu lane_jobs=%llu clamped=%llu skipped_macs=%llu centered=%d residual_zeros=%llu",
+             (unsigned long long)s.resident_jobs, (unsigned long long)s.lane_jobs,
+             (unsigned long long)s.clamped,
+             (unsigned long long)s.skipped_macs, c.centered, (unsigned long long)c.residual_zeros);
+    printf(" commands=%llu read_bytes=%llu write_bytes=%llu macs=%llu"
+           " a_bytes=%llu b_bytes=%llu bias_bytes=%llu loads=%llu k_chunks=%llu"
+           " tap_bytes=%llu post_bytes=%llu copy_bytes=%llu avoided_macs=%llu\n",
+           (unsigned long long)s.commands, (unsigned long long)s.read_bytes,
+           (unsigned long long)s.write_bytes, (unsigned long long)s.macs,
+           (unsigned long long)s.a_bytes, (unsigned long long)s.b_bytes,
+           (unsigned long long)s.bias_bytes, (unsigned long long)s.load_commands,
+           (unsigned long long)s.k_chunks, (unsigned long long)s.tap_bytes,
+           (unsigned long long)c.post_bytes, (unsigned long long)c.copy_bytes,
+           (unsigned long long)(c.avoided_macs+s.skipped_macs));
+  }
   if (!enabled()) return !c.fc && !c.bmm && !s.commands;
   const int pairs = cfg.ffn ? kLayers-c.unpaired : 0;
   const int scans = cfg.sparse ? (kLayers-pairs-c.planned_down)*

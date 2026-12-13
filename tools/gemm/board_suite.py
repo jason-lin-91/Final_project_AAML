@@ -29,7 +29,7 @@ PC = HERE / 'evidence/mock-pc/reference.csv'
 PATCH = 'tflm_patches/tensorflow/lite'
 OVERLAY = (
     'app/software_cfu.cc', 'app/gemm_driver.cc', 'app/gemm_driver.h',
-    'app/gemm_switches.h', 'app/gemm_mock.cc', 'app/gemm_mock.h',
+    'app/gemm_node.h', 'app/gemm_switches.h', 'app/gemm_mock.cc', 'app/gemm_mock.h',
     f'{PATCH}/micro/kernels/fully_connected.cc',
     f'{PATCH}/micro/kernels/batch_matmul.cc',
     f'{PATCH}/kernels/internal/reference/fully_connected.h',
@@ -43,6 +43,7 @@ CONFIGS = {
     'reduce32': (3, 64, 1, 1, 1, 0, 1, 1, 1, 1),
     'reduce64': (3, 64, 1, 1, 1, 0, 1, 1, 1, 1),
     'portable': (3, 64, 1, 1, 1, 0, 1, 1, 1, 1),
+    'minimal': (2, 64, 1, 0, 0, 0, 0, 0, 0, 0),
     'handoff': (2, 64, 1, 0, 0, 0, 0, 1, 0, 1),
     'sparse': (3, 32, 0, 0, 0, 0, 0, 0, 0, 1),
     'off': (0, 32, 0, 0, 0, 0, 0, 0, 0, 0),
@@ -103,8 +104,7 @@ def instrument(tree):
     graph = 'tensorflow/lite/micro/micro_graph.cc'
     source = (tree / 'tflite-micro' / graph).read_text()
     invocation = 'TfLiteStatus invoke_status = registration->invoke(context_, node);'
-    body = replace_once(source, invocation, f"""board_trace::begin_op(i);
-    const uint64_t start = perf_get_mcycle64();
+    body = replace_once(source, invocation, f"""const uint64_t start = perf_get_mcycle64();
     {invocation}
     const uint64_t cycles = perf_get_mcycle64() - start;
     if (invoke_status == kTfLiteOk && !board_trace::capture(i, node, context_, cycles))

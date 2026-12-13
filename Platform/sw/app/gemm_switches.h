@@ -29,6 +29,9 @@
 #ifndef GEMM_PANEL
 #define GEMM_PANEL 0
 #endif
+#ifndef GEMM_AUTO_TRACE
+#define GEMM_AUTO_TRACE 0
+#endif
 #ifndef GEMM_LEVEL
 #define GEMM_LEVEL 0
 #endif

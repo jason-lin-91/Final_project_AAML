@@ -1,6 +1,6 @@
 # AAML GEMM 開發與重跑
 
-**第四輪**　[審查修正、全算 planner 計時及驗證](GUARD.md)用 `bash tools/gemm/run_ffn1.sh Platform/build/gemm-guard --guard` 重跑。全部在本機執行。第一次與組員對接先看 [handoff](TEAM_HANDOFF.md)。測速需有 ARM dot product 支援，計時前會核對執行檔 SHA-256 與實際派工。早期建置紀錄沒有執行檔 SHA-256，請重新建置到新輸出目錄。
+**第四輪**　[審查修正、全算 planner 計時及驗證](GUARD.md)用 `bash tools/gemm/run_ffn1.sh Platform/build/gemm-guard --guard` 重跑。全部在本機執行。第一次與組員對接先看 [minimal](TEAM_HANDOFF.md)。測速需有 ARM dot product 支援，計時前會核對執行檔 SHA-256 與實際派工。早期建置紀錄沒有執行檔 SHA-256，請重新建置到新輸出目錄。
 
 **第三輪**　[FFN1 與 QKV 計時、跳零取捨及合併建議](FFN1.md)可用 `bash tools/gemm/run_ffn1.sh` 重跑。這是純本機驗證，含強制純 C++ 的暫存副本測試，結果預設存 `Platform/build/gemm-ffn1`。支援 AArch64 dot product 的主機才會啟用 8×8 內圈。
 
@@ -45,6 +45,7 @@ python3 tools/gemm/host_bench.py Platform/build/gemm-results
 | GEMM_PLAN | plan | 預設全算，接收外部逐 op、head 的表 |
 | GEMM_SPARSE | sparse | L3 縮回投影只保留這組列有非零值的 K |
 | GEMM_SPARSE_ROWS | group64、group32、group16 | 在 sprint 上分組壓縮，每組重新找零、打包 A 和 B |
+| 組合 | minimal | L2、64、只開 fold，尺寸固定 |
 | 組合 | handoff | L2、64、fold、plan、sparse 64、unique、constant。B 為 N×K，CPU 量化 |
 | 組合 | balanced | L3、64、fold、reuse、weights、qkv、bmm、plan |
 | 組合 | sprint | balanced 再加 sparse，預設一次看完整 125 列 |
@@ -72,3 +73,7 @@ FFN 只在已固定的相鄰兩個 FC 上串接。第一個 FC 完整量化後�
 2. 512 項原始內積 −62,799，權重和 1,062。中心化後為 `−62,799 + 56 × 1,062 = −3,327`。加上 bias 68，得到 −3,259。若用 fold，先算 `68 + 56 × 1,062 = 59,540`，再加原始內積也得 −3,259。
 3. [原版 scale 計算](../../tflite-micro/tensorflow/lite/kernels/kernel_util.cc#L326)得到約 0.001500522。[量化倍率](../../tflite-micro/tensorflow/lite/kernels/internal/quantization_util.cc#L53)為 1,649,841,118，shift 為 −9。乘積 −5,376,832,203,562。依 [double rounding](../../tflite-micro/tensorflow/lite/kernels/internal/common.h#L253)先取高位並捨入成 −2,504，再除 512 取整成 −5。
 4. 加輸出零點 −3，落在 int8 範圍內，得到 **−8**。與原版 tensor 167 的第一個 byte `0xf8` 相同。[最終比對](evidence/element.txt#L515)
+
+## 正式 runner 的本機測試
+
+最新版本由 TFLM 的 FC Init、FC 和 BMM Prepare 記錄節點身分。每次第一個 FC Eval 自行開始該次推論。保留原始 runner、MicroGraph、預設全關與既有 Makefile。使用 [minimal.mk](minimal.mk) 作為乾淨測試副本的 Platform/sw/project.mk 可明確選擇 L2 軟體 mock，兩類 C++ 編譯命令都要看見開關。這是本機驗證設定，尚未接上 RTL。GEMM_AUTO_TRACE 預設關閉，開啟時在最後一個 FC 印出計數，會污染 Invoke 計時。

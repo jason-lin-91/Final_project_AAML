@@ -33,10 +33,10 @@ namespace reference_ops {
 // The model calls the integer micro kernel, not the float FC overload.
 inline void GemmFc(const int8_t* a, const int8_t* w, int8_t* y,
                    const RuntimeShape& weights, const RuntimeShape& output,
-                   int src, int dst) {
+                   int src, int dst, int layer) {
   const int k = weights.Dims(weights.DimensionsCount() - 1);
   const int n = output.Dims(output.DimensionsCount() - 1);
-  gemm::fc(src, dst, a, w, y, output.FlatSize() / n, n, k);
+  gemm::fc(src, dst, a, w, y, output.FlatSize() / n, n, k, layer);
 }
 #endif
 

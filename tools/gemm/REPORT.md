@@ -117,3 +117,9 @@
 - [第一次連結紀錄](evidence/pc-first-link.log.gz) 出現 `micro_test::did_test_fail` 和 `tflite::AllOpsResolver::AllOpsResolver()` 未解析。修正 host 編譯清單，排除測試專用元件。
 - [第二次連結紀錄](evidence/pc-second-link.log.gz) 出現 `tflite::testing::IntArrayFromInts(int*)` 未解析，來源為 `MockMicroGraph`。[編譯清單修正前重跑的紀錄](evidence/pc.log.gz) 觀察到同一錯誤。排除測試用 `mock_micro_graph.cc` 和 `kernel_runner.cc` 後，編譯與連結成功。[完整成功建置及推論紀錄](evidence/pc-baseline.log.gz)
 - 新增 `AGENTS.md`、`tools/gemm/check_pc.py`、`tools/gemm/public_baseline.cc`、`tools/gemm/baseline_inputs.sha256`、此報告及上列 `tools/gemm/evidence/` 原始紀錄。原始 checkout 為 `5ace82fd26a976fe0d868329087c823f4afa19cc`。
+
+## 第五輪進行中
+
+從 9c7c491 驗證外部審查。依序處理正式 runner 生命週期、最小 L2、固定命令格式、少算表及驗證、來源核對與效能限制。只做本機，無 RTL、上板、merge 或 push。暫存 Platform/build/integration，保留 tools/gemm/evidence/integration。原始四檔 SHA 核對成功。正式流程的選用設定由 project.mk 提供，保持全關預設。
+
+舊版只在第一筆重設確實於第二筆 op 17 FC index 停止，舊版亦接受 dirty 及換 HEAD。新的 minimal 25 筆逐 op 通過，每筆命令固定 1,545。正式 runner 純版在同一程序兩輪 5/5，觀測建置中。下一步讓 mock 只接收固定格式。原版 9c7c491 的 Linux 測試在本機 Docker gcc:11 斷網隔離副本執行，輸出 Platform/build/claude-timing/linux。

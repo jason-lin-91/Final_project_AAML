@@ -28,6 +28,10 @@ limitations under the License.
 #include "tensorflow/lite/micro/kernels/kernel_util.h"
 #include "tensorflow/lite/micro/micro_log.h"
 
+#if GEMM_MOCK
+#include "gemm_node.h"
+#endif
+
 namespace tflite {
 namespace {
 
@@ -52,6 +56,9 @@ struct QuantizationOpData {
 };
 
 struct OpData {
+#if GEMM_MOCK
+  int gemm_op;
+#endif
   QuantizationOpData* quantization;
 
   // Transpose tensors and state
@@ -294,6 +301,12 @@ TfLiteStatus BatchMatMulPrepare(TfLiteContext* context, TfLiteNode* node) {
   TF_LITE_ENSURE_EQ(context, NumOutputs(node), 1);
 
   PrepareOpContext op_context(context, node);
+#if GEMM_MOCK
+  if (gemm::enabled()) {
+    op_context.op_data->gemm_op = gemm::node_index(context, node);
+    TF_LITE_ENSURE(context, op_context.op_data->gemm_op >= 0);
+  }
+#endif
   const TfLiteTensor* lhs_data = op_context.lhs;
   TF_LITE_ENSURE(context, lhs_data != nullptr);
   const TfLiteTensor* rhs_data = op_context.rhs;
@@ -516,6 +529,7 @@ TfLiteStatus BatchMatMulEval(TfLiteContext* context, TfLiteNode* node) {
 
 #if GEMM_MOCK
   if (gemm::enabled() && lhs->type == kTfLiteInt8) {
+    gemm::begin_op(op_data->gemm_op);
     TF_LITE_ENSURE(context, !adj_x && lhs_dims_count == 4 && rhs_dims_count == 4);
     TF_LITE_ENSURE(context, orig_lhs_shape.Dims(0) == 1 &&
         orig_rhs_shape.Dims(0) == 1 && orig_lhs_shape.Dims(1) == 8 &&

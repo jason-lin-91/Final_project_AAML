@@ -8,3 +8,10 @@
 - Record the original checker, golden and model SHA-256 digests before development. Do not change a checker, golden or tolerance to make a test pass. Record any authorized change and its reason.
 - Fix routine failures. After three consecutive unsuccessful fixes for the same item, record the raw errors and skip it. For a board-only mismatch, record the first differing operator and values and stop after three unsuccessful fixes.
 - Record tests and raw logs. Label work not performed as 未做, missing measurements as 待量, and estimates as 估算. Run board verification of the GEMM driver only after all PC checks pass. The user separately requested a board run of the original TFLM baseline. Software mock board cycles are not accelerator performance.
+
+## GEMM integration review after 9c7c491
+
+- Use explicit project.mk switches for opt-in software validation. Keep the official runner, MicroGraph, model, menu and evaluation commands unchanged. Do not rely on diagnostic hooks for node identity, configuration or sample resets. Default-off remains the stock path.
+- Validate two five-sample runs in one process. Use the unmodified runner and graph with a separate observer for operator evidence. Record the original checker independently of dispatch. No board execution or integration with RTL in this round.
+- Freeze host microkernel tuning. Report Mac NEON FC+BMM operator time alongside all-operator time, separately from Invoke. Verify performance claims against raw measurements and name the specific compiler, ISA and configuration.
+- The first proposed RTL handoff is minimal (L2, tile 64, fold only). Verify the same matrices before enabling the input-dependent reductions in handoff. Both profiles are software mocks.

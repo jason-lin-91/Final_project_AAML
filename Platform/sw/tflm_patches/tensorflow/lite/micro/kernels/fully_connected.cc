@@ -22,13 +22,28 @@ limitations under the License.
 #include "tensorflow/lite/micro/kernels/kernel_util.h"
 #include "tensorflow/lite/micro/micro_log.h"
 
+#if GEMM_MOCK
+#include "gemm_node.h"
+#endif
+
 namespace tflite {
 namespace {
 
+#if GEMM_MOCK
+struct FcState {
+  OpDataFullyConnected data;
+  int layer, op;
+};
+#endif
+
 void* Init(TfLiteContext* context, const char* buffer, size_t length) {
   TFLITE_DCHECK(context->AllocatePersistentBuffer != nullptr);
-  return context->AllocatePersistentBuffer(context,
-                                           sizeof(OpDataFullyConnected));
+#if GEMM_MOCK
+  gemm::init_graph();
+  return context->AllocatePersistentBuffer(context, sizeof(FcState));
+#else
+  return context->AllocatePersistentBuffer(context, sizeof(OpDataFullyConnected));
+#endif
 }
 
 TfLiteStatus Prepare(TfLiteContext* context, TfLiteNode* node) {
@@ -72,7 +87,10 @@ TfLiteStatus Prepare(TfLiteContext* context, TfLiteNode* node) {
       filter->type == kTfLiteInt8) {
     TF_LITE_ENSURE(context, filter->dims->size == 2 && filter->data.int8);
     TF_LITE_ENSURE(context, !bias || (bias->type == kTfLiteInt32 && bias->data.i32));
-    gemm::prepare_fc(node->inputs->data[0], node->outputs->data[0],
+    auto* state = static_cast<FcState*>(node->user_data);
+    state->op = gemm::node_index(context, node);
+    TF_LITE_ENSURE(context, state->op >= 0);
+    state->layer = gemm::prepare_fc(node->inputs->data[0], node->outputs->data[0],
                      filter->data.int8, bias ? bias->data.i32 : nullptr,
                      filter->dims->data[0], filter->dims->data[1],
                      {data->input_zero_point, data->filter_zero_point,
@@ -130,12 +148,15 @@ TfLiteStatus Eval(TfLiteContext* context, TfLiteNode* node) {
         case kTfLiteInt8: {
 #if GEMM_MOCK
           if (gemm::enabled()) {
+            auto* state = static_cast<const FcState*>(node->user_data);
+            gemm::enter_fc(state->layer, state->op);
             reference_ops::GemmFc(
                 micro::GetTensorData<int8_t>(input),
                 micro::GetTensorData<int8_t>(filter),
                 micro::GetTensorData<int8_t>(output),
                 micro::GetTensorShape(filter), micro::GetTensorShape(output),
-                node->inputs->data[0], node->outputs->data[0]);
+                node->inputs->data[0], node->outputs->data[0], state->layer);
+            gemm::leave_fc(state->layer);
             break;
           }
 #endif

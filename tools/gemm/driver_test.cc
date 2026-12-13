@@ -24,7 +24,7 @@ void run(int macs) {
   gemm::begin_sample(9);
   gemm::begin_op(17);
   memset(output, 99, sizeof(output));
-  gemm::fc(1, 2, a, b, output, 2, 3, 5);
+  gemm::fc(1, 2, a, b, output, 2, 3, 5, 0);
   assert(!memcmp(output, expected, sizeof(expected)) && output[6] == 99);
   assert(gm::stats().macs == unsigned(macs) && !gm::error());
 }
@@ -93,12 +93,12 @@ void collision_cases() {
       gemm::begin_sample(0);
       for (int t = 0; t < 3; ++t) {
         gemm::prepare_fc(1, 2, b, bias, 3, 5, q);
-        gemm::fc(1, 2, a, b, output, 2, 3, 5);
+        gemm::fc(1, 2, a, b, output, 2, 3, 5, t);
       }
       gemm::begin_op(34);
       gemm::prepare_fc(10, 11, weights, biases, k, k, {-6,0,-3,1073741824,-6,-128,127});
       memset(y, 0x6a, sizeof(y));
-      gemm::fc(10, 11, input, weights, y, m, k, k);
+      gemm::fc(10, 11, input, weights, y, m, k, k, 3);
       if (!mode) memcpy(dense, y, sizeof(y));
       else assert(!memcmp(y, dense, sizeof(y)));
       const int u = cfg.unique ? distinct : m;
@@ -158,8 +158,8 @@ void center_cases() {
     for (int i = 0; i < 30; ++i) gemm::prepare_fc(1, 2, b, bias, 3, 5, q);
     gemm::prepare_fc(3, 4, w, z, n, k, {-37, 0, -4, 1649841118, -10, -128, 127});
     gemm::begin_sample(0);
-    for (int i = 0; i < 30; ++i) gemm::fc(1, 2, a, b, output, 2, 3, 5);
-    gemm::fc(3, 4, x, w, y, m, n, k);
+    for (int i = 0; i < 30; ++i) gemm::fc(1, 2, a, b, output, 2, 3, 5, i);
+    gemm::fc(3, 4, x, w, y, m, n, k, 30);
     if (!mode) memcpy(dense, y, sizeof(y));
     else assert(!memcmp(y, dense, sizeof(y)));
     assert(gm::stats().skipped_macs == (mode ? uint64_t(62)*(k/4)*n : 0));
@@ -231,9 +231,9 @@ void ffn_plans() {
     memset(y, 42, sizeof(y));
     gemm::begin_sample(2);
     gemm::begin_op(46);
-    gemm::fc(1,2,x,w1,a,m,n,k);
+    gemm::fc(1,2,x,w1,a,m,n,k, 0);
     gemm::begin_op(47);
-    gemm::fc(2,3,a,w2,y,m,k,n);
+    gemm::fc(2,3,a,w2,y,m,k,n, 1);
     if (op < 0) {
       memcpy(ref1,a,sizeof(a));
       memcpy(ref2,y,sizeof(y));
@@ -256,7 +256,7 @@ void post_limit(int level, bool overflow) {
   gemm::prepare_fc(1,2,&x,&z,1,1,{0,0,127,INT32_MAX,0,-128,127});
   gemm::begin_sample(0);
   gemm::begin_op(17);
-  gemm::fc(1,2,&x,&x,&y,1,1,1);
+  gemm::fc(1,2,&x,&x,&y,1,1,1, 0);
   assert(!overflow && y == 127);
 }
 }  // namespace
