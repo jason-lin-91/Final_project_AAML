@@ -432,7 +432,9 @@ void outer_products(int m, int n, int depth) {
   counts.macs += uint64_t(active)*n;
 }
 
-bool execute(const Job& j, int32_t* rd) {
+// Calculate the accessible span in bytes, including row gaps. Derive it
+// independently on both sides of the boundary before touching any payload.
+bool matrix_bytes(const Job& j, Bindings* b) {
   if (j.m < 1 || j.m > kMaxM || j.n < 1 || j.n > kMaxN ||
       j.k < 1 || j.k > kMaxK || (j.level == 1 && (j.m != 1 || j.n != 1)))
     return fail("matrix dimensions");
@@ -440,6 +442,21 @@ bool execute(const Job& j, int32_t* rd) {
       (j.level != 1 && j.sy < j.n)) return fail("stride");
   if (!is_i8(j.za) || !is_i8(j.zb)) return fail("input zero point");
   if (j.level == 3 && !check_quantization(j)) return false;
+  const uint64_t a = uint64_t(j.m-1)*j.sa + j.k;
+  const uint64_t rhs = j.transposed_b ? uint64_t(j.k-1)*j.sb+j.n
+                                      : uint64_t(j.n-1)*j.sb+j.k;
+  const uint64_t dst = j.level == 1 ? 4 :
+      (uint64_t(j.m-1)*j.sy+j.n)*(j.level == 2 ? 4 : 1);
+  if (a > UINT32_MAX || rhs > UINT32_MAX || dst > UINT32_MAX ||
+      (j.level == 2 && uint32_t(j.sy) > UINT32_MAX/4)) return fail("wire span");
+  b->a_bytes = size_t(a);
+  b->b_bytes = size_t(rhs);
+  b->dst_bytes = size_t(dst);
+  b->bias_bytes = j.level == 3 && j.bias ? j.n*sizeof(int32_t) : 0;
+  return true;
+}
+
+bool execute(const Job& j, int32_t* rd) {
   const int m = j.m, n = j.n, k = j.k;
   const size_t ew = j.level == 3 ? 1 : sizeof(int32_t);
   View a, b, y;
@@ -632,56 +649,196 @@ bool requantize(int32_t dot, int32_t bias, const Job& job, int8_t* out) {
          quantize(dot, bias, job, out);
 }
 
-static bool load_to_slot(uint32_t opcode, int slot, const void* src, size_t bytes) {
-  if (fault || !scratch(slot)) return false;
-  if (bytes == 0 || bytes > slots[slot].size) return fail("load capacity");
-  return cfu_raw_op(kFunct3, opcode, src, (bytes << 1) | size_t(slot)) == 0;
-}
-
-bool load(int slot, const void* src, size_t bytes) {
-  return load_to_slot(kLoad, slot, src, bytes);
-}
-
-bool load_weights(int slot, const void* src, size_t bytes) {
-  return load_to_slot(kLoadWeights, slot, src, bytes);
-}
-
-bool submit(const Job& job) {
+bool encode(const Job& j, Wire* wire, Bindings* buffers) {
   if (fault) return false;
-  if (job.level < 1 || job.level > 3) return fail("unknown level");
-  if (job.level == 1 && !cpu_readable(job.y, sizeof(int32_t))) return false;
-  const uint32_t rd = cfu_raw_op(kFunct3, job.level, &job, sizeof(Job));
-  if (fault) return false;
-  if (job.level == 1) memcpy(job.y, &rd, sizeof(rd));
-  return job.level == 1 || rd == 0;
-}
-
-uint32_t dispatch(uint32_t opcode, uintptr_t rs1, uintptr_t rs2) {
-  if (fault) return 1;
-  ++counts.commands;
-  if (opcode == kLoad || opcode == kLoadWeights) {
-    const size_t bytes = rs2 >> 1;
-    const int slot = int(rs2 & 1);
-    View v;
-    if (!bytes || bytes > slots[slot].size) { fail("load capacity"); return 1; }
-    uint64_t* bucket = opcode == kLoad ? &counts.a_bytes : &counts.b_bytes;
-    if (!view(reinterpret_cast<const void*>(rs1), 1, bytes, bytes, &v) ||
-        !external(v.range) || !invalidate(slot) ||
-        !read_payload(v, slots[slot].data, bucket)) return 1;
-    memset(slots[slot].valid, 1, bytes);
-    counts.scratch_write_bytes += bytes;
-    ++counts.load_commands;
-    return 0;
+  if (!wire || !buffers) return fail("bad command descriptor");
+  if (j.level < 1 || j.level > 3) return fail("unknown level");
+  Bindings b = {};
+  if (!matrix_bytes(j, &b)) return false;
+  b.a = j.a;
+  b.b = j.b;
+  b.dst = j.y;
+  b.bias = j.level == 3 ? j.bias : nullptr;
+  Wire w = {};
+  w.version = kWireVersion;
+  w.mode = j.level;
+  w.a_addr = kAId;
+  w.b_addr = kBId;
+  w.dst_addr = kDstId;
+  w.m = j.m;
+  w.n = j.n;
+  w.k = j.k;
+  w.stride_a_bytes = j.sa;
+  w.stride_b_bytes = j.sb;
+  w.stride_dst_bytes = j.level == 1 ? 4 : uint32_t(j.sy)*(j.level == 2 ? 4 : 1);
+  w.za = j.za;
+  w.zb = j.zb;
+  if (j.level == 3) {
+    w.has_bias = b.bias != nullptr;
+    w.bias_addr = b.bias ? kBiasId : 0;
+    w.multiplier = j.multiplier;
+    w.shift = j.shift;
+    w.zy = j.zy;
+    w.lo = j.lo;
+    w.hi = j.hi;
   }
-  if (opcode < kDot || opcode > kQuant || !rs1 || rs1 % alignof(Job) ||
-      rs2 != sizeof(Job)) {
+  w.flags = (j.transposed_b ? kTransposedB : 0) | (j.resident ? kResident : 0) |
+            (j.zero_clamp ? kZeroClamp : 0) | (j.skip_zero ? kSkipZero : 0) |
+            (j.lanes ? kLanes : 0);
+  *wire = w;
+  *buffers = b;
+  return true;
+}
+
+bool encode_load(bool weights, int slot, const void* src, size_t bytes,
+                 Wire* wire, Bindings* buffers) {
+  if (fault || !scratch(slot)) return false;
+  if (!wire || !buffers) return fail("bad command descriptor");
+  if (!bytes || bytes > slots[slot].size) return fail("load capacity");
+  *wire = Wire{};
+  wire->version = kWireVersion;
+  wire->mode = weights ? kLoadWeights : kLoad;
+  wire->a_addr = kAId;
+  wire->slot = slot;
+  wire->load_bytes = uint32_t(bytes);
+  *buffers = Bindings{};
+  buffers->a = static_cast<const int8_t*>(src);
+  buffers->a_bytes = bytes;
+  return true;
+}
+
+namespace {
+// One stream, synchronous lifetime. No job, dimensions, modes or flags
+// cross this side table. Only the descriptor and its memory are bound.
+struct Command {
+  alignas(32) Wire wire;
+  Bindings buffers;
+};
+const Command* active;
+
+bool decode_load(const Wire& w, const Bindings& b) {
+  if (w.slot > 1) return fail("invalid scratch slot");
+  const size_t bytes = w.load_bytes;
+  if (!bytes || bytes > slots[w.slot].size) return fail("load capacity");
+  if (w.a_addr != kAId || !b.a || bytes > b.a_bytes) return fail("wire binding");
+  // Reject any matrix-only field in a load. Wire has no padding.
+  Wire expected = {};
+  expected.version = kWireVersion;
+  expected.mode = w.mode;
+  expected.a_addr = kAId;
+  expected.slot = w.slot;
+  expected.load_bytes = w.load_bytes;
+  if (memcmp(&w, &expected, sizeof(w))) return fail("wire load fields");
+  View v;
+  Slot& slot = slots[w.slot];
+  uint64_t* bucket = w.mode == kLoad ? &counts.a_bytes : &counts.b_bytes;
+  if (!view(b.a, 1, bytes, bytes, &v) || !external(v.range) ||
+      !invalidate(w.slot) || !read_payload(v, slot.data, bucket)) return false;
+  memset(slot.valid, 1, bytes);
+  counts.scratch_write_bytes += bytes;
+  ++counts.load_commands;
+  return true;
+}
+
+bool decode_matrix(const Wire& w, const Bindings& b, int32_t* rd) {
+  if (w.mode < kDot || w.mode > kQuant) return fail("wire mode");
+  if (w.slot || w.load_bytes ||
+      (w.flags & ~(kTransposedB | kResident | kZeroClamp | kSkipZero | kLanes)))
+    return fail("wire matrix fields");
+  if (w.has_bias > 1 || (w.mode != kQuant && (w.has_bias || w.multiplier ||
+      w.shift || w.zy || w.lo || w.hi))) return fail("wire quant fields");
+  if (w.a_addr != kAId || !b.a || w.b_addr != kBId || !b.b ||
+      w.dst_addr != kDstId || !b.dst ||
+      w.bias_addr != (w.has_bias ? kBiasId : 0) || (w.has_bias && !b.bias))
+    return fail("wire binding");
+  if (w.m > kMaxM || w.n > kMaxN || w.k > kMaxK) return fail("matrix dimensions");
+  const uint32_t width = w.mode == kQuant ? 1 : 4;
+  if (w.stride_a_bytes > INT32_MAX || w.stride_b_bytes > INT32_MAX ||
+      w.stride_dst_bytes % width || w.stride_dst_bytes / width > INT32_MAX ||
+      (w.mode == kDot && w.stride_dst_bytes != 4)) return fail("stride");
+  Job j = {};
+  j.level = w.mode;
+  j.m = w.m;
+  j.n = w.n;
+  j.k = w.k;
+  j.sa = w.stride_a_bytes;
+  j.sb = w.stride_b_bytes;
+  j.sy = w.stride_dst_bytes / width;
+  j.a = b.a;
+  j.b = b.b;
+  j.y = b.dst;
+  j.bias = w.has_bias ? b.bias : nullptr;
+  j.za = w.za;
+  j.zb = w.zb;
+  j.multiplier = w.multiplier;
+  j.shift = w.shift;
+  j.zy = w.zy;
+  j.lo = w.lo;
+  j.hi = w.hi;
+  j.transposed_b = w.flags & kTransposedB;
+  j.resident = w.flags & kResident;
+  j.zero_clamp = w.flags & kZeroClamp;
+  j.skip_zero = w.flags & kSkipZero;
+  j.lanes = w.flags & kLanes;
+  Bindings need = {};
+  if (!matrix_bytes(j, &need)) return false;
+  if (b.a_bytes < need.a_bytes || b.b_bytes < need.b_bytes ||
+      b.dst_bytes < need.dst_bytes || b.bias_bytes < need.bias_bytes)
+    return fail("wire capacity");
+  if (w.mode == kDot && !cpu_readable(b.dst, sizeof(int32_t))) return false;
+  return execute(j, rd);
+}
+}  // namespace
+
+uint32_t dispatch(uint32_t funct7, uintptr_t rs1, uintptr_t rs2) {
+  if (fault) return 1;
+  if (funct7 != kFunct7 || rs1 != kWireId || rs2 != sizeof(Wire) || !active) {
     fail("bad command descriptor");
     return 1;
   }
-  const auto& j = *reinterpret_cast<const Job*>(rs1);
-  if (uint32_t(j.level) != opcode) { fail("opcode/level mismatch"); return 1; }
+  ++counts.commands;
+  const Wire& w = active->wire;
+  const Bindings& b = active->buffers;
+  if (w.version != kWireVersion || w.reserved) {
+    fail("wire version/reserved");
+    return 1;
+  }
+  if (w.mode == kLoad || w.mode == kLoadWeights) return decode_load(w, b) ? 0 : 1;
   int32_t rd = 0;
-  return execute(j, &rd) ? uint32_t(rd) : 1;
+  return decode_matrix(w, b, &rd) ? uint32_t(rd) : 1;
+}
+
+bool submit_wire(const Wire& wire, const Bindings& buffers) {
+  if (fault) return false;
+  if (active) return fail("nested command");
+  const Command command = {wire, buffers};
+  active = &command;
+  const uint32_t rd = cfu_raw_op(GM_WIRE_FUNCT3, GM_WIRE_FUNCT7, kWireId, sizeof(Wire));
+  active = nullptr;
+  if (fault) return false;
+  if (command.wire.mode == kDot) memcpy(command.buffers.dst, &rd, sizeof(rd));
+  return command.wire.mode == kDot || rd == 0;
+}
+
+static bool load_to_slot(bool weights, int slot, const void* src, size_t bytes) {
+  Wire wire;
+  Bindings buffers;
+  return encode_load(weights, slot, src, bytes, &wire, &buffers) &&
+         submit_wire(wire, buffers);
+}
+
+bool load(int slot, const void* src, size_t bytes) {
+  return load_to_slot(false, slot, src, bytes);
+}
+
+bool load_weights(int slot, const void* src, size_t bytes) {
+  return load_to_slot(true, slot, src, bytes);
+}
+
+bool submit(const Job& job) {
+  Wire wire;
+  Bindings buffers;
+  return encode(job, &wire, &buffers) && submit_wire(wire, buffers);
 }
 }  // namespace gm
 #endif  // GEMM_MOCK

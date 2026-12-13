@@ -529,10 +529,10 @@ void rejected() {
   j.y = const_cast<int8_t*>(a);
   assert(!gm::submit(j));
   check("in-place operand");
-  assert(software_cfu_raw(7, 3, reinterpret_cast<uintptr_t>(&valid), 1) == 1);
+  assert(software_cfu_raw(gm::kFunct3, gm::kFunct7, gm::kWireId, 1) == 1);
   check("bad command descriptor");
-  assert(software_cfu_raw(7, 2, reinterpret_cast<uintptr_t>(&valid), sizeof(Job)) == 1);
-  check("opcode/level mismatch");
+  assert(software_cfu_raw(gm::kFunct3, 2, gm::kWireId, sizeof(gm::Wire)) == 1);
+  check("bad command descriptor");
 }
 
 template <typename T, size_t N>

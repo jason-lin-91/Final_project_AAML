@@ -1,0 +1,135 @@
+Apple clang version 17.0.0 (clang-1700.0.13.5)
+Target: arm64-apple-darwin24.5.0
+Thread model: posix
+InstalledDir: /Library/Developer/CommandLineTools/usr/bin
+Base flags -std=c++11 -Wall -Wextra -Werror -IPlatform/sw/app -isystem tflite-micro -isystem tflite-micro/third_party/gemmlowp -isystem tflite-micro/third_party/flatbuffers/include -isystem tflite-micro/third_party/ruy -DCFU_SOFTWARE_DEFINED
+e738fe70414083319ea8ce9ece6dc342907f732db67e26904b1a14a3767aa41f  tools/gemm/run_mock_tests.sh
+178bb2761acbb86f93255c7b4ae510bdbc6a0bf80fd51a036508a88148f4b463  tools/gemm/mock_test.cc
+f03411f6e2b7962da2835afe859567daebf107776725b501fc674a9f5ead0915  tools/gemm/wire_test.cc
+af7183848d1218de0f169acbad638dcf7e078f3365a3161d3adfbf62ddc7aad6  tools/gemm/evidence/interface_examples.json
+05ffcb383369c7224d3ee87a3b466264ae7b1ed0471a8676ec4c1dd961c28529  Platform/sw/app/cfu.h
+15e29fb11b41cd71b6cdc630e239f8b5bd0ec9f683d4c294b2e625eb412367a7  Platform/sw/app/gemm_wire.h
+aad9524bfb3b9c8736656a94c97372ccbb16419e49981a6502f788ecdea999cb  Platform/sw/app/gemm_mock.h
+37f950b2b3d06549d1aef730d2e3be34413a7d71a235e4b799e130881adf75d4  Platform/sw/app/gemm_mock.cc
+f131516b23569914f332e2188e479c83d48b64e8be6059ce6aaba70fb34dfd41  Platform/sw/app/software_cfu.cc
+Platform/sw/models/bert_medium_int8.tflite: OK
+Platform/sw/models/public_testbench.h: OK
+Platform/sw/models/bert_stream_fe_profile.cc: OK
+Platform/sw/app/tflm_runner.cc: OK
+PASS: default-off CFU
+Testing host with -DGEMM_MOCK=1 -O3
+PASS: original CFU, 32 strided/tail/zero-point cases x L1/L2/L3, counts
+PASS: TFLM signed rounding and L1 rd values -1, 0, 1
+PASS: CPU requantization bounds, shifts, zero point saturation and invalid parameters
+PASS: scratch persistence, tap, invalidate, staged FFN, resident weights
+PASS: panel active=1, 528 strided/tail L1/L2/L3 cases, rounding and overflow guards
+PASS: FFN1 SIMD=0, tails, sparse MACs, short slots, clamp thresholds
+PASS: FFN1 SIMD=1, tails, sparse MACs, short slots, clamp thresholds
+EXPECTED REJECTION: missing publish
+EXPECTED REJECTION: missing publish
+EXPECTED REJECTION: synchronization range capacity
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: invalid byte range
+EXPECTED REJECTION: scratch requires load/tap
+PASS: no tap into pending output, partial acquire boundaries and CPU destinations
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: load capacity
+EXPECTED REJECTION: scratch data missing
+EXPECTED REJECTION: scratch bounds
+EXPECTED REJECTION: scratch requires load/tap
+EXPECTED REJECTION: invalid byte range
+EXPECTED REJECTION: invalid scratch slot
+EXPECTED REJECTION: matrix dimensions
+EXPECTED REJECTION: matrix dimensions
+EXPECTED REJECTION: stride
+EXPECTED REJECTION: quantization parameters
+EXPECTED REJECTION: requant overflow
+EXPECTED REJECTION: in-place operand
+EXPECTED REJECTION: bad command descriptor
+EXPECTED REJECTION: bad command descriptor
+PASS: synchronization, capacity, range, parameter and protocol failures
+PASS: command-scoped bindings, pointer width=64, high address=1, padded byte strides, descriptor mutation
+PASS: 31 rejected descriptors/bindings, byte-stride overflow, unbound command ID
+Testing scalar with -DGEMM_MOCK=1 -O3 -DGM_SCALAR_ONLY=1
+PASS: original CFU, 32 strided/tail/zero-point cases x L1/L2/L3, counts
+PASS: TFLM signed rounding and L1 rd values -1, 0, 1
+PASS: CPU requantization bounds, shifts, zero point saturation and invalid parameters
+PASS: scratch persistence, tap, invalidate, staged FFN, resident weights
+PASS: panel active=0, 528 strided/tail L1/L2/L3 cases, rounding and overflow guards
+PASS: FFN1 SIMD=0, tails, sparse MACs, short slots, clamp thresholds
+PASS: FFN1 SIMD=0, tails, sparse MACs, short slots, clamp thresholds
+EXPECTED REJECTION: missing publish
+EXPECTED REJECTION: missing publish
+EXPECTED REJECTION: synchronization range capacity
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: invalid byte range
+EXPECTED REJECTION: scratch requires load/tap
+PASS: no tap into pending output, partial acquire boundaries and CPU destinations
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: load capacity
+EXPECTED REJECTION: scratch data missing
+EXPECTED REJECTION: scratch bounds
+EXPECTED REJECTION: scratch requires load/tap
+EXPECTED REJECTION: invalid byte range
+EXPECTED REJECTION: invalid scratch slot
+EXPECTED REJECTION: matrix dimensions
+EXPECTED REJECTION: matrix dimensions
+EXPECTED REJECTION: stride
+EXPECTED REJECTION: quantization parameters
+EXPECTED REJECTION: requant overflow
+EXPECTED REJECTION: in-place operand
+EXPECTED REJECTION: bad command descriptor
+EXPECTED REJECTION: bad command descriptor
+PASS: synchronization, capacity, range, parameter and protocol failures
+PASS: command-scoped bindings, pointer width=64, high address=1, padded byte strides, descriptor mutation
+PASS: 31 rejected descriptors/bindings, byte-stride overflow, unbound command ID
+Testing sanitized with -DGEMM_MOCK=1 -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+PASS: original CFU, 32 strided/tail/zero-point cases x L1/L2/L3, counts
+PASS: TFLM signed rounding and L1 rd values -1, 0, 1
+PASS: CPU requantization bounds, shifts, zero point saturation and invalid parameters
+PASS: scratch persistence, tap, invalidate, staged FFN, resident weights
+PASS: panel active=1, 528 strided/tail L1/L2/L3 cases, rounding and overflow guards
+PASS: FFN1 SIMD=0, tails, sparse MACs, short slots, clamp thresholds
+PASS: FFN1 SIMD=1, tails, sparse MACs, short slots, clamp thresholds
+EXPECTED REJECTION: missing publish
+EXPECTED REJECTION: missing publish
+EXPECTED REJECTION: synchronization range capacity
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: invalid byte range
+EXPECTED REJECTION: scratch requires load/tap
+PASS: no tap into pending output, partial acquire boundaries and CPU destinations
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: load capacity
+EXPECTED REJECTION: scratch data missing
+EXPECTED REJECTION: scratch bounds
+EXPECTED REJECTION: scratch requires load/tap
+EXPECTED REJECTION: invalid byte range
+EXPECTED REJECTION: invalid scratch slot
+EXPECTED REJECTION: matrix dimensions
+EXPECTED REJECTION: matrix dimensions
+EXPECTED REJECTION: stride
+EXPECTED REJECTION: quantization parameters
+EXPECTED REJECTION: requant overflow
+EXPECTED REJECTION: in-place operand
+EXPECTED REJECTION: bad command descriptor
+EXPECTED REJECTION: bad command descriptor
+PASS: synchronization, capacity, range, parameter and protocol failures
+PASS: command-scoped bindings, pointer width=64, high address=1, padded byte strides, descriptor mutation
+PASS: 31 rejected descriptors/bindings, byte-stride overflow, unbound command ID
+PASS: FC input parameters, L1/L2 dot + L3 quantized output
+PASS: BMM_single_head input parameters, L1/L2 dot + L3 quantized output
+PASS: 8 little-endian 96-byte descriptors, register values, payloads and results
+371801c91ae8a870534893396ed9022df0d3e1da6ee46945cae99f35e453b4fb  vectors.json
+0bbbe755dd75f2e2021edc0b2a8aea2f14ab2fc63bb37c8c26478623cf2ac9d9  wire.json

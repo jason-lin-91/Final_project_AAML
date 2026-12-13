@@ -2,7 +2,7 @@
 
 **等雙方準備合併時，先讓同一份矩陣在原版 TFLM、軟體模擬與 RTL 得到一樣的結果。** 先約定資料怎麼擺、誰做最後一步、何時可以讀結果。各自開發期間用同一份[兩組小矩陣](evidence/interface_examples.json)對答案，不必等大模型上板才找錯。
 
-原版和 [mock 測試向量](evidence/mock-unit/vectors.json)已對齊，完整模型的[逐 op 檢查](REPORT.md)也已在 PC 驗證。硬體指令、容量和分支仍待雙方確認。本次沒有合併。現行 [mock 合約](MOCK.md)的 stride 單位是元素，以下硬體提案用 bytes，轉接時 L2 的 int32 列距要乘 4。
+原版和 [mock 測試向量](evidence/mock-unit/vectors.json)已對齊，完整模型的[逐 op 檢查](REPORT.md)也已在 PC 驗證。硬體指令、容量和分支仍待雙方確認。本次沒有合併。[Job](MOCK.md) 使用元素列距，送出前編成 [固定描述表](WIRE.md) 的 byte 列距。L2 的 int32 列距要乘 4。
 
 ## 第一次對接用 minimal
 
@@ -25,6 +25,15 @@ minimal 對齊後，再用 [handoff 設定](board_suite.py)做軟體對照。A �
 > 我這邊接 50 個 FC 和 16 個 BMM 的 driver。第一版先用 minimal，A 擺 M×K、B 擺 N×K。我給地址、尺寸、byte stride 和 zero point，硬體跑完整個 K，把 int32 內積寫回，bias 和轉 int8 先由我處理。先讓軟體跟 RTL 對同一份 2×3 輸出，然後測 125 的尾端和 K=2048。
 > 硬體端能先回覆你目前的 branch／commit、已有指令表、A/B/C 各能放幾 bytes、對齊限制、一次能算多大，以及 done 是否保證最後一筆寫回已完成嗎？有現成介面我來寫轉接。
 > 少算表這邊請先給我一份「全算」範例，約定 op 編號、哪些列有效、下游哪些值還會讀。先讓完整版過，再開少算。大家先別一起改同一份 kernel，合併用獨立整合分支，每次只接一個功能。
+
+## 需要 RTL 端逐項確認
+
+- 指令是否接受 [Wire v1 的 24 個 32-bit word](../../Platform/sw/app/gemm_wire.h)、欄位順序、little-endian 與位址對齊。funct3=7、funct7=0 暫作軟體提案。
+- A、B、D 的可用容量、片內 K 分段和 64、61 尾塊支援。
+- done 是否等最後一次 AXI 寫回應，錯誤碼與超時後如何撤銷寫入。
+- D 是否為有號 int32、緊密 tile、byte stride、完整 K、未加 bias。
+- FC 使用已折入 bias 的零點參數，BMM 雙側扣命令中的 zero point，雙方各在哪一步處理。
+- CPU、DMA、NPU 由誰做 clean、fence、invalidate，目的緩衝如何避免共用 cache line。
 
 ## 每個人交什麼
 

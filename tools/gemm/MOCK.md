@@ -19,8 +19,8 @@
 
 ## PC 協定
 
-- [Job 與上限](../../Platform/sw/app/gemm_mock.h)使用 native pointer。A 為 M×K，B 預設 N×K，`transposed_b=true` 時直接從 K×N 讀。sa、sb、sy 是各矩陣的**元素數**列距。若採[硬體草案](TEAM_HANDOFF.md)的 byte stride，L2 的目的列距要乘 4。C++ 結構含指標和對齊填充，不能直接當硬體描述表。
-- [software_cfu.cc](../../Platform/sw/app/software_cfu.cc) 只有在 `GEMM_MOCK=1` 才接手 funct3=7。funct7 1、2、3 對應三個模式，rs1 傳 Job 位址，rs2 傳 sizeof(Job)。funct7 4、5 分別載入 A、B，rs1 是來源位址，rs2 為 `(bytes << 1) | slot`。均同步完成，L1 用 `gm::error()` 區分錯誤與數值，其餘命令 rd=0 表示成功。這些編號僅供軟體測試。
+- [Job 與上限](../../Platform/sw/app/gemm_mock.h)使用 native pointer。A 為 M×K，B 預設 N×K，`transposed_b=true` 時直接從 K×N 讀。sa、sb、sy 是各矩陣的**元素數**列距。轉成 Wire 時採 byte stride，L2 的目的列距乘 4。C++ 結構含指標和對齊填充，不能直接當硬體描述表。
+- [software_cfu.cc](../../Platform/sw/app/software_cfu.cc) 只在 GEMM_MOCK=1 時轉交 mock。所有工作使用固定的 funct3=7、funct7=0。rs1 是命令期間有效的 32-bit ID，對應 [96-byte Wire](../../Platform/sw/app/gemm_wire.h)，rs2 是長度。mode 指定 1、2、3 三個等級或 4、5 載入。實際指令尚待組員確認。[欄位及解碼](WIRE.md)
 - 每筆樣本呼叫 `reset()`。每個工作群先 `begin()`，再用 `publish(ptr, bytes)` 宣告 CPU 寫好的 A、B、bias。單次 `submit` 最多 M=N=64、K=2048，L2/L3 預設在 mock 內沿 K 每 64 項累加，尾端只讀寫有效元素。L1 在主機合併連續段讀取。AArch64 支援時使用 signed dot 指令，另有純 C++ 計算路徑。
 - L2/L3 寫外部矩陣後，以 `acquire(job.y, ((m-1)*sy+n)*元素大小)` 交回 CPU，再以 `cpu_readable` 檢查。範圍涵蓋列間空隙。未交回就進下一個 `begin()` 會報錯。每側最多 16 段不相連的同步區間。`begin()` 會清除先前 publish 範圍，保留片內資料和計數。首次錯誤由 `error()` 保存到下一次 `reset()`。
 - scratch(0) 可放 64,000 bytes，scratch(1) 可放 32,768 bytes。這是模擬容量，實際片內空間待確認。指標只用來組 Job。讀取前須經 `load`、`load_weights` 或先前命令寫入。要分塊組新 Y 前先 `invalidate(slot)`。mock 逐 byte 記錄有效性。驗證時可用 `tap` 複製出中間值，下一個命令仍讀原槽位。若 tap 目的區與尚待 acquire 的輸出重疊，會拒絕複製並保留原資料。[同步負例](mock_test.cc)

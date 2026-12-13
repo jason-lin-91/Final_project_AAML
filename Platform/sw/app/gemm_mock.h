@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "gemm_wire.h"
 
 // Software-only, single-stream GEMM protocol. Strides are in elements of
 // the corresponding tensor. Host pointers are native-width, not a wire ABI.
@@ -11,8 +12,6 @@ constexpr int kMaxM = 64, kMaxN = 64, kMaxK = 2048, kChunk = 64;
 constexpr int kQkvSlot = 0, kFfnSlot = 1;
 constexpr size_t kQkvBytes = 64000, kFfnBytes = 16 * 2048;
 constexpr int kMaxRanges = 16;
-constexpr uint32_t kFunct3 = 7, kDot = 1, kTile = 2, kQuant = 3;
-constexpr uint32_t kLoad = 4, kLoadWeights = 5;
 
 struct Job {
   int level, m, n, k, sa, sb, sy;
@@ -24,6 +23,22 @@ struct Job {
   // Optional software backend policies. They do not change the matrix result.
   bool resident, zero_clamp, skip_zero, lanes;
 };
+
+// Command-local IDs for the host mock. They are not physical addresses.
+// The descriptor and its payloads remain bound only for a synchronous call.
+constexpr uint32_t kWireId = 0x10000000, kAId = 0x20000000, kBId = 0x30000000;
+constexpr uint32_t kDstId = 0x40000000, kBiasId = 0x50000000;
+struct Bindings {
+  const int8_t *a, *b;
+  const int32_t* bias;
+  void* dst;
+  size_t a_bytes, b_bytes, bias_bytes, dst_bytes;
+};
+
+bool encode(const Job& job, Wire* wire, Bindings* buffers);
+bool encode_load(bool weights, int slot, const void* src, size_t bytes,
+                 Wire* wire, Bindings* buffers);
+bool submit_wire(const Wire& wire, const Bindings& buffers);
 
 struct Stats {
   uint64_t commands, read_bytes, write_bytes, macs;
@@ -58,6 +73,6 @@ bool requantize(int32_t dot, int32_t bias, const Job& job, int8_t* out);
 // L1: 1x1 raw D returned via rd, copied into CPU job.y. L2: raw int32 D
 // written by mock. L3: int8 Y including optional bias and requantization.
 bool submit(const Job& job);
-uint32_t dispatch(uint32_t opcode, uintptr_t rs1, uintptr_t rs2);
+uint32_t dispatch(uint32_t funct7, uintptr_t rs1, uintptr_t rs2);
 }  // namespace gm
 #endif
