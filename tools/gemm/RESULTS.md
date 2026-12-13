@@ -1,5 +1,7 @@
 # GEMM mock 的取捨
 
+這裡保留第一輪對照。新一輪的 [fast64 實驗](FAST.md) 已加入相同列重用、恆定欄合併與主機 SIMD，請優先看同輪重測結果。
+
 看[互動比較頁](evidence/compare.html)可切換樣本與基準。[所有主設定的合計](evidence/account.csv)與[逐筆命令記帳](evidence/by-sample.csv)保留完整數值。[論文對照](PAPERS.md)說明各種做法的來由。以下使用原版 `5ace82f` 和候選 `c317676`。
 
 ## Mac 上你的 GEMM 路徑量到幾倍

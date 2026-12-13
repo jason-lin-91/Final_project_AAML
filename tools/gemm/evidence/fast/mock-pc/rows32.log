@@ -1,0 +1,110 @@
+$ /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/gemm-suite/release/candidate/suite /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/sw/models/bert_medium_int8.tflite /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/gemm-suite/traces/ed38041ac3aa367d86f73d419db404dd32755ceeb1fe575e05d6256881697cbf-25/outputs.bin /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/evidence/fast/mock-pc/rows32-host.csv rows32 25
+Profile: bert_medium_classifier
+Input profile: public text fixtures
+Output profile: golden outputs check, tolerance=0.000100
+Samples: 5
+config=rows32 cases=25 xorshift32_seed=0x41414d4c vocab=30522
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+GEMM sample=0 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=53614 pack_bytes=15314184 scratch_read=64092600 scratch_write=17238839 attention_rows=333 projection_rows=241 cpu_macs=0 probe_bytes=5202596 panel=0 commands=2212 read_bytes=27090520 write_bytes=5241218 macs=2156898368 a_bytes=2588624 b_bytes=24184448 bias_bytes=317448 loads=649 k_chunks=9884 tap_bytes=0 post_bytes=0 copy_bytes=2017920 avoided_macs=1117092800
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+TRACE_OK sample=0 ops=358
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+GEMM sample=1 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=55709 pack_bytes=13026870 scratch_read=63539464 scratch_write=17169697 attention_rows=318 projection_rows=237 cpu_macs=0 probe_bytes=4934808 panel=0 commands=2212 read_bytes=25946863 write_bytes=5238210 macs=2121377664 a_bytes=2517607 b_bytes=23111808 bias_bytes=317448 loads=649 k_chunks=9620 tap_bytes=0 post_bytes=0 copy_bytes=2029440 avoided_macs=1152613504
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+TRACE_OK sample=1 ops=358
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+GEMM sample=2 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=52932 pack_bytes=16051588 scratch_read=64263744 scratch_write=17260232 attention_rows=319 projection_rows=240 cpu_macs=0 probe_bytes=4682526 panel=0 commands=2212 read_bytes=27459347 write_bytes=5239810 macs=2167739584 a_bytes=2608267 b_bytes=24533632 bias_bytes=317448 loads=649 k_chunks=9972 tap_bytes=0 post_bytes=0 copy_bytes=2010880 avoided_macs=1106251584
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+TRACE_OK sample=2 ops=358
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+GEMM sample=3 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=49540 pack_bytes=19753066 scratch_read=65159024 scratch_write=17372142 attention_rows=335 projection_rows=246 cpu_macs=0 probe_bytes=4730148 panel=0 commands=2212 read_bytes=29309961 write_bytes=5243906 macs=2225165504 a_bytes=2722177 b_bytes=26270336 bias_bytes=317448 loads=649 k_chunks=10388 tap_bytes=0 post_bytes=0 copy_bytes=2015360 avoided_macs=1048825664
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+TRACE_OK sample=3 ops=358
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+GEMM sample=4 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=38466 pack_bytes=31642470 scratch_read=67924536 scratch_write=17717831 attention_rows=405 projection_rows=255 cpu_macs=0 probe_bytes=4190146 panel=0 commands=2213 read_bytes=35342288 write_bytes=5252994 macs=2402718272 a_bytes=3076616 b_bytes=31948224 bias_bytes=317448 loads=649 k_chunks=11782 tap_bytes=0 post_bytes=0 copy_bytes=1746944 avoided_macs=871272896
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+TRACE_OK sample=4 ops=358
+synthetic=0 valid_tokens=1
+GEMM sample=5 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=55691 pack_bytes=12886994 scratch_read=63547232 scratch_write=17170668 attention_rows=315 projection_rows=238 cpu_macs=0 probe_bytes=5023668 panel=0 commands=2212 read_bytes=25956675 write_bytes=5238530 macs=2121850816 a_bytes=2518203 b_bytes=23121024 bias_bytes=317448 loads=649 k_chunks=9604 tap_bytes=0 post_bytes=0 copy_bytes=1888768 avoided_macs=1152140352
+TRACE_OK sample=5 ops=358
+synthetic=1 valid_tokens=2
+GEMM sample=6 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=55461 pack_bytes=13142132 scratch_read=63613704 scratch_write=17178977 attention_rows=327 projection_rows=240 cpu_macs=0 probe_bytes=4828226 panel=0 commands=2212 read_bytes=26084244 write_bytes=5240322 macs=2126201024 a_bytes=2528012 b_bytes=23238784 bias_bytes=317448 loads=649 k_chunks=9660 tap_bytes=0 post_bytes=0 copy_bytes=1888768 avoided_macs=1147790144
+TRACE_OK sample=6 ops=358
+synthetic=2 valid_tokens=3
+GEMM sample=7 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=55182 pack_bytes=13458900 scratch_read=63701992 scratch_write=17190013 attention_rows=363 projection_rows=244 cpu_macs=0 probe_bytes=5174010 panel=0 commands=2212 read_bytes=26242628 write_bytes=5244674 macs=2132139456 a_bytes=2543548 b_bytes=23381632 bias_bytes=317448 loads=649 k_chunks=9692 tap_bytes=0 post_bytes=0 copy_bytes=1888768 avoided_macs=1141851712
+TRACE_OK sample=7 ops=358
+synthetic=3 valid_tokens=7
+GEMM sample=8 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=54839 pack_bytes=13813836 scratch_read=63762808 scratch_write=17197615 attention_rows=317 projection_rows=237 cpu_macs=0 probe_bytes=4865486 panel=0 commands=2212 read_bytes=26420096 write_bytes=5238146 macs=2135663680 a_bytes=2545400 b_bytes=23557248 bias_bytes=317448 loads=649 k_chunks=9732 tap_bytes=0 post_bytes=0 copy_bytes=1888768 avoided_macs=1138327488
+TRACE_OK sample=8 ops=358
+synthetic=4 valid_tokens=8
+GEMM sample=9 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=54800 pack_bytes=13852048 scratch_read=63756912 scratch_write=17196878 attention_rows=316 projection_rows=233 cpu_macs=0 probe_bytes=4913312 panel=0 commands=2212 read_bytes=26439202 write_bytes=5236034 macs=2135278336 a_bytes=2544538 b_bytes=23577216 bias_bytes=317448 loads=649 k_chunks=9748 tap_bytes=0 post_bytes=0 copy_bytes=1888768 avoided_macs=1138712832
+TRACE_OK sample=9 ops=358
+synthetic=5 valid_tokens=9
+GEMM sample=10 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=54584 pack_bytes=14100962 scratch_read=63852832 scratch_write=17208868 attention_rows=331 projection_rows=243 cpu_macs=0 probe_bytes=5249632 panel=0 commands=2212 read_bytes=26563659 write_bytes=5242114 macs=2141537216 a_bytes=2558403 b_bytes=23687808 bias_bytes=317448 loads=649 k_chunks=9756 tap_bytes=0 post_bytes=0 copy_bytes=1888768 avoided_macs=1132453952
+TRACE_OK sample=10 ops=358
+synthetic=6 valid_tokens=15
+GEMM sample=11 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=54277 pack_bytes=14422572 scratch_read=63894800 scratch_write=17214114 attention_rows=318 projection_rows=234 cpu_macs=0 probe_bytes=4883836 panel=0 commands=2212 read_bytes=26724464 write_bytes=5236674 macs=2144119168 a_bytes=2562024 b_bytes=23844992 bias_bytes=317448 loads=649 k_chunks=9788 tap_bytes=0 post_bytes=0 copy_bytes=1888768 avoided_macs=1129872000
+TRACE_OK sample=11 ops=358
+synthetic=7 valid_tokens=16
+GEMM sample=12 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=54197 pack_bytes=14519578 scratch_read=63936144 scratch_write=17219282 attention_rows=337 projection_rows=239 cpu_macs=0 probe_bytes=4508226 panel=0 commands=2212 read_bytes=26772967 write_bytes=5240450 macs=2146917184 a_bytes=2569567 b_bytes=23885952 bias_bytes=317448 loads=649 k_chunks=9780 tap_bytes=0 post_bytes=0 copy_bytes=1888768 avoided_macs=1127073984
+TRACE_OK sample=12 ops=358
+synthetic=8 valid_tokens=17
+GEMM sample=13 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=53903 pack_bytes=14838728 scratch_read=63994520 scratch_write=17226579 attention_rows=351 projection_rows=235 cpu_macs=0 probe_bytes=4737862 panel=0 commands=2212 read_bytes=26932542 write_bytes=5239298 macs=2150765248 a_bytes=2578614 b_bytes=24036480 bias_bytes=317448 loads=649 k_chunks=9820 tap_bytes=0 post_bytes=0 copy_bytes=1888768 avoided_macs=1123225920
+TRACE_OK sample=13 ops=358
+synthetic=9 valid_tokens=31
+GEMM sample=14 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=53423 pack_bytes=15363900 scratch_read=64123128 scratch_write=17242655 attention_rows=357 projection_rows=236 cpu_macs=0 probe_bytes=4587710 panel=0 commands=2213 read_bytes=27203128 write_bytes=5240194 macs=2159044160 a_bytes=2595440 b_bytes=24290240 bias_bytes=317448 loads=649 k_chunks=9870 tap_bytes=0 post_bytes=0 copy_bytes=1888768 avoided_macs=1114947008
+TRACE_OK sample=14 ops=358
+synthetic=10 valid_tokens=32
+GEMM sample=15 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=53660 pack_bytes=15269064 scratch_read=64075536 scratch_write=17236706 attention_rows=359 projection_rows=239 cpu_macs=0 probe_bytes=4572668 panel=0 commands=2213 read_bytes=27076085 write_bytes=5241858 macs=2156014272 a_bytes=2589741 b_bytes=24168896 bias_bytes=317448 loads=649 k_chunks=9862 tap_bytes=0 post_bytes=0 copy_bytes=2006272 avoided_macs=1117976896
+TRACE_OK sample=15 ops=358
+synthetic=11 valid_tokens=33
+GEMM sample=16 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=53043 pack_bytes=15791062 scratch_read=64261296 scratch_write=17259926 attention_rows=371 projection_rows=246 cpu_macs=0 probe_bytes=4541600 panel=0 commands=2213 read_bytes=27416709 write_bytes=5246210 macs=2167998912 a_bytes=2614461 b_bytes=24484800 bias_bytes=317448 loads=649 k_chunks=9942 tap_bytes=0 post_bytes=0 copy_bytes=1888768 avoided_macs=1105992256
+TRACE_OK sample=16 ops=358
+synthetic=12 valid_tokens=63
+GEMM sample=17 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=49571 pack_bytes=19586422 scratch_read=65171424 scratch_write=17373692 attention_rows=421 projection_rows=251 cpu_macs=0 probe_bytes=5002986 panel=0 commands=2213 read_bytes=29314389 write_bytes=5251970 macs=2226647104 a_bytes=2734477 b_bytes=26262464 bias_bytes=317448 loads=649 k_chunks=10406 tap_bytes=0 post_bytes=0 copy_bytes=1888768 avoided_macs=1047344064
+TRACE_OK sample=17 ops=358
+synthetic=13 valid_tokens=64
+GEMM sample=18 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=49908 pack_bytes=19219894 scratch_read=65094664 scratch_write=17364097 attention_rows=412 projection_rows=253 cpu_macs=0 probe_bytes=4813510 panel=0 commands=2213 read_bytes=29131125 write_bytes=5252418 macs=2221662464 a_bytes=2723757 b_bytes=26089920 bias_bytes=317448 loads=649 k_chunks=10350 tap_bytes=0 post_bytes=0 copy_bytes=1888768 avoided_macs=1052328704
+TRACE_OK sample=18 ops=358
+synthetic=14 valid_tokens=65
+GEMM sample=19 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=48990 pack_bytes=20221366 scratch_read=65324424 scratch_write=17392817 attention_rows=428 projection_rows=252 cpu_macs=0 probe_bytes=5054558 panel=0 commands=2213 read_bytes=29631861 write_bytes=5252930 macs=2236495104 a_bytes=2754477 b_bytes=26559936 bias_bytes=317448 loads=649 k_chunks=10470 tap_bytes=0 post_bytes=0 copy_bytes=1884672 avoided_macs=1037496064
+TRACE_OK sample=19 ops=358
+synthetic=15 valid_tokens=95
+GEMM sample=20 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=45696 pack_bytes=23651180 scratch_read=66181456 scratch_write=17499946 attention_rows=435 projection_rows=256 cpu_macs=0 probe_bytes=4154900 panel=0 commands=2213 read_bytes=31426393 write_bytes=5255426 macs=2291401152 a_bytes=2862481 b_bytes=28246464 bias_bytes=317448 loads=649 k_chunks=10878 tap_bytes=0 post_bytes=0 copy_bytes=1745920 avoided_macs=982590016
+TRACE_OK sample=20 ops=358
+synthetic=16 valid_tokens=96
+GEMM sample=21 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=45868 pack_bytes=23432660 scratch_read=66135888 scratch_write=17494250 attention_rows=436 projection_rows=256 cpu_macs=0 probe_bytes=4104432 panel=0 commands=2213 read_bytes=31332758 write_bytes=5255490 macs=2288492800 a_bytes=2856910 b_bytes=28158400 bias_bytes=317448 loads=649 k_chunks=10854 tap_bytes=0 post_bytes=0 copy_bytes=1730048 avoided_macs=985498368
+TRACE_OK sample=21 ops=358
+synthetic=17 valid_tokens=123
+GEMM sample=22 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=42448 pack_bytes=27133838 scratch_read=66932280 scratch_write=17593799 attention_rows=436 projection_rows=256 cpu_macs=0 probe_bytes=3777818 panel=0 commands=2213 read_bytes=33183347 write_bytes=5255490 macs=2339461888 a_bytes=2956459 b_bytes=29909440 bias_bytes=317448 loads=649 k_chunks=11310 tap_bytes=0 post_bytes=0 copy_bytes=1730048 avoided_macs=934529280
+TRACE_OK sample=22 ops=358
+synthetic=18 valid_tokens=124
+GEMM sample=23 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=42730 pack_bytes=26986516 scratch_read=66859064 scratch_write=17584647 attention_rows=437 projection_rows=255 cpu_macs=0 probe_bytes=3915756 panel=0 commands=2213 read_bytes=33029936 write_bytes=5255042 macs=2334784064 a_bytes=2947432 b_bytes=29765056 bias_bytes=317448 loads=649 k_chunks=11270 tap_bytes=0 post_bytes=0 copy_bytes=1872896 avoided_macs=939207104
+TRACE_OK sample=23 ops=358
+synthetic=19 valid_tokens=125
+GEMM sample=24 fc=50 bmm=16 qkv_fills=8 qkv_hits=16 ffn_pairs=0 deferred=0 direct=8 plan_calls=202 skip=0 partial=0 folded=37378 scans=32 removed=41974 pack_bytes=27648332 scratch_read=67048752 scratch_write=17608358 attention_rows=436 projection_rows=256 cpu_macs=0 probe_bytes=3580582 panel=0 commands=2213 read_bytes=33440594 write_bytes=5255490 macs=2346916096 a_bytes=2971018 b_bytes=30152128 bias_bytes=317448 loads=649 k_chunks=11342 tap_bytes=0 post_bytes=0 copy_bytes=1730048 avoided_macs=927075072
+TRACE_OK sample=24 ops=358
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0

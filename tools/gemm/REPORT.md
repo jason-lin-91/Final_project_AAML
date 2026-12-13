@@ -1,5 +1,10 @@
 # GEMM driver 驗證報告
 
+**最新進度**　第二輪 `1f45218` 的 fast64 在 Mac 單工實測 GEMM 為 pure 的 **10.78×**，較同輪 group32 快 **4.76×**。公開五筆有效 MAC 減 32.22%，FPGA 倍率待量。[完整條件、代價及重跑](FAST.md)
+[15 種設定](evidence/fast/mock-pc/summary.csv)各 25 筆逐 byte 比對、四項故障和[四組 sanitizer](evidence/fast/mock-san/summary.csv)均通過。關閉主機 SIMD 的 [reduce64 診斷版](evidence/fast/scalar/build.log)在 host 通過五筆，計數與 fast64 一致。未連線、未改 RTL、未 merge 或 push。需等 NPU 可用後同板比較 group64 和 reduce64。
+
+## 第一輪 · 2026-12-13
+
 **PC 的 22 種正常設定各通過 25 筆，每筆 358 個算子逐 byte 相同。** 原始碼為工作分支 `c317676`，原版為 `5ace82f`。詳見[效能結果](RESULTS.md)、[互動比較](evidence/compare.html)、[論文筆記](PAPERS.md)和[重跑說明](README.md)。
 [Mac 單工計時](evidence/host/summary.csv)的 group32 相對 pure，五筆 GEMM 中位數從 3.347 秒降至 1.394 秒，約 2.40×。
 公開五筆以 64 列一組做 FFN 精確跳零，對照 32×32 int8 mock，少 22.84% 乘加、77.65% 已列帳的邏輯資料量。[完整記帳](evidence/account.csv)

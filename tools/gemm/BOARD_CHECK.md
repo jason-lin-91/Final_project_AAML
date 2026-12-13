@@ -25,7 +25,7 @@ python3 tools/gemm/board_suite.py stage --config sprint
 
 - `reference/` 用 `git archive` 取出原版 `5ace82fd26a976fe0d868329087c823f4afa19cc`，僅在暫存樹加診斷。baseline 的開關欄位以 0 表示未啟用，未編入 mock。
 - `candidate/` 以同一份來源為底，只疊入腳本 `OVERLAY` 列出的 GEMM 檔案。每份 manifest 記錄各檔 SHA-256、overlay HEAD、未提交狀態、編譯開關和同組識別碼。若有未提交修改，HEAD 不足以辨識實際輸入，須核對各檔 SHA-256。
-- 可選 `all`（預設）、`all8`、`balanced`、`sprint`、`sparse` 或 `off`。每種設定均用 [build_config()](../../Platform/sw/app/gemm_driver.cc) 的編譯開關，於建立 interpreter 前套用。`off` 保留 mock 程式碼並停用派工。
+- 可選 `all`（預設）、`all8`、`balanced`、`sprint`、`sparse`、`reduce32`、`reduce64` 或 `off`。後續 [reduce64 的可攜版驗證](evidence/fast/scalar/build.log)已在 Mac 上以純 C++ 跑過，另有 [單工測試與額外開關](FAST.md)。每種設定均用 [build_config()](../../Platform/sw/app/gemm_driver.cc) 的編譯開關，於建立 interpreter 前套用。`off` 保留 mock 程式碼並停用派工。
 
 ## 比較完整紀錄
 

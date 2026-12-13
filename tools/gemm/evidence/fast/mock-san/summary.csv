@@ -1,0 +1,6 @@
+config,exit,result
+reference,0,PASS
+constant,0,PASS
+fast32,0,PASS
+fast64,0,PASS
+fastall,0,PASS

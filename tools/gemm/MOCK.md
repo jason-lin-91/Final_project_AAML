@@ -1,5 +1,7 @@
 # GEMM 軟體 mock 與 NPU 對接
 
+後續增加 [GEMM_PANEL](FAST.md) 做 AArch64 4×4 SIMD 內積和批次量化，預設關閉。此開關不改命令、資料量或 FPGA 設定。
+
 這份 mock 在 PC 上驗證 driver 拆矩陣、搬資料、累加和量化的結果。先拿[兩組向量](evidence/mock-unit/vectors.json)與組員的 RTL testbench 對同一個數值，再談指令怎麼編碼。**目前沒有量到 NPU cycles 或實機加速倍率。** [介面草案](TEAM_HANDOFF.md)中的硬體限制仍須由組員確認。
 
 ## 先對第一格
