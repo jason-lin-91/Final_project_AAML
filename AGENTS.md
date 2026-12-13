@@ -1,6 +1,6 @@
 # GEMM driver work
 
-- Preserve byte-for-byte TFLM operator outputs. Stop if the original PC inference fails any of the five course checker cases. Preserve the extra rounded-public-float byte comparison as a separate diagnostic. Validate each candidate byte-for-byte against the original TFLM operator outputs.
+- Preserve byte-for-byte TFLM operator outputs. Stop if the original PC inference fails any of the five course checker cases. Preserve the extra rounded-public-float byte comparison as a separate diagnostic. Validate each candidate byte-for-byte against the original TFLM operator outputs, with the explicit dead-row test exception below.
 - Keep `tflite-micro/` read-only. Put any TFLM overrides under `Platform/sw/tflm_patches/`.
 - Keep changes scoped to GEMM and its validation. Leave NPU RTL, other kernels, `build_SoC.tcl`, timing constraints, AXI settings, cycle counters, and the existing make prog, make run, and menu flows alone. Add separate validation scripts as needed.
 - Commit on the GEMM work branch. Do not push or change main.

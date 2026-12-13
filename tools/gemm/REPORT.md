@@ -1,14 +1,18 @@
 # GEMM driver 驗證報告
 
+## 第五輪 · 2026-12-13
+
+**[整合複審回報](INTEGRATION.md)** 已完成主機驗收。正式 runner 和 MicroGraph 維持原版，minimal 連跑兩輪各 5/5，每筆 50 FC、16 BMM，逐 op 相同。[固定命令](WIRE.md)、[少算驗收](evidence/integration/plans.log)、[交接選項](TEAM_HANDOFF.md)與[成本計畫](cost/README.md)已備妥。預設全關。未執行探針、未上板，候選 Invoke cycles 與加速倍率待量。下一步是確認 RTL 規格與評測設定，先對 minimal，再對 handoff。以下為歷史輪次。
+
 ## 第四輪 · 2026-12-13
 
-**Mac GEMM 本輪實測 11.16×。第一次硬體對接改用 L2 的 handoff。** 原版 `5ace82f`，修正前 `dd8620a`，driver 與 mock `3f65893`，診斷派工檢查 `dabf313`，獨立計時複核 `a7ecb90`。五筆 FC+BMM 中位數從 1,054.97 ms 降到 94.54 ms。全算 planner 與未註冊 callback 的 wide 都做 11,096,170,880 次有效乘加。兩者逐輪互有勝負，不能認定查表零成本。[原始數據複核](evidence/guard/planner/recheck.log) · [本輪條件與限制](GUARD.md) · [第一次對接](TEAM_HANDOFF.md)
+**9c7c491 的 Mac NEON 五筆 FC+BMM 算子時間 11.16×，全部算子時間加總 3.34×。兩者都未量 Invoke。** [同批摘要](evidence/guard/planner/summary.csv) 第五輪第一次對接改為 minimal，handoff 排第二。 原版 `5ace82f`，修正前 `dd8620a`，driver 與 mock `3f65893`，診斷派工檢查 `dabf313`，獨立計時複核 `a7ecb90`。五筆 FC+BMM 中位數從 1,054.97 ms 降到 94.54 ms。全算 planner 與未註冊 callback 的 wide 都做 11,096,170,880 次有效乘加。兩者逐輪互有勝負，不能認定查表零成本。[原始數據複核](evidence/guard/planner/recheck.log) · [本輪條件與限制](GUARD.md) · [第一次對接](TEAM_HANDOFF.md)
 
-[20 組 × 25 筆](evidence/guard/mock-pc/summary.csv)逐 op 對照、4 項故障、[10 組 sanitizer](evidence/guard/mock-san/summary.csv)、[9 組額外測資](evidence/guard/stress/summary.csv)、[離線韌體 handoff](evidence/guard/scalar/recheck.log)均通過。沒有合併或修改 RTL。真實少算表、RTL、RISC-V 與候選上板未做，板上倍率待量。下一步是獨立複審，之後再向組員確認介面與容量。
+[20 組 × 25 筆](evidence/guard/mock-pc/summary.csv)逐 op 對照、4 項故障、[10 組 sanitizer](evidence/guard/mock-san/summary.csv)、[9 組額外測資](evidence/guard/stress/summary.csv)、[離線韌體 handoff](evidence/guard/scalar/recheck.log)均通過。沒有合併或修改 RTL。真實少算表、RTL、RISC-V 與候選上板未做，板上倍率待量。複審結果與後續對接見第五輪。
 
 ## 第三輪 · 2026-12-13
 
-**第三輪選用 wide。硬體對接請以第四輪為準。** 工作分支實作 `21fa820`，原版參考 `5ace82f`。五筆 GEMM 的中位數從 pure 的 1,164.65 ms 降到 99.19 ms，為 **11.74×**。同批 fast64 為 124.84 ms，這次再快 **1.26×**，12 輪勝 11 輪。第一批七輪篩選看見的最高 15.01× 有順序與主機波動疑慮，主結果採[四組各位置平衡的 12 輪](evidence/ffn1/confirm/summary.csv)。[全部數據、兩種跳零與重跑](FFN1.md)
+**第三輪選用 wide。硬體對接請以第五輪為準。** 工作分支實作 `21fa820`，原版參考 `5ace82f`。五筆 GEMM 的中位數從 pure 的 1,164.65 ms 降到 99.19 ms，為 **11.74×**。同批 fast64 為 124.84 ms，這次再快 **1.26×**，12 輪勝 11 輪。第一批七輪篩選看見的最高 15.01× 有順序與主機波動疑慮，主結果採[四組各位置平衡的 12 輪](evidence/ffn1/confirm/summary.csv)。[全部數據、兩種跳零與重跑](FFN1.md)
 
 [15 種正常設定](evidence/ffn1/mock-pc/summary.csv)各 25 筆 × 358 個 op 逐 byte 比對、四項錯誤攔截、[五組 sanitizer](evidence/ffn1/mock-san/summary.csv)均通過。另跑[純 C++ 主機診斷](evidence/ffn1/scalar/build.log)，5/5 通過。兩個版本的 TFLM 均出現相同的格式警告，未修改。這輪只做 GEMM 軟體 mock，未連線、未上板、未動 NPU.v、未 merge 或 push。板上 GEMM 和 Invoke 倍率待量。下一步等硬體端確認可重用的槽位、回傳格式與是否真能跳零，再於整合分支用同一批測資測量。[分工方式](TEAM_HANDOFF.md)
 
@@ -117,15 +121,3 @@
 - [第一次連結紀錄](evidence/pc-first-link.log.gz) 出現 `micro_test::did_test_fail` 和 `tflite::AllOpsResolver::AllOpsResolver()` 未解析。修正 host 編譯清單，排除測試專用元件。
 - [第二次連結紀錄](evidence/pc-second-link.log.gz) 出現 `tflite::testing::IntArrayFromInts(int*)` 未解析，來源為 `MockMicroGraph`。[編譯清單修正前重跑的紀錄](evidence/pc.log.gz) 觀察到同一錯誤。排除測試用 `mock_micro_graph.cc` 和 `kernel_runner.cc` 後，編譯與連結成功。[完整成功建置及推論紀錄](evidence/pc-baseline.log.gz)
 - 新增 `AGENTS.md`、`tools/gemm/check_pc.py`、`tools/gemm/public_baseline.cc`、`tools/gemm/baseline_inputs.sha256`、此報告及上列 `tools/gemm/evidence/` 原始紀錄。原始 checkout 為 `5ace82fd26a976fe0d868329087c823f4afa19cc`。
-
-## 第五輪進行中
-
-從 9c7c491 驗證外部審查。依序處理正式 runner 生命週期、最小 L2、固定命令格式、少算表及驗證、來源核對與效能限制。只做本機，無 RTL、上板、merge 或 push。暫存 Platform/build/integration，保留 tools/gemm/evidence/integration。原始四檔 SHA 核對成功。正式流程的選用設定由 project.mk 提供，保持全關預設。
-
-舊版只在第一筆重設確實於第二筆 op 17 FC index 停止，舊版亦接受 dirty 及換 HEAD。新的 minimal 25 筆逐 op 通過，每筆命令固定 1,545。正式 runner 純版在同一程序兩輪 5/5，觀測建置中。下一步讓 mock 只接收固定格式。原版 9c7c491 的 Linux 測試在本機 Docker gcc:11 斷網隔離副本執行，輸出 Platform/build/claude-timing/linux。
-
-固定格式已接到 mock，核心測試通過，補強欄位拒絕測試中。第一輪 counters、observed 的 2 × 5 逐筆驗證通過，off 編譯中。第 4 項開始，bash tools/gemm/proof/proof.sh tools/gemm/evidence/integration/proof 取得 Prepare 參數與活資料範圍，測試暫存 Platform/build/gemm-proof。全算及保留正確值一律全比，僅垃圾值與不複製實驗依已證明的下游範圍比對。
-
-初版 handoff_dead 的跳算、遮罩與 checker 已進入整模型驗證。開始 6 組 × 5 種表和回歸組的 pc_suite.py，主控台 Platform/build/integration/release.log，原始紀錄 tools/gemm/evidence/integration/pc。未做上板。
-
-Wire 已通過 host、scalar、ASan+UBSan，正式圖測試關閉版和開啟版各 3580 op 全比成功。六個 MUL 常數由原版 Prepare 全 256 值及 graph 消費者分析證實，mask 限制於測試。用整合後的來源重新驗收 python3 tools/gemm/native_flow.py --pc tools/gemm/evidence/integration/pc --out tools/gemm/evidence/integration/native-final --jobs 3，主控台 Platform/build/integration/native-final.log。

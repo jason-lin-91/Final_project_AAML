@@ -14,7 +14,7 @@ minimal 對齊後，再用 [handoff 設定](board_suite.py)做軟體對照。A �
 
 注意 `handoff` 啟用了 bias folding。FC 在權重零點為 0 時可把輸入零點的補償移入 bias。硬體請用**命令內的 zA、zB 和實際 K** 做下方 D，別再扣模型裡的原始零點。若先用[兩個小向量](evidence/interface_examples.json)對答案，直接用向量的參數。正式模型的壓縮會改變送進去的矩陣，請先比每一命令的 D，再比還原後的 Y。
 
-少算表以原始列號查詢。每筆 50 個 FC、16 個 BMM 各 8 個 head，共 178 次決策。先比無 callback 與回傳 false 的 callback，命令數和乘加數應相同。之後才加部分列計畫，略過列的值須有正確來源，若無法保證就回傳 false。[介面和保存區壽命](../../Platform/sw/app/gemm_driver.h) · [測試結果](GUARD.md)
+少算表以原始列號查詢。每筆 50 個 FC、16 個 BMM 各 8 個 head，共 178 次決策。先比無 callback 與回傳 false 的 callback，命令數和乘加數應相同。之後才加部分列計畫，預設要求略過列的值有正確來源。只在已證明下游不需要的範圍可用 discard，其他無法保證的情況回傳 false。[模型驗收與決策選項](INTEGRATION.md)[介面和保存區壽命](../../Platform/sw/app/gemm_driver.h) · [測試結果](GUARD.md)
 
 ## 進階選項
 
@@ -61,7 +61,7 @@ Y[i,j] = clamp(TFLM_MultiplyByQuantizedMultiplier(S[i,j], multiplier, shift) + z
 
 | 要定下來的欄位 | 建議規則 |
 |---|---|
-| 工作描述 | `version, mode, A, B, dst, M, N, K, strideA, strideB, strideDst, zA, zB`。位址與 stride 以 byte 表示。板上位址 32 bits，Mac mock 保留完整指標。數值及尺寸欄位用 32 bits，zero point 有號。 |
+| 工作描述 | `version, mode, A, B, dst, M, N, K, strideA, strideB, strideDst, zA, zB`。位址與 stride 以 byte 表示。板上位址 32 bits，Mac mock 在描述表外用 32-bit 代號綁定完整指標。數值及尺寸欄位用 32 bits，zero point 有號。 |
 | 擴充到 Y | 加 `bias_addr, has_bias, multiplier, shift, zY, lo, hi`，由 driver 帶入原版參數。未支援 Y 就回 D。 |
 | 命令與版本 | 優先沿用組員現有指令。若尚未定，建議一個查版本指令和一個同步執行指令，後者以 rs1 傳描述表位址、rs2 傳長度，rd 回狀態。雙方確認 funct3／funct7、欄位順序、位元寬、對齊和錯誤碼後，用同一份表產生 C 與 RTL 常數。不可覆蓋[原示範指令](../../Platform/sw/app/cfu.h#L8)。 |
 | 切塊 | M、N 可由軟體分塊，stride 依送入的實體緩衝。L2 的 D 暫存區每列緊密排列，列距為本塊有效欄數 × 4 bytes，CPU 後處理才寫回原 Y 的列距。優先由 NPU 在片內迴圈跑完 K。若 K 必須分次送，另約 `first / continue / last` 與累加緩衝識別碼。第一塊清零，末塊才寫出。不合法參數在發送前攔截。 |
@@ -85,8 +85,8 @@ Y[i,j] = clamp(TFLM_MultiplyByQuantizedMultiplier(S[i,j], multiplier, shift) + z
 
 ## Git 怎麼合
 
-1. **固定共同起點。** 本次查詢的 origin 只看到 `main@5ace82f`。每位組員先提供可取得的 branch 和確切 commit。尚未共享的程式可以先交換 patch。整合者從共同起點另開 `integration/bert-v1`，保留目前 main。
-2. **先合介面和例子。** 一人維護指令定義與資料格式。driver 只依賴這份合約。硬體把新增模組放在[既有 Tcl 會讀取的位置](../../Platform/hw/build_SoC.tcl#L9)。少算表只提供資料和查詢函式，由 driver 呼叫，避免兩人同時改 kernel。
+1. **固定共同起點。** 先前查詢的 origin 只看到 `main@5ace82f`。每位組員先提供可取得的 branch 和確切 commit。尚未共享的程式可以先交換 patch。整合者從共同起點另開 `integration/bert-v1`，保留目前 main。
+2. **先合介面和例子。** 一人維護指令定義與資料格式。driver 只依賴這份合約。未來由硬體組把新增模組放在[既有 Tcl 會讀取的位置](../../Platform/hw/build_SoC.tcl#L9)。少算表只提供資料和查詢函式，由 driver 呼叫，避免兩人同時改 kernel。
 3. **再合 driver 和 mock。** 新路徑預設關。先確認全關等同原版，再分別打開 FC、BMM，完成逐 op 驗證。無須等 RTL 寫完。保留可回退的已驗證 commit。
 4. **接 RTL。** 先以 RTL simulation 對 D，再驗證實際 CFU 路徑。PC 驗證達標後才上板。先跑代表形狀，再跑完整五筆。用路徑計數確認命中 50 個 FC 與 16 個 BMM，另列 head、tile、fallback 次數。準備送評的版本必須確實使用硬體。
 5. **最後逐項加入加速功能。** 一次合一個具名 commit，每次跑同一組測試並留父版本作對照。少算表最後接，預設全算。若出錯，從最近通過的 commit 開新候選，隔離有問題的差異。不要直接在 main 除錯。
@@ -103,3 +103,24 @@ Y[i,j] = clamp(TFLM_MultiplyByQuantizedMultiplier(S[i,j], multiplier, shift) + z
 - [助教指定檔案](https://nycu-caslab.github.io/AAML2026/project/final_project.html#files)有 `reference/fully_connected.h`，但 [INT8 真正呼叫](../../tflite-micro/tensorflow/lite/micro/kernels/fully_connected.cc#L109)的是 `reference_integer_ops`。建議在指定 header 的 patch 內放共用轉接函式，由 INT8 入口的 patch 確實呼叫。BMM 也經過指定 header，兩者皆用計數驗證。
 - [Makefile](../../Platform/sw/Makefile#L239) 編譯 TFLM 與 app 的 flags 不同。開關與 CFU 呼叫盡量集中在 app／project 的單一實作，patch 透過薄函式呼叫。用實際編譯命令和執行計數確認 mock／硬體選擇。切換版本請用乾淨目錄，避免[舊 patch 留在 build/src](../../Platform/sw/Makefile#L268)。
 - [課程評測](https://nycu-caslab.github.io/AAML2026/project/final_project.html#submission)從 clone 後執行 `make prog && make run`。目前無參數時 [MODEL_FILE、MODEL_PROFILE 為空](../../Platform/sw/Makefile#L9)，[project.mk 被忽略](../../.gitignore#L6)，[選單 t 會受條件編譯影響](../../Platform/sw/main.cc#L33)。先向 TA 確認是否注入模型與開關。若不注入，需先確認允許的提交設定，再以全新 checkout 驗收。這次未改官方流程或預設值。
+
+## 真硬體錯誤處理提案，尚未實作
+
+目前 [driver 的 check](../../Platform/sw/app/gemm_driver.cc#L47) 在 host 會 exit(4)，RISC-V 才會 trap。非法少算表在送命令前會改為全算，這不等同裝置故障回退。以下需要 RTL 和 driver 一起定義。
+
+1. **送出前**核對版本、模式、容量、地址、對齊、K 及輸出範圍。若不支援，原始輸入還在且沒有在途寫入，回原版 kernel 並記錄 fallback 原因。驗證加速路徑時，有任何 fallback 都要單列，不能宣稱全數命中。
+2. **命令送出後**記錄序號、sample、op、head、tile 和原始錯誤碼。若 CFU 會讓 CPU 一直停在同一指令，CPU 無法靠輪詢保護自己，需硬體 watchdog 或非阻塞送出及獨立狀態查詢。超時門檻待量，應由最慢合法工作與記憶體等待分布決定。
+3. **超時或不確定寫回狀態**立即隔離目的緩衝、停止新命令，等待取消確認並排空 AXI 寫入，或執行有明確完成語意的 reset。未證實裝置停止寫入時，整次 Invoke 作廢，不可直接由 CPU 重寫同一塊記憶體。
+4. **已確認裝置靜止**才 invalidate、清空槽位與 pending 狀態。若輸入仍完整、整個 op 能重做，從乾淨輸出完整重算。已串接、輸入被覆寫或無法確認時，從原始輸入重新推論。錯誤與重試花費全部入帳，保存第一個 mismatch。
+
+## 組員改 graph 時會失效的部分
+
+| 固定條件與程式入口 | 改動後的影響與必要動作 |
+|---|---|
+| [節點編號](../../Platform/sw/app/gemm_node.h)採單一 subgraph、358 個 op、TFLM NodeAndRegistration 排列，依 [Init 和 Prepare 順序](../../tflite-micro/tensorflow/lite/micro/micro_graph.cc)記錄 | 新增、刪除或重排節點後，重做 op 對照表、第一個 FC 的樣本起點與最後一個 FC 的結算點。多 interpreter 或並行呼叫需先拆開全域狀態。 |
+| [固定尺寸及結算](../../Platform/sw/app/gemm_driver.cc)採 8 個 block、每個 6 FC，另 2 FC，16 BMM、8 heads。每筆 178 次表決策、37,378 個 fold 欄位、3,273,991,168 次完整乘加 | 變更 block、hidden=512、FFN=2048、列數 125、輸出類別數或 bias 後，須重算所有容量、計數與結算不變量。換模型需重驗權重零點、逐通道量化、bias 折疊與溢位上界。 |
+| [BMM 入口](../../Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/batch_matmul.h#L32)固定 rank 4、batch 1、8 heads，(M,N,K) 僅 (125,125,64) 或 (125,64,125)，[micro 入口](../../Platform/sw/tflm_patches/tensorflow/lite/micro/kernels/batch_matmul.cc)要求 adj_x=false | 形狀、轉置或廣播一變，重新確認 stride、每個 head 指標、BMM2 相同列重用與直接讀取 K×N 的條件。 |
+| [FC 派工](../../Platform/sw/app/gemm_driver.cc)把每組第 4 個 FC 當 projection，以相鄰 3 個同源 FC 辨識 QKV，FFN2 預期是 FFN1 的下一個 op，FFN1 後三層以 layer index 5 起算 | 插入轉換、重新排程、增加消費者、改變 tensor 壽命都可能使 scratch 重用或預先計算不成立。停用相應功能後重新驗資料相依。 |
+| [少算表](../../Platform/sw/app/gemm_plan.h)綁定具體 op ID、MUL 參數、常數 RHS、下游 consumers、row 軸及第 353 個索引的切片 | 即使只改量化比例也要停用舊表，重建 [Prepare 證明](proof/proof.sh)、完整逐 op 基準與遮罩。不可沿用舊 prefix 或以前的效能。 |
+
+所有 graph 變動還須同步核對 [PC](suite_main.cc)、[native](native_flow.py)、[診斷](board_suite.py)、[工作量](account.py)及[歷史計時工具](host_bench.py)中的 op 數、位置、tensor 尺寸與模型 SHA。模型、checker 及課程流程的任何變動需另行確認。
