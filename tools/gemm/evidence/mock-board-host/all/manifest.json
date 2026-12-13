@@ -1,0 +1,56 @@
+{
+  "base": "5ace82fd26a976fe0d868329087c823f4afa19cc",
+  "config": "all",
+  "features": {
+    "MOCK": 1,
+    "LEVEL": 3,
+    "TILE": 32,
+    "FOLD": 1,
+    "REUSE": 1,
+    "QKV": 1,
+    "FFN": 1,
+    "BMM_DIRECT": 1,
+    "PLAN": 1,
+    "WEIGHTS": 1,
+    "SPARSE": 1,
+    "SPARSE_ROWS": 125
+  },
+  "dump": [
+    -1,
+    -1
+  ],
+  "overlay_head": "fac2bbbeb952f35616baf246aafd023f8acad096",
+  "overlay_changes": [
+    " M Platform/sw/app/software_cfu.cc",
+    " M Platform/sw/tflm_patches/tensorflow/lite/micro/kernels/batch_matmul.cc",
+    "?? Platform/sw/app/gemm_driver.cc",
+    "?? Platform/sw/app/gemm_driver.h",
+    "?? Platform/sw/app/gemm_mock.cc",
+    "?? Platform/sw/app/gemm_mock.h",
+    "?? Platform/sw/app/gemm_switches.h",
+    "?? Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/batch_matmul.h",
+    "?? Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/fully_connected.h",
+    "?? Platform/sw/tflm_patches/tensorflow/lite/micro/kernels/fully_connected.cc"
+  ],
+  "overlay_sha256": {
+    "app/software_cfu.cc": "f131516b23569914f332e2188e479c83d48b64e8be6059ce6aaba70fb34dfd41",
+    "app/gemm_driver.cc": "3f0555b10a24e8c15b212c6171014a59a295c3107a782716b5291e5ac5439289",
+    "app/gemm_driver.h": "00550582f24a452807bd47967a33cfb4a85e05d00d1cbcd80f5897438429b287",
+    "app/gemm_switches.h": "c9557ed91fd41d20d06d95e1d6f5ed9989cceb9f1c3ec614eff9ca9488ea8e7f",
+    "app/gemm_mock.cc": "cb03142b7ac204f0430a73708a12784f8f3355cd1058aa29f2ec8f747613e8da",
+    "app/gemm_mock.h": "429fc8e57c9b3f90d8054d6797528ce9413687a17f24c0af04e1ab67230b3335",
+    "tflm_patches/tensorflow/lite/micro/kernels/fully_connected.cc": "b8845a5982f8c0d73176fddfc40b7e8e777c28b4269e5d6f984454fdf4957ec7",
+    "tflm_patches/tensorflow/lite/micro/kernels/batch_matmul.cc": "3753e1e7f38931a5d84a4a706f699479fce98feb71260d46673b524fcc5ec043",
+    "tflm_patches/tensorflow/lite/kernels/internal/reference/fully_connected.h": "68b13c85ea5363a959dae2028a6efa68b9adab0cc61e6f0d27604dbcc3a81167",
+    "tflm_patches/tensorflow/lite/kernels/internal/reference/batch_matmul.h": "e8c124d1d00927e947c45690ab88fd040bbd0ee47b5283b20aef5abbac962072"
+  },
+  "tools_sha256": {
+    "board_suite.py": "1d7075dd2be08a807a59b9915d535a496d4441f19a98aef5346725f27efdc1dc",
+    "board_trace.cc": "46615e989281bdb94940cb206e30199bf36b0acd582e6b78fc017e5bbe80c048",
+    "board_trace.h": "6c002dcc2db2a29e6a141e918fec236cdd63250a71d51eb7a6ff94d7471b74f0"
+  },
+  "pair_id": "7b0a6ac2849302b2",
+  "target": "host",
+  "scalar": true,
+  "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)\nTarget: arm64-apple-darwin24.5.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin\n"
+}

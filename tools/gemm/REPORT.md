@@ -1,8 +1,9 @@
-# GEMM driver 進度回報
+# GEMM driver 驗證報告
 
-2026-12-13。原版 TFLM 在 Mac 和 FPGA 各通過五筆課程 golden。板上合計 [263,304,313,514 cycles](evidence/final-baseline-20261212T155844Z-27746/uart.txt)，實際加速倍率待量。
-A1 與公開 golden 的 float32 逐 byte 檢查為 0/5。依派工停在 A1。
-B、C、25 筆逐 op 驗證均未做。已另完成[效能分析](PERFORMANCE.md)與[組員合併提案](TEAM_HANDOFF.md)。模型與原有 checker、golden 的 SHA-256 均相符。
+**PC 的 22 種正常設定各通過 25 筆，每筆 358 個算子逐 byte 相同。** 原始碼為工作分支 `c317676`，原版為 `5ace82f`。詳見[效能結果](RESULTS.md)、[互動比較](evidence/compare.html)、[論文筆記](PAPERS.md)和[重跑說明](README.md)。
+[Mac 單工計時](evidence/host/summary.csv)的 group32 相對 pure，五筆 GEMM 中位數從 3.347 秒降至 1.394 秒，約 2.40×。
+公開五筆以 64 列一組做 FFN 精確跳零，對照 32×32 int8 mock，少 22.84% 乘加、77.65% 已列帳的邏輯資料量。[完整記帳](evidence/account.csv)
+原版板測 5/5，合計 263,304,313,514 Invoke cycles。新版本僅做軟體 mock 與離線驗證，未動 NPU.v、未合併、未 push。**板上 GEMM 與整體倍率待量。**
 
 ## A1 結果與重跑
 
@@ -15,9 +16,9 @@ B、C、25 筆逐 op 驗證均未做。已另完成[效能分析](PERFORMANCE.md
 | 原版 profile checker，既有絕對容許值 0.0001 | 5/5 |
 | 原版模型輸出與公開 float32 golden 逐 byte | 0/5，十個 float 的 bits 均不同 |
 
-第一個差異是 `public_test_0` 的 output[0]。原版 `0.0766530782`（`0x3d9cfc4a`），golden `0.0766530037`（`0x3d9cfc40`），絕對差約 7.45 × 10⁻⁸。最大差異出現在 `public_test_2` 的 output[0]。原版 `0.0170340165`（`0x3c8b8aec`），golden `0.0170329995`（`0x3c8b88ca`），絕對差約 1.017 × 10⁻⁶。公開 fixture 中的 float 常值只寫到小數第六位，課程規格頁的示範也顯示 case 2 的第一個值為 Actual 0.017034、Golden 0.017033。這次只量了模型末端輸出，第一個逐 op 差異未做定位。[公開 fixture](../../Platform/sw/models/public_testbench.h#L114) · [原 checker](../../Platform/sw/models/bert_stream_fe_profile.cc#L104) · [課程規格](https://nycu-caslab.github.io/AAML2026/project/final_project.html#golden-test) · [完整推論輸出](evidence/public-baseline.txt)
+第一個差異是 `public_test_0` 的 output[0]。原版 `0.0766530782`（`0x3d9cfc4a`），golden `0.0766530037`（`0x3d9cfc40`），絕對差約 7.45 × 10⁻⁸。最大差異出現在 `public_test_2` 的 output[0]。原版 `0.0170340165`（`0x3c8b8aec`），golden `0.0170329995`（`0x3c8b88ca`），絕對差約 1.017 × 10⁻⁶。公開 fixture 中的 float 常值只寫到小數第六位，課程規格頁的示範也顯示 case 2 的第一個值為 Actual 0.017034、Golden 0.017033。公開 golden 只提供最終輸出，無逐 op 資料可溯源。[公開 fixture](../../Platform/sw/models/public_testbench.h#L114) · [原 checker](../../Platform/sw/models/bert_stream_fe_profile.cc#L104) · [課程規格](https://nycu-caslab.github.io/AAML2026/project/final_project.html#golden-test) · [完整推論輸出](evidence/public-baseline.txt)
 
-**需要澤勳決定。** 若 A1 以現有課程 checker 的通過條件驗收，後續可由這份原版 TFLM 生成 25 筆逐 op 的 byte 基準，所有 GEMM 版本對它比對。若公開 golden 也必須逐 byte 相同，維持現行停止點。
+**本輪採用的驗收方式。** 保留上述 0/5 和失敗紀錄，未放寬任何 tolerance。以五筆課程 checker 驗原版能否進入開發，再以每個算子的原版 bytes 驗證候選。模型、公開測資、checker 與 runner 的校驗見[雜湊清單](baseline_inputs.sha256)與[驗證紀錄](evidence/mock-unit/host.log)。
 
 ## 原版板測（2026-12-13，台北時間）
 
@@ -43,27 +44,48 @@ B、C、25 筆逐 op 驗證均未做。已另完成[效能分析](PERFORMANCE.md
 - `make prog` 改回原生環境，僅在 `make run` 以臨時 network namespace 限制 [JTAG 服務](../../Platform/hw/jtag_server.tcl) 只能透過 localhost 使用。未修改官方檔案。原設計有 [BD 位寬警告](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L136)，Vivado 2024.1 [產生 bitstream](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1311)，[WNS 0.601 ns](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1365)。[第一次燒錄](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1414)與[第一次重試](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1489)出現 `ERROR: [Labtoolstcl 44-469] There is no current hw_target.`。等待連線期間另行執行同參數的 [sw_build](evidence/final-baseline-20261212T155844Z-27746/sw-build.log)，[退出碼 0](evidence/final-baseline-20261212T155844Z-27746/sw-build.exit)，已核對原版模型完整嵌入。
 - [兩次 USB 重連](evidence/final-baseline-20261212T155844Z-27746/usb-reconnect.log)過程有 [can't set config #1, error -32](evidence/final-baseline-20261212T155844Z-27746/usb-reconnect-2.log#L34)。使用者執行單埠重連後，[03:02:54 恢復同一 Digilent 序號及 UART](evidence/final-baseline-20261212T155844Z-27746/usb-port-recovery.log#L3)。既有目錄採腳本內同一套命令再次執行 `make prog`、`make run`，以 `tee -a` 追加紀錄。確認最終原檔開頭逐 byte 保留 `f1b672f` 的兩次燒錄失敗紀錄，成功輪從[第 1493 行](evidence/final-baseline-20261212T155844Z-27746/board-baseline.log#L1493)開始。
 
-## 各項狀態
+## 2026-12-13　GEMM mock 驗收
 
-| 項目 | 狀態 |
-| --- | --- |
-| A1 官方 checker | 通過 |
-| A1 公開 golden 逐 byte | 失敗 |
-| A2 25 筆逐 op 基準，A3 板上 checksum，A4 韌體版本與開關 | 未做 |
-| B1 合約，B2 三級 Mock，B3 記帳與同步檢查，B4 RTL vectors | 未做 |
-| C1 內積切塊，C2 矩陣塊，C3 zero point 折 bias，C4 int8 寫回 | 未做 |
-| C5 Q/K/V 輸入重用，C6 FFN 串接，C7 少算介面 | 未做 |
-| 開關組合、反向測試、動態路徑計數、ASan/UBSan | 未做 |
-| 原版板測 | 詳見上方原版板測紀錄 |
-| 指令數、傳輸 bytes、MAC 數 | 動態值待量，已做[靜態 MAC 計算與排程估算](evidence/workload.txt#L361) |
-| 指定 FC 的逐項手算例 | 未做 |
+使用 `bash tools/gemm/run_pc_all.sh tools/gemm/evidence` 完成主套件。參考來源用本機 Git archive 抽取原版，和候選分開建置。先驗 5 筆公開測資，再依 [固定種子 0x41414d4c 和 20 種長度](suite_main.cc#L29) 產生合成輸入。每次都比對輸入內容、輸出 ID、型別、維度與每一個 byte。先後使用同一個 interpreter，能抓到上一筆殘留的資料。[比較實作](suite_main.cc#L44)及[建置腳本](pc_suite.py)
+
+| 項目 | 實際結果 |
+|---|---|
+| A1 原版課程 checker | Mac 與原版板測各 5/5。[Mac](evidence/mock-pc/reference.log)、[原版 UART](evidence/final-baseline-20261212T155844Z-27746/uart.txt)。與公開文字常數額外逐 byte 檢查仍為 0/5 |
+| A2 逐 op 基準 | 8,950 個輸出及 50 個輸入 [SHA-256 清單](evidence/mock-pc/reference.csv)，輸出另附 FNV-1a32 |
+| A3、A4 診斷韌體 | [all 純 C++](evidence/mock-board-host/all/build.log)、[sprint](evidence/mock-board-host/sprint/build.log) 的 staged host 原版和候選各 5/5，各 1,790 條 hash 和 metadata 相符。七個[合成反測](evidence/mock-board-host/negative.log)抓到問題。真實 RISC-V 編譯與新板測未做 |
+| B1–B4 | [指令、上限、同步與記帳合約](MOCK.md)，[三級向量](evidence/mock-unit/vectors.json)與[原生、scalar、sanitizer 測試](evidence/mock-unit/host.log)通過。RTL 驗證未做 |
+| C1–C4 | [dot](evidence/mock-pc/dot.log)、[tile](evidence/mock-pc/tile.log)、[fold](evidence/mock-pc/fold.log)、[int8](evidence/mock-pc/int8.log) 各 25/25。含 [Prepare 安全界線與真實 FC 手算](README.md) |
+| C5–C7 | [QKV](evidence/mock-pc/qkv.log)每筆 8 次載入與 16 次重用。[FFN](evidence/mock-pc/ffn.log)每筆 8 對串接，後續 8 次取回先前算好的結果。[plan](evidence/mock-pc/plan.log)預設全算。三者各 25/25。[手寫測試表](evidence/mock-unit/driver.log)在三級各驗全跳、只算第 0 列、第 1 列和無效表回退 |
+| 其他組合 | [21 種正常設定與 4 個故障](evidence/mock-pc/summary.csv)，另驗 [all8](evidence/mock-pc/all8.log) 25/25，合計 196,900 個候選 op 輸出。pure 未編入 mock，off 不派工。啟用版每筆命中 50 FC、16 BMM。all 優先串接，sparse 另由 sprint、group 系列驗證 |
+| 安全與可重現性 | [ASan + UBSan](evidence/mock-san/summary.csv) 的 all、sprint、group16 各 5/5，與 release 計數相同。未省略 sanitizer 錯誤。原 TFLM 的 printf 格式編譯警告保留在[建置紀錄](evidence/mock-pc/candidate-build.log) |
+| 乘加交叉檢查 | [獨立讀取原版 trace](sparsity.py)逐筆逐層推算，和[候選命令計數](evidence/by-sample.csv)相符。[驗證程式](account.py)會檢查所有 25 筆的實算加略過 MAC 均為 3,273,991,168 |
+| 仍待確認 | [組員合約](TEAM_HANDOFF.md)的片內容量、stride 單位、指令、同步與時序。現階段沒有需澤勳批准的合併操作 |
+
+套件每次執行時的逐 op 時間另外封裝為 [PC 原檔](evidence/mock-pc/profiles.tar.gz)與 [sanitizer 原檔](evidence/mock-san/profiles.tar.gz)，已解開逐個核對。該輪部分案例平行執行，時間只供診斷。倍率使用獨立的[單工實驗](host_bench.py)。
+
+### 四項刻意故障
+
+故障限測試程式啟用，退出非零才符合預期。全部在 sample 0、op 17 命中，正常重跑的 [all](evidence/mock-pc/all.log) 完成 25 筆。
+
+| 注入 | 原始錯誤摘要 |
+|---|---|
+| [shift +1](evidence/mock-pc/fault_shift.log) | tensor 167 byte 0，0xf8 → 0xf3，退出 3 |
+| [漏 bias](evidence/mock-pc/fault_bias.log) | tensor 167 byte 3，0xf0 → 0xef，退出 3 |
+| [少算最後一項 K](evidence/mock-pc/fault_tail.log) | tensor 167 byte 3，0xf0 → 0xef，退出 3 |
+| [撤掉輸入同步](evidence/mock-pc/fault_sync.log) | `GEMM_ERROR fault_sync sample=0 op=17 submit missing publish`，退出 4 |
+
+### 本輪改動
+
+- `Platform/sw/app/` 新增 gemm_driver、gemm_mock、gemm_switches，並在 software_cfu.cc 加入預設關閉的 dispatch。
+- `Platform/sw/tflm_patches/` 只動 FC、BMM 的兩個 micro kernel 與兩個 reference header，保留原路徑。同步在 repo 的 [AGENTS.md](../../AGENTS.md) 說明原版 checker 與逐 op 診斷的門檻。未變更 tflite-micro、原 Makefile、runner、模型、checker、golden、硬體或官方流程。
+- `tools/gemm/` 加入 PC harness、driver / mock 測試、原版 trace 分析、記帳與比較、[診斷工具](BOARD_CHECK.md)、論文筆記和證據。完整程式清單可用 `git show --stat c317676` 查看。兩個 host 韌體驗證發生在 commit 之前，manifest 如實記為 fac2bbb 加未提交檔，已核對[all](evidence/mock-board-host/all/manifest.json)與[sprint](evidence/mock-board-host/sprint/manifest.json)列出的全部 10 個 overlay 和 3 個診斷工具 SHA-256 與 c317676 一致。
 
 ## 已知事實的查核
 
 | 事項 | 驗證結果 |
 | --- | --- |
 | `cfu_raw_op` 的軟體路徑及三個現有示範 | 確認。`USE_SOFTWARE_CFU=1` 定義 `CFU_SOFTWARE_DEFINED`。非 RISC-V 的硬體巨集也回落到 `software_cfu_raw`。見 [Makefile](../../Platform/sw/Makefile#L71)、[cfu.h](../../Platform/sw/app/cfu.h#L29)、[software_cfu.cc](../../Platform/sw/app/software_cfu.cc#L3)。 |
-| INT8 FC 呼叫 `reference/integer_ops/fully_connected.h` | 確認，INT8 weights 路徑呼叫 `reference_integer_ops::FullyConnected`。課程點名的兩個 reference header 由 patches 覆蓋的工作未做。見 [fully_connected.cc](../../tflite-micro/tensorflow/lite/micro/kernels/fully_connected.cc#L109)、[patch 複製規則](../../Platform/sw/Makefile#L279)。 |
+| INT8 FC 呼叫 `reference/integer_ops/fully_connected.h` | 確認，INT8 weights 路徑呼叫 `reference_integer_ops::FullyConnected`。本輪在 patches 加入 [GemmFc](../../Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/fully_connected.h#L34)、[GemmBmm](../../Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/batch_matmul.h#L34) 並由驗證版呼叫。見 [fully_connected.cc](../../tflite-micro/tensorflow/lite/micro/kernels/fully_connected.cc#L109)、[patch 複製規則](../../Platform/sw/Makefile#L279)。 |
 | BATCH_MATMUL 的實際 kernel、傳參與 transpose | 確認，現有 patch 先傳 rhs 再傳 lhs。`!adj_y` 時準備轉置後的 rhs，`adj_x` 時轉置 lhs。見 [batch_matmul.cc 的 reference 呼叫](../../Platform/sw/tflm_patches/tensorflow/lite/micro/kernels/batch_matmul.cc#L417)、[Eval transpose](../../Platform/sw/tflm_patches/tensorflow/lite/micro/kernels/batch_matmul.cc#L504)。 |
 | 預設 double rounding | 確認原 Makefile 的 defines 與 Mac build 均未開啟 `TFLITE_SINGLE_ROUNDING`。見 [Makefile](../../Platform/sw/Makefile#L63)、[common.h](../../tflite-micro/tensorflow/lite/kernels/internal/common.h#L237)。 |
 | FC weights per-channel，現行 kernel 用單一 multiplier | 確認。模型有 358 個 op，50 個 FC 的 weight 都有多個 scale，另有 16 個 BATCH_MATMUL。FC kernel 的量化資料只計算一個 multiplier 和 shift。見 [model-audit.txt](evidence/model-audit.txt)、[fully_connected_common.cc](../../tflite-micro/tensorflow/lite/micro/kernels/fully_connected_common.cc#L55)。 |

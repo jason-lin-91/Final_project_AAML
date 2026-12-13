@@ -1,0 +1,130 @@
+$ python3 -B - <<'PY'
+"""Synthetic corruption tests. Only temporary copies in this process are modified."""
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+suite = Path('tools/gemm/board_suite.py')
+folder = suite.parent / 'evidence/mock-board-host/sprint'
+ref = folder / 'reference.log'
+cand = folder / 'candidate.log'
+pc = suite.parent / 'evidence/mock-pc/reference.csv'
+source = cand.read_text()
+
+def expect(args, text):
+    p = subprocess.run([sys.executable, suite, 'compare', *args], text=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    print('synthetic negative test, exit', p.returncode)
+    print(p.stdout)
+    assert p.returncode and text in p.stdout
+
+with tempfile.TemporaryDirectory() as tmp:
+    path = Path(tmp) / 'changed.log'
+    expect([ref, cand], 'expected one riscv reference run')
+    path.write_text(source.replace('GEMM_LEVEL=3', 'GEMM_LEVEL=0', 1))
+    expect(['--host', ref, path], 'incorrect build flags')
+    path.write_text(source.replace('GEMM_OP 0,2,', 'GEMM_OP 0,1,', 1))
+    expect(['--host', ref, path], 'out-of-order record')
+    path.write_text(source.replace('GEMM_DATA 32 ', 'GEMM_DATA 31 ', 1))
+    expect(['--host', ref, path], 'invalid byte dump offsets')
+    body = re.findall(r'^GEMM_DATA \d+ ([0-9a-f]+)$', source, re.M)
+    buf = bytearray.fromhex(''.join(body))
+    assert len(buf) == 500
+    last = buf[-1]
+    buf[-1] ^= 1
+    tail = re.search(r'^GEMM_DATA 480 [0-9a-f]+$', source, re.M).group()
+    new_source = source.replace(tail, tail[:-2] + f'{buf[-1]:02x}')
+    path.write_text(new_source)
+    expect(['--host', ref, path], 'incomplete or corrupt dump')
+    fnv = 2166136261
+    for byte in buf:
+        fnv = ((fnv ^ byte) * 16777619) & 0xffffffff
+    row = re.search(r'^GEMM_OP 0,0,.*$', source, re.M).group()
+    changed = row.replace(row.split(',')[-2], f'{fnv:08x}')
+    path.write_text(new_source.replace(row, changed))
+    expect(['--host', ref, path], f'byte=499 reference=0x{last:02x} candidate=0x{buf[-1]:02x}')
+    path.write_text(pc.read_text().replace(row.split(',')[-2], f'{fnv:08x}', 1))
+    expect(['--host', ref, cand, '--pc', path], 'PC_FIRST_DIFF sample=0 op=0')
+print('PASS 7 synthetic negative checks')
+PY
+synthetic negative test, exit 1
+Traceback (most recent call last):
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 283, in <module>
+    raise SystemExit(main())
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 279, in main
+    return compare(args)
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 231, in compare
+    pair, _, ref, pos, a, ref_ok = parse(args.reference, 'reference', target)
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 171, in parse
+    raise ValueError(f'{path}: expected one {target} {role} run')
+ValueError: tools/gemm/evidence/mock-board-host/sprint/reference.log: expected one riscv reference run
+
+synthetic negative test, exit 1
+Traceback (most recent call last):
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 283, in <module>
+    raise SystemExit(main())
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 279, in main
+    return compare(args)
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 232, in compare
+    pair2, config, cand, pos2, b, cand_ok = parse(args.candidate, 'candidate', target)
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 180, in parse
+    raise ValueError(f'{path}: missing source SHA or incorrect build flags')
+ValueError: /var/folders/gw/3lsr5mls1g994ws0pw7kx7140000gn/T/tmpetwg3sd4/changed.log: missing source SHA or incorrect build flags
+
+synthetic negative test, exit 1
+Traceback (most recent call last):
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 283, in <module>
+    raise SystemExit(main())
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 279, in main
+    return compare(args)
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 232, in compare
+    pair2, config, cand, pos2, b, cand_ok = parse(args.candidate, 'candidate', target)
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 188, in parse
+    raise ValueError(f'{path}: invalid or out-of-order record {line}')
+ValueError: /var/folders/gw/3lsr5mls1g994ws0pw7kx7140000gn/T/tmpetwg3sd4/changed.log: invalid or out-of-order record GEMM_OP 0,1,152,9,125,51f9b02b,0
+
+synthetic negative test, exit 1
+Traceback (most recent call last):
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 283, in <module>
+    raise SystemExit(main())
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 279, in main
+    return compare(args)
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 232, in compare
+    pair2, config, cand, pos2, b, cand_ok = parse(args.candidate, 'candidate', target)
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 193, in parse
+    raise ValueError(f'{path}: invalid byte dump offsets')
+ValueError: /var/folders/gw/3lsr5mls1g994ws0pw7kx7140000gn/T/tmpetwg3sd4/changed.log: invalid byte dump offsets
+
+synthetic negative test, exit 1
+Traceback (most recent call last):
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 283, in <module>
+    raise SystemExit(main())
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 279, in main
+    return compare(args)
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 232, in compare
+    pair2, config, cand, pos2, b, cand_ok = parse(args.candidate, 'candidate', target)
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/board_suite.py", line 206, in parse
+    raise ValueError(f'{path}: incomplete or corrupt dump')
+ValueError: /var/folders/gw/3lsr5mls1g994ws0pw7kx7140000gn/T/tmpetwg3sd4/changed.log: incomplete or corrupt dump
+
+synthetic negative test, exit 1
+host 2fefa7d150937686 sprint checker reference=True candidate=True
+PC manifest SHA-256 6d951cddbae69724b0bc9717d3fd43c556d0c39f991264183db065bfc496be5e
+PC vs reference: 0 / 1790 differing hashes or metadata
+PC vs candidate: 1 / 1790 differing hashes or metadata
+PC_FIRST_DIFF sample=0 op=0 pc=(150, 2, 500, '6c592975') candidate=(150, 2, 500, '6b5927e2')
+FIRST_DIFF sample=0 op=0 reference=(150, 2, 500, '6c592975') candidate=(150, 2, 500, '6b5927e2')
+byte=499 reference=0x00 candidate=0x01
+
+synthetic negative test, exit 1
+host 2fefa7d150937686 sprint checker reference=True candidate=True
+PC manifest SHA-256 51e5be079bfe0c7af5208b2c934b09b0c1d7b570c726d8687ec0d2ae75a23621
+PC vs reference: 1 / 1790 differing hashes or metadata
+PC_FIRST_DIFF sample=0 op=0 pc=(150, 2, 500, '6b5927e2') reference=(150, 2, 500, '6c592975')
+PC vs candidate: 1 / 1790 differing hashes or metadata
+PC_FIRST_DIFF sample=0 op=0 pc=(150, 2, 500, '6b5927e2') candidate=(150, 2, 500, '6c592975')
+PASS 1790 output FNV-1a32 hashes, tensor metadata and 5/5 course checks on both runs
+
+PASS 7 synthetic negative checks
