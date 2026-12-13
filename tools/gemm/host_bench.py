@@ -6,6 +6,8 @@ import gzip
 import json
 import platform
 from pathlib import Path
+import re
+import shutil
 import statistics
 import subprocess
 import sys
@@ -19,6 +21,69 @@ FAST = ['pure', 'group32', 'reduce32', 'packed32', 'fast32', 'fast64', 'fast16',
 FFN1 = 'pure fast64 resident lanes wide4 wide clamp center skip stream residual mix'.split()
 FINALISTS = ['pure', 'fast64', 'lanes', 'wide']
 N = 5
+PANEL = (set(FFN1) - {'pure'}) | {'packed32', 'fast16', 'fast32', 'fast125'}
+RESIDENT = dict(resident=512, stream=512, lanes=512, wide=896, wide4=896, mix=320)
+LANES = dict(lanes=512, wide=896)
+
+
+def checked_binaries(pc, folder, info):
+    # A second pc_suite run can relink the shared executables during a benchmark.
+    # Verify and use private copies for every round, including warmup.
+    exes = {}
+    for name in ('candidate', 'pure'):
+        log = pc / (name + '-build.log')
+        lines = log.read_text().splitlines()
+        if (len(lines) < 2 or not re.fullmatch(r'binary_sha256=[0-9a-f]{64}', lines[-2])
+                or not re.fullmatch(r'build_id=[0-9a-f]{64}', lines[-1])):
+            raise RuntimeError(f'missing or invalid binary SHA-256/build ID in {log}; rerun pc_suite')
+        exe = folder / name
+        shutil.copy(CACHE / 'release' / name / 'suite', exe)
+        sha = digest(exe)
+        if lines[-2] != 'binary_sha256=' + sha:
+            raise RuntimeError(f'{name} binary SHA-256 mismatch with {log}; rerun pc_suite')
+        info[name] = sha
+        info[name + '_build'] = lines[-1]
+        exes[name] = exe
+    return exes
+
+
+def check_dispatch(name, log):
+    """Output parity alone permits scalar fallback. Timings require the named path."""
+    lines = log.splitlines()
+    banners = [s.split()[:2] for s in lines if s.startswith('config=')]
+    if banners != [[f'config={name}', 'cases=5']]:
+        raise RuntimeError(f'{name} timing unavailable: wrong configuration or case count')
+    rows = [s for s in lines if s.startswith('GEMM ')]
+    if len(rows) != (0 if name == 'pure' else 5):
+        raise RuntimeError(f'{name} timing unavailable: found {len(rows)} dispatch rows')
+    for sample, line in enumerate(rows):
+        tag = f'{name} timing unavailable at sample {sample}'
+        counts = {}
+        for field in line.split()[1:]:
+            key, _, value = field.partition('=')
+            if not key or key in counts or not value.isdecimal():
+                raise RuntimeError(f'{tag}: invalid dispatch field {field}')
+            counts[key] = int(value)
+        base = 'wide' if name == 'wide_planner' else name
+        expected = dict(sample=sample, fc=50, bmm=16, panel=int(base in PANEL),
+                        resident_jobs=RESIDENT.get(base, 0), lane_jobs=LANES.get(base, 0))
+        if name == 'wide_planner':
+            expected.update(plan_calls=178, partial=0, skip=0)
+        # The driver omits optional counters when their features are disabled.
+        # Keep any reported values, even for fast64, to catch unexpected dispatch.
+        if name in ORDER:
+            counts.setdefault('panel', 0)
+        if name not in FFN1 or name == 'fast64':
+            counts.setdefault('resident_jobs', 0)
+            counts.setdefault('lane_jobs', 0)
+            for key in ('clamped', 'skipped_macs', 'centered', 'residual_zeros'):
+                if counts.get(key):
+                    raise RuntimeError(f'{tag}: unexpected {key}={counts[key]}')
+        for key, wanted in expected.items():
+            if counts.get(key) != wanted:
+                raise RuntimeError(f'{tag}: expected {key}={wanted}, got {counts.get(key)}')
+        if not counts.get('commands') or not counts.get('macs'):
+            raise RuntimeError(f'{tag}: missing or empty GEMM work')
 
 
 def order_for(configs, iteration, confirm):
@@ -41,7 +106,7 @@ def save(path, rows):
 
 
 def measure(root, raw, exe, name, iteration, split=False):
-    with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
         folder = Path(tmp)
         args = argparse.Namespace(out=folder, cases=5)
         _, _, result = candidate(exe, raw, name, args)
@@ -52,6 +117,7 @@ def measure(root, raw, exe, name, iteration, split=False):
                 stream.write(data)
         if result != 'PASS':
             raise RuntimeError(f'{name} failed, see {root}')
+        check_dispatch(name, (folder/(name+'.log')).read_text())
         with (folder/(name+'-host.csv')).open() as f:
             rows = list(csv.DictReader(f))
         if [(int(r['sample']), int(r['op'])) for r in rows] != [
@@ -59,7 +125,8 @@ def measure(root, raw, exe, name, iteration, split=False):
             raise RuntimeError('incomplete operator timings')
         def subtotal(kind):
             group = [int(r['host_ns']) for r in rows if r['kind'] == kind]
-            assert len(group) == (250 if kind == 'FULLY_CONNECTED' else 80)
+            if len(group) != (250 if kind == 'FULLY_CONNECTED' else 80):
+                raise RuntimeError(f'incomplete {kind} timings')
             return sum(group)
         fc = subtotal('FULLY_CONNECTED')
         bmm = subtotal('BATCH_MATMUL')
@@ -82,6 +149,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
     group = parser.add_mutually_exclusive_group()
+    group.add_argument('--planner', action='store_true', help='compare wide with a full planner')
     group.add_argument('--confirm-ffn1', action='store_true', help='counterbalanced 12-round confirmation')
     group.add_argument('--ffn1', action='store_true', help='compare FFN1 and shared K=512 paths')
     group.add_argument('--fast', action='store_true', help='compare repeated-row and panel variants')
@@ -90,28 +158,39 @@ def main():
     rounds = 7 if args.ffn1 else N
     if args.confirm_ffn1:
         configs, rounds = FINALISTS, 12
-    split = args.ffn1 or args.confirm_ffn1
+    if args.planner:
+        configs, rounds = ['pure', 'fast64', 'wide', 'wide_planner'], 12
+    confirm = args.confirm_ffn1 or args.planner
+    split = args.ffn1 or confirm
     root = args.folder.resolve()
-    out = root/('confirm' if args.confirm_ffn1 else 'host')
-    out.mkdir(exist_ok=True)
+    out = root/('planner' if args.planner else 'confirm' if confirm else 'host')
     raw = CACHE/'traces'/(root/'mock-pc/trace_id.txt').read_text().strip()/'outputs.bin'
-    if digest(raw) != (raw.parent/'digests').read_text()[:64]:
+    reference = digest(raw)
+    if reference != (raw.parent/'digests').read_text()[:64]:
         raise RuntimeError('invalid reference trace')
-    exes = {key: CACHE/'release'/key/'suite' for key in ['candidate','pure']}
     info = dict(machine=platform.machine(), system=platform.system(),
                 compiler=subprocess.check_output(CXX+['--version'], text=True),
-                model=digest(MODEL), reference=digest(raw), warmup=1, rounds=rounds, configs=configs)
-    for name, file in exes.items():
-        info[name] = digest(file)
-        flags = (root/'mock-pc'/(name+'-build.log')).read_text().splitlines()
-        info[name+'_build'] = flags[-1]
-        if not flags[-1].startswith('build_id='):
-            raise RuntimeError('missing release build logs')
+                model=digest(MODEL), reference=reference, warmup=1, rounds=rounds, configs=configs)
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        exes = checked_binaries(root/'mock-pc', Path(tmp), info)
+        # Keep any previous results intact if a fallback or incomplete run is detected.
+        stage = Path(tempfile.mkdtemp(prefix=out.name+'-incomplete-', dir=root))
+        print('Staging raw logs in', stage, flush=True)
+        benchmark(stage, raw, exes, info, split, confirm)
+        out.mkdir(exist_ok=True)
+        for filename in ('setup.json', 'raw.txt.gz', 'rounds.csv', 'summary.csv'):
+            (stage/filename).replace(out/filename)
+        stage.rmdir()
+        print('Validated host timings in', out)
+
+
+def benchmark(out, raw, exes, info, split, confirm):
+    configs, rounds = info['configs'], info['rounds']
     (out/'setup.json').write_text(json.dumps(info, indent=2)+'\n')
     (out/'raw.txt.gz').write_bytes(b'')
     rows = []
     for i in range(rounds+1):
-        for name in order_for(configs, i, args.confirm_ffn1):
+        for name in order_for(configs, i, confirm):
             rows.append(measure(out, raw, exes['pure' if name == 'pure' else 'candidate'], name, i, split))
         save(out/'rounds.csv', rows)
     medians = []

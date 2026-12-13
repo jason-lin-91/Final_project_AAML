@@ -117,7 +117,14 @@ void verify_tile(int m, int n, int k, bool transpose, bool has_bias) {
     for (int i = 0; i < m; ++i) {
       for (int c = 0; c < sy; ++c) {
         if (l == 3) assert(y8[i*sy+c] == (c < n ? golden[i*n+c] : 99));
-        else assert(y32[i*sy+c] == (c < n ? raw[i*n+c] : 0x12345678));
+        else {
+          assert(y32[i*sy+c] == (c < n ? raw[i*n+c] : 0x12345678));
+          if (c < n) {
+            int8_t out;
+            assert(gm::requantize(y32[i*sy+c], has_bias ? bias[c] : 0, j, &out));
+            assert(out == golden[i*n+c]);
+          }
+        }
       }
     }
     const auto& s = gm::stats();
@@ -268,6 +275,56 @@ void panel_rounding() {
   gm::reset();
 }
 
+void cpu_requantization() {
+  Job j = {};
+  j.lo = INT8_MIN;
+  j.hi = INT8_MAX;
+  j.multiplier = INT32_MAX;
+  int8_t y = 42;
+  auto reject = [&](int32_t dot, int32_t bias, const char* error) {
+    y = 42;
+    assert(!gm::requantize(dot, bias, j, &y));
+    assert(gm::error() && !strcmp(gm::error(), error) && y == 42);
+    gm::reset();
+  };
+  gm::reset();
+  for (int sign : {-1, 1}) {
+    const int32_t edge = sign == 1 ? INT32_MAX : INT32_MIN;
+    j.zy = sign == 1 ? INT8_MAX : INT8_MIN;
+    // The biased dot fits, but adding the output zero point exceeds int32.
+    assert(gm::requantize(sign, edge-sign, j, &y) && y == j.zy);
+    reject(sign, edge, "requant overflow");
+  }
+  j.zy = 0;
+  j.shift = 30;
+  assert(gm::requantize(1, 0, j, &y) && y == INT8_MAX);
+  assert(gm::requantize(-2, 0, j, &y) && y == INT8_MIN);
+  reject(1, 1, "requant overflow");
+  reject(-2, -1, "requant overflow");
+  reject(INT32_MIN, INT32_MIN, "requant overflow");
+  j.shift = -31;
+  assert(gm::requantize(INT32_MAX, 0, j, &y) && y == 1);
+  assert(gm::requantize(INT32_MIN, 0, j, &y) && y == -1);
+  j.zero_clamp = true;
+  j.zy = j.lo;
+  assert(gm::requantize(-1, 0, j, &y) && y == j.lo);
+  assert(!gm::stats().commands && !gm::stats().clamped);
+  auto invalid = [&](int& field, int value) {
+    const int old = field;
+    field = value;
+    reject(0, 0, "quantization parameters");
+    field = old;
+  };
+  for (int shift : {INT32_MIN, -32, 31, INT32_MAX}) invalid(j.shift, shift);
+  invalid(j.multiplier, -1);
+  invalid(j.zy, 128);
+  invalid(j.lo, -129);
+  invalid(j.hi, 128);
+  j.lo = 1;
+  invalid(j.hi, 0);
+  puts("PASS: CPU requantization bounds, shifts, zero point saturation and invalid parameters");
+}
+
 void ffn1_cases() {
   constexpr int m = 13, k = 512, n = 16;
   int8_t x[m*k], w[n*k], actual[m*n], expected[m*n];
@@ -402,6 +459,31 @@ void rejected() {
   publish(valid);
   assert(gm::submit(valid) && !gm::begin());
   check("missing acquire");
+  // Reject both a full overlap and a one-byte overlap at the end of
+  // an acquired prefix. A failed tap must not copy even the first byte.
+  int8_t expected[6];
+  reference(valid, a, b, expected);
+  for (size_t prefix : {0, 1}) {
+    publish(valid);
+    assert(gm::load(0, a, sizeof(a)) && gm::submit(valid));
+    if (prefix) assert(gm::acquire(y, prefix));
+    assert(!gm::tap(y, gm::scratch(0), 2));
+    assert(gm::stats().tap_bytes == 0);
+    check("missing acquire");
+    assert(!memcmp(y, expected, sizeof(y)));
+  }
+  publish(valid);
+  assert(gm::load(0, a, sizeof(a)) && gm::submit(valid));
+  assert(gm::acquire(y, 2) && gm::tap(y, gm::scratch(0), 2));
+  assert(!memcmp(y, a, 2) && gm::stats().tap_bytes == 2);
+  assert(!gm::requantize(0, 0, valid, y+2));
+  check("missing acquire");
+  assert(!memcmp(y+2, expected+2, sizeof(y)-2));
+  assert(!gm::requantize(0, 0, valid, nullptr));
+  check("invalid byte range");
+  assert(!gm::requantize(0, 0, valid, gm::scratch(0)));
+  check("scratch requires load/tap");
+  puts("PASS: no tap into pending output, partial acquire boundaries and CPU destinations");
   publish(valid);
   assert(gm::submit(valid));
   assert(gm::acquire(y+1, 4) && gm::cpu_readable(y+1, 4));
@@ -515,6 +597,7 @@ int main(int argc, char** argv) {
   puts("PASS: original CFU, 32 strided/tail/zero-point cases x L1/L2/L3, counts");
   rounding();
   puts("PASS: TFLM signed rounding and L1 rd values -1, 0, 1");
+  cpu_requantization();
   resident();
   weights();
   puts("PASS: scratch persistence, tap, invalidate, staged FFN, resident weights");

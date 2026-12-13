@@ -2,7 +2,6 @@
 #include "gemm_driver.h"
 #include "gemm_mock.h"
 #include "gemm_switches.h"
-#include "tensorflow/lite/kernels/internal/common.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,6 +22,9 @@ struct Layer {
 };
 Config cfg;
 Planner planner;
+// A fused FFN may need the next operator's row decision before writing FFN1.
+// Retain only the decision. Preserved rows are read at the consumer itself.
+Plan next_plan;
 Layer layers[kFc];
 int prepared, used;
 int32_t folded[kChannels];
@@ -33,7 +35,7 @@ struct Counters {
   uint64_t post_bytes, copy_bytes, avoided_macs, pack_bytes;
   int removed, scans, attention_rows, projection_rows;
   uint64_t cpu_macs, probe_bytes, residual_zeros;
-  int centered;
+  int centered, unpaired, planned_down;
 };
 Counters c;
 bool panel_active;
@@ -64,10 +66,8 @@ void post(int8_t* dst, int stride, const gm::Job& j, const int32_t* bias) {
   check(gm::cpu_readable(partial, j.m*j.n*sizeof(int32_t)), "post sync");
   for (int r = 0; r < j.m; ++r) {
     for (int t = 0; t < j.n; ++t) {
-      const int32_t d = partial[r*j.n+t] + (bias ? bias[t] : 0);
-      int32_t v = tflite::MultiplyByQuantizedMultiplier(d, j.multiplier, j.shift);
-      v += j.zy;
-      dst[r*stride+t] = v < j.lo ? j.lo : (v > j.hi ? j.hi : v);
+      check(gm::requantize(partial[r*j.n+t], bias ? bias[t] : 0, j,
+                           dst+r*stride+t), "CPU requantization");
     }
   }
   c.post_bytes += (cfg.level == 2 ? 4 : 0)*j.m*j.n + j.m*j.n +
@@ -126,8 +126,7 @@ void matrix(const int8_t* a, const int8_t* b, int8_t* y, int m, int n, int k,
         j.resident = (cfg.resident && expand) || cfg.resident_512;
         j.lanes = cfg.lanes;
         j.zero_clamp = cfg.zero_clamp && expand;
-        j.skip_zero = cfg.skip_zero && expand && m == kRows && c.fc > 5*6 &&
-                      !(cfg.plan && planner);
+        j.skip_zero = cfg.skip_zero && expand && m == kRows && c.fc > 5*6;
         j.za = q.za; j.zb = q.zb; j.zy = q.zy;
         j.multiplier = q.multiplier; j.shift = q.shift;
         j.lo = q.lo; j.hi = q.hi;
@@ -150,29 +149,36 @@ bool disjoint(const void* x, const void* y, size_t size) {
   return (a < b ? b-a : a-b) >= size;
 }
 
-void planned(int head, const int8_t* a, const int8_t* b, int8_t* y,
-             int m, int n, int k, Quant q, const int32_t* bias,
-             bool raw = false, bool local = false) {
+// Resolve plans in the original row coordinates, once per FC or BMM head.
+// No plan, an invalid one, and a full computation all use the normal schedule.
+Plan lookup(int op, int head, int m, int n) {
   Plan p = {};
-  if (cfg.plan) ++c.plans;
-  if (cfg.plan && planner && planner(sample_id, op_id, head, &p) &&
-      p.sample == sample_id && p.op == op_id && p.head == head &&
-      p.first >= 0 && p.first <= m && p.count >= 0 && p.count < m &&
-      p.count <= m-p.first && p.preserved && p.bytes == m*n &&
-      disjoint(p.preserved, y, m*n)) {
-    check(gm::cpu_readable(p.preserved, m*n), "preserved rows");
-    const int end = p.first+p.count;
-    memcpy(y, p.preserved, p.first*n);
-    memcpy(y+end*n, p.preserved+end*n, (m-end)*n);
-    c.copy_bytes += 2*(m-p.count)*n;
-    c.avoided_macs += uint64_t(m-p.count)*n*k;
-    if (p.count) ++c.partials;
-    else ++c.skipped;
-    a += p.first*k;
-    y += p.first*n;
-    m = p.count;
+  if (!cfg.plan) return {};
+  ++c.plans;
+  if (!planner || !planner(sample_id, op, head, &p) ||
+      p.sample != sample_id || p.op != op || p.head != head ||
+      p.first < 0 || p.first > m || p.count < 0 || p.count >= m ||
+      p.count > m-p.first || !p.preserved || p.bytes != m*n) return {};
+  return p;
+}
+
+bool apply_plan(const Plan& p, const int8_t* a, const int8_t* b, int8_t* y,
+                int m, int n, int k, Quant q, const int32_t* bias,
+                bool raw = false, bool local = false) {
+  if (!p.preserved || !disjoint(p.preserved, y, m*n)) return false;
+  check(gm::cpu_readable(p.preserved, m*n), "preserved rows");
+  const int end = p.first+p.count;
+  memcpy(y, p.preserved, p.first*n);
+  memcpy(y+end*n, p.preserved+end*n, (m-end)*n);
+  c.copy_bytes += 2*(m-p.count)*n;
+  c.avoided_macs += uint64_t(m-p.count)*n*k;
+  if (p.count) {
+    ++c.partials;
+    matrix(a+p.first*k, b, y+p.first*n, p.count, n, k, q, bias, raw, local);
+  } else {
+    ++c.skipped;
   }
-  matrix(a, b, y, m, n, k, q, bias, raw, local);
+  return true;
 }
 // First occurrence order is essential: index[r] <= r. After a compact GEMM
 // write Y in reverse row order, so a source is never overwritten too early.
@@ -224,7 +230,7 @@ struct RowMap {
 // This scratch shares the FFN packing allocation, never used concurrently.
 int8_t packed_a[kRows*kWide], packed_b[kHidden*kWide];
 
-void repeated(int head, const int8_t* a, const int8_t* b, int8_t* y, int m,
+void repeated(const int8_t* a, const int8_t* b, int8_t* y, int m,
               int n, int k, Quant q, const int32_t* bias, bool raw, bool fc) {
   check(m == kRows && k <= kHidden && n <= kHidden &&
         gm::cpu_readable(a, m*k) && gm::cpu_readable(b, n*k), "repetition shape");
@@ -284,7 +290,7 @@ void repeated(int head, const int8_t* a, const int8_t* b, int8_t* y, int m,
     c.pack_bytes += 2*u*k;
     x = packed_a;
   }
-  planned(head, x, w, y, u, n, depth, q, bias, raw);
+  matrix(x, w, y, u, n, depth, q, bias, raw);
   map.restore(y, m, n);
 }
 
@@ -308,7 +314,7 @@ void compact(const Layer& d, const int8_t* a, int8_t* y, int rows) {
   ++c.scans;
   c.pack_bytes += rows*kWide;
   if (count == kWide) {
-    planned(0, a, d.w, y, rows, kHidden, kWide, d.q, d.bias);
+    matrix(a, d.w, y, rows, kHidden, kWide, d.q, d.bias);
     return;
   }
   for (int r = 0; r < rows; ++r)
@@ -324,7 +330,7 @@ void compact(const Layer& d, const int8_t* a, int8_t* y, int rows) {
   // bias and zero point together, then let the backend center each operand.
   Quant q = d.q;
   q.za = d.original_za;
-  planned(0, packed_a, packed_b, y, rows, kHidden, count, q, d.original_bias);
+  matrix(packed_a, packed_b, y, rows, kHidden, count, q, d.original_bias);
 }
 // Center each input column once. The feasible interval includes zero,
 // even when the original input spans the complete int8 range.
@@ -363,7 +369,7 @@ void centered_fc(const Layer& d, const int8_t* a, int8_t* y) {
   c.pack_bytes += 3*kRows*kHidden + kWide*kHidden + (d.bias ? 8 : 4)*kWide;
   Quant q = d.q;
   q.za = 0;
-  planned(0, packed_a, d.w, y, kRows, kWide, kHidden, q, shifted);
+  matrix(packed_a, d.w, y, kRows, kWide, kHidden, q, shifted);
 }
 }  // namespace
 
@@ -388,6 +394,14 @@ bool configure(Config config) {
 }
 #ifdef GEMM_SUITE
 bool configure(const char* name) {
+  if (!strcmp(name, "handoff")) {
+    // First hardware contract: B[N,K], int32 D, no scratch load commands.
+    Config v = {};
+    v.level = 2;
+    v.tile = v.sparse_rows = 64;
+    v.fold = v.plan = v.sparse = v.unique = v.constant = true;
+    return configure(v);
+  }
   const bool chain = !strcmp(name, "chain"), portable = !strcmp(name, "portable");
   const bool mix = !strcmp(name, "mix") || chain || portable;
   const bool stream = !strcmp(name, "stream") || mix;
@@ -469,6 +483,7 @@ void begin_sample(int sample) {
   sample_id = sample;
   op_id = resident = pending_op = -1;
   c = Counters{};
+  next_plan = Plan{};
   gm::reset();
 }
 void begin_op(int op) { op_id = op; }
@@ -513,9 +528,42 @@ void fc(int src, int dst, const int8_t* a, const int8_t* w, int8_t* y,
   }
   if (fault == Shift) ++d.q.shift;
   if (fault == Bias) d.bias = nullptr;
-  if (cfg.ffn && !(cfg.plan && planner) && m == kRows && k == kHidden &&
-      n == kWide && i+1 < prepared && layers[i+1].src == dst &&
-      layers[i+1].n == kHidden && layers[i+1].k == n) {
+  if (cfg.qkv && m == kRows && n == kHidden && k == kHidden &&
+      i+2 < prepared && layers[i+1].src == src && layers[i+2].src == src) {
+    stage(gm::kQkvSlot, a, m*k);
+    resident = i+2;
+    resident_ptr = a;
+    ++c.fills;
+  } else if (resident >= 0) {
+    check(a == resident_ptr && layers[resident].src == src &&
+          m == kRows && k == kHidden, "QKV identity");
+    ++c.hits;
+  }
+  const bool local = resident >= 0;
+  const int8_t* input = local ? gm::scratch(gm::kQkvSlot) : a;
+  const bool expand = cfg.ffn && m == kRows && k == kHidden && n == kWide &&
+                      i+1 < prepared && layers[i+1].src == dst &&
+                      layers[i+1].n == kHidden && layers[i+1].k == n;
+  const bool down = m == kRows && n == kHidden && k == kWide;
+  Plan p;
+  if (next_plan.preserved) {
+    check(down && next_plan.op == op_id, "planned FFN consumer");
+    p = next_plan;
+    next_plan = Plan{};
+  } else {
+    p = lookup(op_id, 0, m, n);
+  }
+  if (apply_plan(p, input, w, y, m, n, k, d.q, d.bias, false, local)) {
+    if (expand) ++c.unpaired;
+    if (down) ++c.planned_down;
+    if (resident == i) resident = -1;
+    return;
+  }
+  if (expand) {
+    next_plan = lookup(op_id+1, 0, m, kHidden);
+    if (next_plan.preserved) ++c.unpaired;
+  }
+  if (expand && !next_plan.preserved) {
     const Layer& next = layers[i+1];
     const int rows = gm::kFfnBytes/n;
     auto* tmp = gm::scratch(gm::kFfnSlot);
@@ -533,7 +581,7 @@ void fc(int src, int dst, const int8_t* a, const int8_t* w, int8_t* y,
     ++c.pairs;
     return;
   }
-  if (cfg.center && !(cfg.plan && planner) && !d.q.zb && i >= 5*6 &&
+  if (cfg.center && !d.q.zb && i >= 5*6 &&
       i < kLayers*6 && m == kRows && n == kWide && k == kHidden) {
     centered_fc(d, a, y);
     return;
@@ -541,34 +589,19 @@ void fc(int src, int dst, const int8_t* a, const int8_t* w, int8_t* y,
   // A chained FFN has already consumed this matrix in scratch. Standalone
   // contraction can instead compact across the entire external input.
   if (cfg.sparse && m == kRows && n == kHidden && k == kWide) {
-    // A custom planner addresses full output rows. Do not reinterpret its
-    // saved rows relative to a smaller K-compaction group.
-    const int group = cfg.plan && planner ? m : cfg.sparse_rows;
+    const int group = cfg.sparse_rows;
     for (int r = 0; r < m; r += group)
       compact(d, a+r*k, y+r*n, smaller(m-r, group));
     return;
   }
   // The output projection is the fourth FC of each pinned transformer block.
-  if ((cfg.unique || cfg.constant) && !(cfg.plan && planner) &&
+  if ((cfg.unique || cfg.constant) &&
       i < kLayers*6 && i%6 == 3 && m == kRows && n == kHidden && k == kHidden) {
     check(resident < 0, "projection with live QKV");
-    repeated(0, a, w, y, m, n, k, d.q, d.bias, false, true);
+    repeated(a, w, y, m, n, k, d.q, d.bias, false, true);
     return;
   }
-  if (cfg.qkv && m == kRows && n == kHidden && k == kHidden &&
-      i+2 < prepared && layers[i+1].src == src && layers[i+2].src == src) {
-    stage(gm::kQkvSlot, a, m*k);
-    resident = i+2;
-    resident_ptr = a;
-    ++c.fills;
-  } else if (resident >= 0) {
-    check(a == resident_ptr && layers[resident].src == src &&
-          m == kRows && k == kHidden, "QKV identity");
-    ++c.hits;
-  }
-  const bool local = resident >= 0;
-  planned(0, local ? gm::scratch(gm::kQkvSlot) : a, w, y,
-          m, n, k, d.q, d.bias, false, local);
+  matrix(input, w, y, m, n, k, d.q, d.bias, false, local);
   if (resident == i) resident = -1;
 }
 
@@ -577,10 +610,14 @@ void bmm(const int8_t* a, const int8_t* b, int8_t* y, int heads, int m, int n,
   ++c.bmm;
   if (raw) ++c.direct;
   for (int h = 0; h < heads; ++h) {
-    if (cfg.unique && !(cfg.plan && planner) && m == kRows && k == kRows && n == 64)
-      repeated(h, a+h*m*k, b+h*n*k, y+h*m*n, m, n, k, q, nullptr, raw, false);
+    const int8_t *x = a+h*m*k, *w = b+h*n*k;
+    int8_t* dst = y+h*m*n;
+    if (apply_plan(lookup(op_id, h, m, n), x, w, dst, m, n, k, q, nullptr, raw))
+      continue;
+    if (cfg.unique && m == kRows && k == kRows && n == 64)
+      repeated(x, w, dst, m, n, k, q, nullptr, raw, false);
     else
-      planned(h, a+h*m*k, b+h*n*k, y+h*m*n, m, n, k, q, nullptr, raw);
+      matrix(x, w, dst, m, n, k, q, nullptr, raw);
   }
 }
 
@@ -613,15 +650,15 @@ bool end_sample() {
          (unsigned long long)c.post_bytes, (unsigned long long)c.copy_bytes,
          (unsigned long long)(c.avoided_macs+s.skipped_macs));
   if (!enabled()) return !c.fc && !c.bmm && !s.commands;
-  const int pairs = cfg.ffn && !(cfg.plan && planner) ? kLayers : 0;
-  const int group = cfg.sparse && !(cfg.plan && planner) ? cfg.sparse_rows : kRows;
-  const int extra = cfg.sparse ? (kLayers-pairs)*((kRows-1)/group) : 0;
+  const int pairs = cfg.ffn ? kLayers-c.unpaired : 0;
+  const int scans = cfg.sparse ? (kLayers-pairs-c.planned_down)*
+                                (1+(kRows-1)/cfg.sparse_rows) : 0;
   return gm::begin() && prepared == kFc && c.fc == kFc && c.bmm == 2*kLayers &&
          c.fills == cfg.qkv*kLayers && c.hits == cfg.qkv*2*kLayers &&
-         c.scans == cfg.sparse*(kLayers-pairs)+extra &&
+         c.scans == scans && !next_plan.preserved &&
          c.pairs == pairs && c.deferred == pairs && c.direct == cfg.bmm*kLayers &&
          pending_op < 0 && resident < 0 && used == cfg.fold*kChannels &&
-         c.plans == cfg.plan*(kFc-2*pairs+2*kLayers*8+extra) &&
+         c.plans == cfg.plan*(kFc+2*kLayers*8) &&
          s.macs + c.avoided_macs + s.skipped_macs == kModelMacs;
 }
 }  // namespace gemm

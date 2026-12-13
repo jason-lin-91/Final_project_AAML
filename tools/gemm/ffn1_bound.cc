@@ -65,8 +65,10 @@ void evaluate(int sample, int layer, const int8_t* a, const int8_t* w,
   const int threshold = q.threshold();
   assert(q.output(threshold) == -128 && q.output(threshold+1) > -128);
   Stats stats;
+  std::vector<int> passed;
   for (int start = 0; start < M; start += group) {
     int rows = std::min(group,M-start);
+    passed.push_back(0);
     int anchors[K], has_low[K], active_hi = 0, active_lo = 0;
     int widths = 0, high_widths = 0;
     for (int k = 0; k < K; ++k) {
@@ -119,7 +121,10 @@ void evaluate(int sample, int layer, const int8_t* a, const int8_t* w,
         stats.certified += skip;
         all &= skip;
       }
-      if (all) stats.grouped += rows;
+      if (all) {
+        ++passed.back();
+        stats.grouped += rows;
+      }
       else {
         stats.dense_lo += rows*active_lo;
         stats.variable_planes += rows*active_lo;
@@ -138,7 +143,10 @@ void evaluate(int sample, int layer, const int8_t* a, const int8_t* w,
             << 8*macs << ',' << 8*macs-int64_t(stats.certified)*K << ','
             << 8*macs-int64_t(stats.grouped)*K << ','
             << 7*stats.dense_hi+stats.dense_lo << ','
-            << stats.range_planes << ',' << stats.variable_planes << '\n';
+            << stats.range_planes << ',' << stats.variable_planes;
+  for (size_t i = 0; i < passed.size(); ++i)
+    std::cout << (i == 0 ? ',' : '|') << passed[i];
+  std::cout << '\n';
 }
 }  // namespace
 
@@ -157,7 +165,7 @@ int main(int argc, char** argv) {
   std::cout << "sample,layer,op,mode,threshold,outputs,zeros,certified,group_certified,"
                "dense_macs,high_macs,low_group_macs,anchor_macs,base_planes,"
                "individual_planes,group_planes,packed_group_planes,range_planes,"
-               "range_split_group_planes\n";
+               "range_split_group_planes,certified_columns_by_group\n";
   std::vector<int8_t> a,y;
   int seen = 0;
   for (int sample = 0; sample < 25; ++sample) {

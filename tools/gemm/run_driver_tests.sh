@@ -11,3 +11,10 @@ mkdir -p "$build"
   Platform/sw/app/{gemm_mock,gemm_driver,software_cfu}.cc tools/gemm/driver_test.cc \
   -o "$build/driver_test"
 "$build/driver_test"
+for level in 1 2 3; do
+  rc=0
+  output=$("$build/driver_test" "$level" 2>&1) || rc=$?
+  echo "$output"
+  [[ "$rc" -eq 4 && "$output" == "GEMM_ERROR driver sample=0 op=17 "*'requant overflow' ]]
+  echo "PASS L$level bias overflow rejected"
+done

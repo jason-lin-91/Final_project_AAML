@@ -32,6 +32,17 @@ constexpr int kLengths[] = {1, 2, 3, 7, 8, 9, 15, 16, 17, 31,
 FILE *trace, *profile;
 bool record;
 int sample, next_op;
+#ifdef GEMM_SUITE
+bool queried[kOps][8];
+int queries;
+bool full_schedule(int current, int op, int head, gemm::Plan*) {
+  if (current != sample || op < 0 || op >= kOps || head < 0 || head >= 8 ||
+      queried[op][head]) std::abort();
+  queried[op][head] = true;
+  ++queries;
+  return false;
+}
+#endif
 Clock::time_point start;
 
 void require(bool ok, const char* reason) {
@@ -111,7 +122,15 @@ int main(int argc, char** argv) {
   const int cases = std::atoi(argv[5]);
   require(cases >= 1 && cases <= 25, "cases out of range");
 #ifdef GEMM_SUITE
-  require(!record && gemm::configure(argv[4]), "unknown config");
+  const char* suffix = std::strstr(argv[4], "_planner");
+  char base[48] = {};
+  if (suffix) {
+    require(!std::strcmp(suffix, "_planner") && size_t(suffix-argv[4]) < sizeof(base),
+            "planner suffix");
+    std::memcpy(base, argv[4], suffix-argv[4]);
+  }
+  require(!record && gemm::configure(suffix ? base : argv[4]), "unknown config");
+  if (suffix) gemm::set_planner(full_schedule);
 #else
   require(record || std::strcmp(argv[4], "pure") == 0, "missing driver");
 #endif
@@ -169,10 +188,13 @@ int main(int argc, char** argv) {
     check(mask->data.raw, mask->bytes, -1, 0, "input");
     check(ids->data.raw, ids->bytes, -1, 1, "input");
 #ifdef GEMM_SUITE
+    queries = 0;
+    std::memset(queried, 0, sizeof(queried));
     gemm::begin_sample(sample);
 #endif
     require(interpreter.Invoke() == kTfLiteOk && next_op == kOps, "invoke failed");
 #ifdef GEMM_SUITE
+    if (suffix) require(queries == 50+16*8, "planner coverage");
     require(gemm::end_sample(), "driver validation failed");
 #endif
     if (sample < 5) model_io_verify_output(output, sample);

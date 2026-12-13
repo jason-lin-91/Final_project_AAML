@@ -3,6 +3,7 @@
 #include "gemm_mock.h"
 #include <cassert>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <initializer_list>
 
@@ -165,9 +166,106 @@ void center_cases() {
   }
   std::puts("PASS FFN1 signed mode ties, both clipping directions, full int8 range, folded and raw bias");
 }
+// A real partial decision on one head must not disable the other head's
+// row map. The requested rows are in the uncompressed coordinate system.
+void mixed_heads() {
+  constexpr int m = 125, n = 64;
+  static int8_t input[2*m*m], rhs[2*n*m], dense[2*m*n], y[2*m*n];
+  static int visited;
+  for (int h = 0; h < 2; ++h) {
+    for (int i = 0; i < m*n; ++i) rhs[h*m*n+i] = (i%13)-6+h;
+    for (int r = 0; r < m; ++r) input[(h*m+r)*m+5] = r%7;
+  }
+  for (int test : {0, 1}) {
+    gemm::Config cfg = {};
+    cfg.level = 2;
+    cfg.tile = 64;
+    cfg.unique = cfg.plan = test;
+    assert(gemm::configure(cfg));
+    if (test) gemm::set_planner([](int s, int op, int h, gemm::Plan* out) {
+      assert(s == 8 && op == 31 && h == visited++);
+      if (h == 0) return false;
+      *out = {s, op, h, 90, 3, dense+m*n, m*n};
+      return true;
+    });
+    gemm::begin_sample(8);
+    gemm::begin_op(31);
+    memset(y, 0x55, sizeof(y));
+    gemm::bmm(input, rhs, y, 2, m, n, m, false, {-2,1,0,1073741824,-2,-128,127});
+    if (!test) memcpy(dense, y, sizeof(y));
+    else {
+      assert(visited == 2 && !memcmp(dense, y, sizeof(y)));
+      assert(gm::stats().macs == uint64_t(7+3)*m*n);
+    }
+  }
+  puts("PASS mixed BMM plans in original coordinates plus dedup on the other head");
+}
+
+void ffn_plans() {
+  constexpr int m = 125, k = 512, n = 2048;
+  static int8_t x[m*k], w1[n*k], w2[k*n], a[m*n], y[m*k], ref1[m*n], ref2[m*k];
+  static int target, visits;
+  for (int i = 0; i < m*k; ++i) x[i] = i%29-14;
+  for (int i = 0; i < n*k; ++i) {
+    w1[i] = i%9-4;
+    w2[i] = i%11-5;
+  }
+  for (int op : {-1, 0, 46, 47}) {
+    target = op;
+    visits = 0;
+    gemm::Config cfg = {};
+    cfg.level = 3;
+    cfg.tile = 64;
+    cfg.panel = cfg.plan = true;
+    cfg.ffn = op >= 0;
+    assert(gemm::configure(cfg));
+    if (cfg.ffn) gemm::set_planner([](int s, int o, int head, gemm::Plan* out) {
+      assert(s == 2 && o == 46+visits++ && head == 0);
+      if (o != target) return false;
+      *out = {s, o, head, 101, 2, o == 46 ? ref1 : ref2, m*(o == 46 ? n : k)};
+      return true;
+    });
+    gemm::prepare_fc(1,2,w1,nullptr,n,k,{0,0,0,1234567890,-3,-128,127});
+    gemm::prepare_fc(2,3,w2,nullptr,k,n,{0,0,0,1234567890,-5,-128,127});
+    memset(a, 42, sizeof(a));
+    memset(y, 42, sizeof(y));
+    gemm::begin_sample(2);
+    gemm::begin_op(46);
+    gemm::fc(1,2,x,w1,a,m,n,k);
+    gemm::begin_op(47);
+    gemm::fc(2,3,a,w2,y,m,k,n);
+    if (op < 0) {
+      memcpy(ref1,a,sizeof(a));
+      memcpy(ref2,y,sizeof(y));
+    } else {
+      assert(visits == 2 && !memcmp(ref1,a,sizeof(a)) && !memcmp(ref2,y,sizeof(y)));
+      assert(gm::stats().tap_bytes == (op == 0 ? sizeof(a) : 0));
+      assert(gm::stats().macs == uint64_t(op == 0 ? 2*m : m+2)*n*k);
+    }
+  }
+  puts("PASS FFN full planner preserves chaining, partial producer/consumer overrides only its pair");
+}
+
+void post_limit(int level, bool overflow) {
+  gemm::Config cfg = {};
+  cfg.tile = 1;
+  cfg.level = level;
+  assert(gemm::configure(cfg));
+  int8_t x = 1, y = 0;
+  int32_t z = INT32_MAX - !overflow;
+  gemm::prepare_fc(1,2,&x,&z,1,1,{0,0,127,INT32_MAX,0,-128,127});
+  gemm::begin_sample(0);
+  gemm::begin_op(17);
+  gemm::fc(1,2,&x,&x,&y,1,1,1);
+  assert(!overflow && y == 127);
+}
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
+  if (argc == 2) {
+    post_limit(std::atoi(argv[1]), true);
+    return 1;
+  }
   const auto initial = gemm::build_config();
   assert(gemm::configure(initial) && !gemm::enabled());
   gemm::Config invalid = {};
@@ -178,4 +276,8 @@ int main() {
   collision_cases();
   per_head();
   center_cases();
+  mixed_heads();
+  ffn_plans();
+  for (int level : {1,2,3}) post_limit(level, false);
+  puts("PASS L1/L2/L3 output zero point saturates before narrowing");
 }

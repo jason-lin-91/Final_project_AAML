@@ -189,6 +189,13 @@ inline int32_t row_sum(const int8_t* x, int k) {
 
 bool is_i8(int x) { return x >= INT8_MIN && x <= INT8_MAX; }
 
+bool check_quantization(const Job& j) {
+  if (j.multiplier < 0 || j.shift < -31 || j.shift > 30 ||
+      !is_i8(j.zy) || !is_i8(j.lo) || !is_i8(j.hi) || j.lo > j.hi)
+    return fail("quantization parameters");
+  return true;
+}
+
 // With double rounding, a nonnegative input v rounds to zero iff
 // floor((v*M + 2^30)/2^31) < 2^(-shift-1). Negative results are clamped
 // to zY when the activation minimum coincides with zY.
@@ -203,6 +210,8 @@ int32_t zero_limit(const Job& j) {
 }
 
 bool quantize(int32_t d, int32_t bias, const Job& j, int8_t* y, int32_t limit = -1) {
+  // With a validated shift, two int32 inputs scaled by at most 2^30
+  // fit in int64. Check before TFLM adds the left shift in int32.
   const int64_t v = int64_t(d) + bias;
   const int64_t scaled = v * (int64_t(1) << (j.shift > 0 ? j.shift : 0));
   if (scaled > INT32_MAX || scaled < INT32_MIN) return fail("requant overflow");
@@ -430,9 +439,7 @@ bool execute(const Job& j, int32_t* rd) {
   if (j.sa < j.k || j.sb < (j.transposed_b ? j.n : j.k) ||
       (j.level != 1 && j.sy < j.n)) return fail("stride");
   if (!is_i8(j.za) || !is_i8(j.zb)) return fail("input zero point");
-  if (j.level == 3 && (j.multiplier < 0 || j.shift < -31 || j.shift > 30 ||
-      !is_i8(j.zy) || !is_i8(j.lo) || !is_i8(j.hi) || j.lo > j.hi))
-    return fail("quantization parameters");
+  if (j.level == 3 && !check_quantization(j)) return false;
   const int m = j.m, n = j.n, k = j.k;
   const size_t ew = j.level == 3 ? 1 : sizeof(int32_t);
   View a, b, y;
@@ -616,10 +623,13 @@ bool invalidate(int slot) {
 
 bool tap(void* dst, const void* src, size_t bytes) {
   View v;
-  Range target;
   return !fault && view(src, 1, bytes, bytes, &v) &&
-         span(dst, bytes, &target) && external(target) &&
-         read_payload(v, dst, nullptr, true);
+         cpu_readable(dst, bytes) && read_payload(v, dst, nullptr, true);
+}
+
+bool requantize(int32_t dot, int32_t bias, const Job& job, int8_t* out) {
+  return cpu_readable(out, sizeof(*out)) && check_quantization(job) &&
+         quantize(dot, bias, job, out);
 }
 
 static bool load_to_slot(uint32_t opcode, int slot, const void* src, size_t bytes) {

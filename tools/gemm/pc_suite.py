@@ -155,6 +155,8 @@ def build(role, args):
             raise RuntimeError(f'compile failed: {log.name}')
         run_logged(CXX + san + list(map(str, objects)) + ['-o', str(exe)], log)
         key = hashlib.sha256(''.join(keys).encode()).hexdigest()
+        # The cache path is reused across builds. Bind this log to the linked binary.
+        log.write('binary_sha256=' + digest(exe) + '\n')
         log.write('build_id=' + key + '\n')
     return exe, key
 

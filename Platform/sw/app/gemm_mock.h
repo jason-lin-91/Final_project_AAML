@@ -49,7 +49,11 @@ int8_t* scratch(int slot);  // opaque handle for address arithmetic only
 bool invalidate(int slot);  // discard a slot before assembling a fresh Y
 bool load(int slot, const void* src, size_t bytes);  // requires publish()
 bool load_weights(int slot, const void* src, size_t bytes);  // B payload
-bool tap(void* dst, const void* src, size_t bytes);  // verification only
+bool tap(void* dst, const void* src, size_t bytes);  // requires CPU-owned dst
+
+// CPU postprocessing for L1/L2 uses the same checked arithmetic as L3.
+// On invalid parameters or overflow, leave out untouched and set error().
+bool requantize(int32_t dot, int32_t bias, const Job& job, int8_t* out);
 
 // L1: 1x1 raw D returned via rd, copied into CPU job.y. L2: raw int32 D
 // written by mock. L3: int8 Y including optional bias and requantization.

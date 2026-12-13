@@ -2,7 +2,7 @@
 """Stage two isolated diagnostic firmware trees or compare their UART logs offline.
 
     python3 tools/gemm/board_suite.py stage [--config balanced]
-    python3 tools/gemm/board_suite.py compare reference.log candidate.log
+    python3 tools/gemm/board_suite.py compare reference.log candidate.log [--config balanced]
     python3 tools/gemm/board_suite.py stage --dump 0 12
 
 No network, hardware commands, or changes to the checkout. Keep the entire
@@ -22,6 +22,7 @@ import sys
 import tempfile
 
 sys.dont_write_bytecode = True
+from account import MACS
 from pc_suite import BASE, HERE, ROOT, check_inputs, digest
 
 PC = HERE / 'evidence/mock-pc/reference.csv'
@@ -42,6 +43,7 @@ CONFIGS = {
     'reduce32': (3, 64, 1, 1, 1, 0, 1, 1, 1, 1),
     'reduce64': (3, 64, 1, 1, 1, 0, 1, 1, 1, 1),
     'portable': (3, 64, 1, 1, 1, 0, 1, 1, 1, 1),
+    'handoff': (2, 64, 1, 0, 0, 0, 0, 1, 0, 1),
     'sparse': (3, 32, 0, 0, 0, 0, 0, 0, 0, 1),
     'off': (0, 32, 0, 0, 0, 0, 0, 0, 0, 0),
 }
@@ -55,6 +57,8 @@ def switches(config):
     if config in ('reduce32', 'reduce64'):
         # These variants explicitly disable the AArch64-only host fast path.
         flags.update(SPARSE_ROWS=int(config[6:]), UNIQUE=1, CONSTANT=1, PANEL=0)
+    if config == 'handoff':
+        flags.update(SPARSE_ROWS=64, UNIQUE=1, CONSTANT=1, PANEL=0)
     if config == 'portable':
         flags.update(SPARSE_ROWS=64, UNIQUE=1, CONSTANT=1, PANEL=0,
                      FFN1_RESIDENT=1, FFN1_CLAMP=1, FFN1_CENTER=1, FFN1_SKIP=1)
@@ -173,11 +177,93 @@ def stage(args):
           flush=True)
 
 
+# gemm::end_sample prints optional groups only for the corresponding paths.
+COMMON = set("""sample fc bmm qkv_fills qkv_hits ffn_pairs deferred direct plan_calls
+                skip partial folded scans removed pack_bytes scratch_read scratch_write
+                commands read_bytes write_bytes macs a_bytes b_bytes bias_bytes loads
+                k_chunks tap_bytes post_bytes copy_bytes avoided_macs""".split())
+REDUCTION = set('attention_rows projection_rows cpu_macs probe_bytes panel'.split())
+FFN1 = set('resident_jobs lane_jobs clamped skipped_macs centered residual_zeros'.split())
+
+
+def check_dispatch(line, config, sample):
+    """Validate the pinned public model's counters without assuming a planner call count."""
+    flags = switches(config)
+    fields = COMMON.copy()
+    if flags.get('UNIQUE'):
+        fields.update(REDUCTION)
+    if flags.get('FFN1_RESIDENT'):
+        fields.update(FFN1)
+    counts = {}
+    for field in line.split()[1:]:
+        key, _, value = field.partition('=')
+        if key not in fields or key in counts or not re.fullmatch('[0-9]+', value):
+            raise ValueError(f'invalid or duplicate counter {field!r}')
+        counts[key] = int(value)
+    if fields != counts.keys():
+        raise ValueError(f'missing counters {sorted(fields - counts.keys())}')
+    if counts.pop('sample') != sample:
+        raise ValueError('out-of-order dispatch record')
+    if config == 'off':
+        if any(counts.values()):
+            raise ValueError('nonzero counters with dispatch disabled')
+        return
+
+    # No custom planner is installed by board_trace. A chained FFN consumes
+    # its second matrix from scratch, bypassing the standalone sparse scans.
+    pairs = 8 * flags['FFN']
+    scans = flags['SPARSE'] * (8 - pairs) * (1 + 124 // flags['SPARSE_ROWS'])
+    l2 = flags['LEVEL'] == 2
+    # FC and BMM output elements before restoring repeated rows. The FFN tap
+    # accounts separately for outputs written to scratch instead of memory.
+    outputs = 8 * 125 * (5 * 512 + 2048) + 512 + 2 + 8 * 8 * 125 * (125 + 64)
+    if flags.get('UNIQUE'):
+        outputs -= (8 * 125 - counts['projection_rows']) * 512
+        outputs -= (8 * 8 * 125 - counts['attention_rows']) * 64
+    expected = dict(fc=50, bmm=16, qkv_fills=8 * flags['QKV'], qkv_hits=16 * flags['QKV'],
+                    ffn_pairs=pairs, deferred=pairs, direct=8 * flags['BMM_DIRECT'],
+                    skip=0, partial=0, folded=37378 * flags['FOLD'], scans=scans,
+                    tap_bytes=pairs * 125 * 2048,
+                    read_bytes=counts['a_bytes'] + counts['b_bytes'] + counts['bias_bytes'],
+                    write_bytes=(outputs - counts['tap_bytes']) * (4 if l2 else 1),
+                    macs=MACS - counts['avoided_macs'])
+    if flags.get('UNIQUE'):
+        expected.update(panel=flags['PANEL'])
+    if flags.get('FFN1_RESIDENT'):
+        # Portable FFN1 centers three layers and uses resident tiles on the other five.
+        expected.update(resident_jobs=5 * 2 * 32, lane_jobs=0, centered=3,
+                        skipped_macs=2048 * counts['residual_zeros'])
+    for name, value in expected.items():
+        if counts[name] != value:
+            raise ValueError(f'{name}={counts[name]}, expected {value}')
+    jobs = counts['commands'] - counts['loads']
+    # Each job produces at most one tile, over up to 2048/64 K chunks.
+    if jobs * flags['TILE']**2 < outputs or not (jobs <= counts['k_chunks'] <= jobs * 32):
+        raise ValueError('inconsistent commands, loads or K chunks')
+    uses_slots = flags['REUSE'] or flags['QKV'] or flags['WEIGHTS']
+    active = dict(a_bytes=True, b_bytes=True, macs=True,
+                  loads=uses_slots, scratch_read=uses_slots, scratch_write=uses_slots,
+                  post_bytes=l2, bias_bytes=not l2, removed=scans, pack_bytes=scans,
+                  avoided_macs=scans, copy_bytes=pairs or flags.get('UNIQUE'))
+    if flags.get('UNIQUE'):
+        active.update(attention_rows=True, projection_rows=True, cpu_macs=True, probe_bytes=True)
+    if flags.get('FFN1_RESIDENT'):
+        active.update(clamped=True, residual_zeros=True)
+    for name, enabled in active.items():
+        if bool(counts[name]) != bool(enabled):
+            raise ValueError(f'unexpected {name}={counts[name]} for {config}')
+
+
 def parse(path, role, target):
     text = path.read_text(errors='replace')
+    lines = text.splitlines()
+
+    def records(prefix):
+        return [line for line in lines if line.startswith(prefix)]
+
     header = re.findall(r'^GEMM_BOARD ([0-9a-f]{16}) (\w+) (\w+) (\w+) dump=(-?\d+),(-?\d+)$',
                         text, re.M)
-    if len(header) != 1 or header[0][1:3] != (role, target):
+    if len(records('GEMM_BOARD')) != 1 or len(header) != 1 or header[0][1:3] != (role, target):
         raise ValueError(f'{path}: expected one {target} {role} run')
     pair, _, _, config, sample, op = header[0]
     if config not in (('original',) if role == 'reference' else CONFIGS):
@@ -185,12 +271,25 @@ def parse(path, role, target):
     source = rf'^TRACE_SOURCE base={BASE}'
     if role == 'candidate':
         source += r' overlay_head=[0-9a-f]{40} overlay_dirty=[01]'
-    if (not re.search(source + '$', text, re.M) or
-            'TRACE_SWITCHES ' + switch_line(config) not in text.splitlines()):
+    if (len(records('TRACE_SOURCE')) != 1 or not re.search(source + '$', text, re.M) or
+            records('TRACE_SWITCHES') != ['TRACE_SWITCHES ' + switch_line(config)]):
         raise ValueError(f'{path}: missing source SHA or incorrect build flags')
     rows, dump = [], bytearray()
-    for line in text.splitlines():
+    summaries = 0
+    for line in lines:
+        if line.startswith('GEMM_ERROR'):
+            raise ValueError(f'{path}: {line}')
+        if line.startswith('GEMM '):
+            if role != 'candidate' or summaries >= 5 or len(rows) != summaries * 358:
+                raise ValueError(f'{path}: unexpected dispatch record at op row {len(rows)}')
+            try:
+                check_dispatch(line, config, summaries)
+            except ValueError as exc:
+                raise ValueError(f'{path}: {config} sample {summaries}: {exc}') from exc
+            summaries += 1
         if line.startswith('GEMM_OP '):
+            if role == 'candidate' and summaries != len(rows) // 358 + 1:
+                raise ValueError(f'{path}: missing dispatch record for sample {len(rows) // 358}')
             s, i, tid, dtype, n, fnv, cycles = line[8:].split(',')
             if ((int(s), int(i)) != divmod(len(rows), 358) or int(n) <= 0 or
                     not re.fullmatch('[0-9a-f]{8}', fnv) or
@@ -216,8 +315,9 @@ def parse(path, role, target):
             raise ValueError(f'{path}: incomplete or corrupt dump')
     elif dump:
         raise ValueError(f'{path}: unexpected dump')
-    statuses = re.findall(r'^\[Status\] public_test_(\d+): ALL OUTPUTS PASS\.$', text, re.M)
-    passed = (statuses == list('01234') and 'Total PASS: 5\nTotal FAIL: 0\n' in text)
+    statuses = [f'[Status] public_test_{i}: ALL OUTPUTS PASS.' for i in range(5)]
+    passed = (records('[Status]') == statuses and '[FAIL]' not in text and
+              records(('Total PASS', 'Total FAIL')) == ['Total PASS: 5', 'Total FAIL: 0'])
     return pair, config, rows, pos, dump, passed
 
 
@@ -238,12 +338,18 @@ def pc_reference(path):
 
 def compare(args):
     target = 'host' if args.host else 'riscv'
-    pair, _, ref, pos, a, ref_ok = parse(args.reference, 'reference', target)
-    pair2, config, cand, pos2, b, cand_ok = parse(args.candidate, 'candidate', target)
-    if (pair, pos) != (pair2, pos2):
-        raise ValueError('mismatched firmware pair or dump location')
+    try:
+        pair, _, ref, pos, a, ref_ok = parse(args.reference, 'reference', target)
+        pair2, config, cand, pos2, b, cand_ok = parse(args.candidate, 'candidate', target)
+        if (pair, pos) != (pair2, pos2):
+            raise ValueError('mismatched firmware pair or dump location')
+        if getattr(args, 'config', None) and config != args.config:
+            raise ValueError(f'expected {args.config}, got {config}')
+        pc = pc_reference(args.pc)
+    except ValueError as exc:
+        print(f'FAIL {exc}')
+        return 1
     print(f'{target} {pair} {config} checker reference={ref_ok} candidate={cand_ok}')
-    pc = pc_reference(args.pc)
     print(f'PC manifest SHA-256 {digest(args.pc)}')
     for name, run in [('reference', ref), ('candidate', cand)]:
         diffs = [i for i, (x, y) in enumerate(zip(pc, run)) if x != y]
@@ -264,10 +370,12 @@ def compare(args):
             else:
                 print(f'Restage both images with --config {config} --dump {sample} {op}')
             return 1
-    if not (ref_ok and cand_ok):
+    if not (ref_ok and cand_ok and pc == ref == cand):
         return 1
-    print('PASS 1790 output FNV-1a32 hashes, tensor metadata and 5/5 course checks on both runs')
-    return 0 if pc == ref == cand else 1
+    dispatch = 'disabled' if config == 'off' else '50 FC and 16 BMM per sample'
+    print(f'PASS 1790 output hashes and metadata match PC, 5/5 checks on both runs, '
+          f'candidate mock dispatch {dispatch}')
+    return 0
 
 
 def main():
@@ -280,6 +388,7 @@ def main():
     verify = tasks.add_parser('compare')
     verify.add_argument('reference', type=Path)
     verify.add_argument('candidate', type=Path)
+    verify.add_argument('--config', choices=CONFIGS, help='require this candidate configuration')
     verify.add_argument('--host', action='store_true', help='only accept native host smoke tests')
     verify.add_argument('--pc', type=Path, default=PC, help='PC reference.csv with five public cases')
     args = parser.parse_args()

@@ -39,6 +39,10 @@ void bmm(const int8_t* a, const int8_t* b, int8_t* y, int heads, int m, int n,
 
 // A partial plan requires a previously materialized, exact output for the
 // omitted rows. No implicit mask inference or reliance on stale arena data.
+// Plans refer to original row coordinates. When chaining is enabled the
+// driver may query FFN2 at FFN1 time. A returned buffer must remain valid
+// and disjoint from the destination until its own operator has consumed it.
+// Returning false or requesting all rows keeps normal optimizations enabled.
 struct Plan {
   int sample, op, head, first, count;
   const int8_t* preserved;
