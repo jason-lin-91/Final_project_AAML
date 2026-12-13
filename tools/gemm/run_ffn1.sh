@@ -34,6 +34,7 @@ if [[ ${2:-} == --guard ]]; then
   mkdir -p "$out/scalar"
   python3 tools/gemm/board_smoke.py --config handoff --scalar --jobs 6 --out "$out/scalar" 2>&1 | tee "$out/scalar/build.log"
   python3 tools/gemm/host_bench.py "$out" --planner
+  python3 tools/gemm/recheck_planner.py "$out" | tee "$out/planner/recheck.log"
   exit 0
 fi
 python3 tools/gemm/ffn1_account.py "$out"
