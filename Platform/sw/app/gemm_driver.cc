@@ -32,7 +32,8 @@ struct Counters {
   int fc, bmm, fills, hits, pairs, deferred, direct, plans, skipped, partials;
   uint64_t post_bytes, copy_bytes, avoided_macs, pack_bytes;
   int removed, scans, attention_rows, projection_rows;
-  uint64_t cpu_macs, probe_bytes;
+  uint64_t cpu_macs, probe_bytes, residual_zeros;
+  int centered;
 };
 Counters c;
 bool panel_active;
@@ -121,6 +122,12 @@ void matrix(const int8_t* a, const int8_t* b, int8_t* y, int m, int n, int k,
         j.a = x+r*k;
         j.b = w;
         j.transposed_b = raw;
+        const bool expand = n == kWide && k == kHidden && !raw;
+        j.resident = (cfg.resident && expand) || cfg.resident_512;
+        j.lanes = cfg.lanes;
+        j.zero_clamp = cfg.zero_clamp && expand;
+        j.skip_zero = cfg.skip_zero && expand && m == kRows && c.fc > 5*6 &&
+                      !(cfg.plan && planner);
         j.za = q.za; j.zb = q.zb; j.zy = q.zy;
         j.multiplier = q.multiplier; j.shift = q.shift;
         j.lo = q.lo; j.hi = q.hi;
@@ -319,12 +326,52 @@ void compact(const Layer& d, const int8_t* a, int8_t* y, int rows) {
   q.za = d.original_za;
   planned(0, packed_a, packed_b, y, rows, kHidden, count, q, d.original_bias);
 }
+// Center each input column once. The feasible interval includes zero,
+// even when the original input spans the complete int8 range.
+void centered_fc(const Layer& d, const int8_t* a, int8_t* y) {
+  static int32_t shifted[kWide];
+  int16_t coeff[kHidden];
+  check(gm::cpu_readable(a, kRows*kHidden) && gm::cpu_readable(d.w, kWide*kHidden) &&
+        (!d.bias || gm::cpu_readable(d.bias, kWide*sizeof(int32_t))), "FFN1 sync");
+  for (int h = 0; h < kHidden; ++h) {
+    uint8_t histogram[256] = {};
+    for (int r = 0; r < kRows; ++r) ++histogram[a[r*kHidden+h]+128];
+    int lo = 255, hi = 0, pivot = 0;
+    for (int v = 0; v < 256; ++v) {
+      if (!histogram[v]) continue;
+      if (v < lo) lo = v;
+      hi = v;
+      if (histogram[v] > histogram[pivot]) pivot = v;
+    }
+    pivot -= 128;
+    if (pivot < hi-255) pivot = hi-255;
+    if (pivot > lo) pivot = lo;
+    coeff[h] = pivot-d.q.za;
+    c.residual_zeros += histogram[pivot+128];
+    for (int r = 0; r < kRows; ++r) packed_a[r*kHidden+h] = a[r*kHidden+h]-pivot;
+  }
+  for (int t = 0; t < kWide; ++t) {
+    // 512 * 255 * 128 fits int32. W is symmetric. Bias addition uses int64.
+    int32_t dot = 0;
+    for (int h = 0; h < kHidden; ++h) dot += coeff[h]*d.w[t*kHidden+h];
+    const int64_t value = int64_t(dot)+(d.bias ? d.bias[t] : 0);
+    check(value >= INT32_MIN && value <= INT32_MAX, "FFN1 bias overflow");
+    shifted[t] = static_cast<int32_t>(value);
+  }
+  ++c.centered;
+  c.cpu_macs += kHidden*kWide;
+  c.pack_bytes += 3*kRows*kHidden + kWide*kHidden + (d.bias ? 8 : 4)*kWide;
+  Quant q = d.q;
+  q.za = 0;
+  planned(0, packed_a, d.w, y, kRows, kWide, kHidden, q, shifted);
+}
 }  // namespace
 
 Config build_config() {
   return {GEMM_LEVEL, GEMM_TILE, GEMM_FOLD, GEMM_REUSE, GEMM_QKV, GEMM_FFN,
           GEMM_BMM_DIRECT, GEMM_PLAN, GEMM_WEIGHTS, GEMM_SPARSE, GEMM_SPARSE_ROWS,
-          GEMM_UNIQUE, GEMM_CONSTANT, GEMM_PANEL};
+          GEMM_UNIQUE, GEMM_CONSTANT, GEMM_PANEL, GEMM_FFN1_RESIDENT,
+          GEMM_FFN1_CLAMP, GEMM_FFN1_CENTER, GEMM_FFN1_SKIP, GEMM_RESIDENT_512, GEMM_LANES};
 }
 bool configure(Config config) {
   if (config.level < 0 || config.level > 3 || config.tile <= 0 ||
@@ -341,6 +388,25 @@ bool configure(Config config) {
 }
 #ifdef GEMM_SUITE
 bool configure(const char* name) {
+  const bool chain = !strcmp(name, "chain"), portable = !strcmp(name, "portable");
+  const bool mix = !strcmp(name, "mix") || chain || portable;
+  const bool stream = !strcmp(name, "stream") || mix;
+  const bool wide = !strcmp(name, "wide") || !strcmp(name, "wide4");
+  const bool lanes = !strcmp(name, "wide") || !strcmp(name, "lanes");
+  const bool residual = !strcmp(name, "residual") || mix;
+  if (wide || lanes || stream || residual || !strcmp(name, "resident") || !strcmp(name, "clamp") ||
+      !strcmp(name, "center") || !strcmp(name, "skip")) {
+    if (!configure(chain ? "fastall" : "fast64")) return false;
+    Config trial = cfg;
+    trial.panel = !portable;
+    trial.resident = stream || !strcmp(name, "resident") || !strcmp(name, "lanes");
+    trial.resident_512 = wide;
+    trial.lanes = lanes;
+    trial.zero_clamp = stream || !strcmp(name, "clamp");
+    trial.center = residual || !strcmp(name, "center");
+    trial.skip_zero = residual || !strcmp(name, "skip");
+    return configure(trial);
+  }
   Config v = {};
   v.level = 3;
   v.tile = 32;
@@ -467,6 +533,11 @@ void fc(int src, int dst, const int8_t* a, const int8_t* w, int8_t* y,
     ++c.pairs;
     return;
   }
+  if (cfg.center && !(cfg.plan && planner) && !d.q.zb && i >= 5*6 &&
+      i < kLayers*6 && m == kRows && n == kWide && k == kHidden) {
+    centered_fc(d, a, y);
+    return;
+  }
   // A chained FFN has already consumed this matrix in scratch. Standalone
   // contraction can instead compact across the entire external input.
   if (cfg.sparse && m == kRows && n == kHidden && k == kWide) {
@@ -522,10 +593,15 @@ bool end_sample() {
   printf(" scans=%d removed=%d pack_bytes=%llu scratch_read=%llu scratch_write=%llu",
          c.scans, c.removed, (unsigned long long)c.pack_bytes,
          (unsigned long long)s.scratch_read_bytes, (unsigned long long)s.scratch_write_bytes);
-  if (cfg.unique || cfg.constant || cfg.panel)
+  if (cfg.unique || cfg.constant || cfg.panel || cfg.center)
     printf(" attention_rows=%d projection_rows=%d cpu_macs=%llu probe_bytes=%llu panel=%d",
            c.attention_rows, c.projection_rows, (unsigned long long)c.cpu_macs,
            (unsigned long long)c.probe_bytes, int(panel_active));
+  if (cfg.resident || cfg.resident_512 || cfg.lanes || cfg.zero_clamp || cfg.center || cfg.skip_zero)
+    printf(" resident_jobs=%llu lane_jobs=%llu clamped=%llu skipped_macs=%llu centered=%d residual_zeros=%llu",
+           (unsigned long long)s.resident_jobs, (unsigned long long)s.lane_jobs,
+           (unsigned long long)s.clamped,
+           (unsigned long long)s.skipped_macs, c.centered, (unsigned long long)c.residual_zeros);
   printf(" commands=%llu read_bytes=%llu write_bytes=%llu macs=%llu"
          " a_bytes=%llu b_bytes=%llu bias_bytes=%llu loads=%llu k_chunks=%llu"
          " tap_bytes=%llu post_bytes=%llu copy_bytes=%llu avoided_macs=%llu\n",
@@ -535,7 +611,7 @@ bool end_sample() {
          (unsigned long long)s.bias_bytes, (unsigned long long)s.load_commands,
          (unsigned long long)s.k_chunks, (unsigned long long)s.tap_bytes,
          (unsigned long long)c.post_bytes, (unsigned long long)c.copy_bytes,
-         (unsigned long long)c.avoided_macs);
+         (unsigned long long)(c.avoided_macs+s.skipped_macs));
   if (!enabled()) return !c.fc && !c.bmm && !s.commands;
   const int pairs = cfg.ffn && !(cfg.plan && planner) ? kLayers : 0;
   const int group = cfg.sparse && !(cfg.plan && planner) ? cfg.sparse_rows : kRows;
@@ -546,7 +622,7 @@ bool end_sample() {
          c.pairs == pairs && c.deferred == pairs && c.direct == cfg.bmm*kLayers &&
          pending_op < 0 && resident < 0 && used == cfg.fold*kChannels &&
          c.plans == cfg.plan*(kFc-2*pairs+2*kLayers*8+extra) &&
-         s.macs + c.avoided_macs == kModelMacs;
+         s.macs + c.avoided_macs + s.skipped_macs == kModelMacs;
 }
 }  // namespace gemm
 #endif

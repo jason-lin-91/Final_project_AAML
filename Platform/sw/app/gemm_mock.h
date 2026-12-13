@@ -21,6 +21,8 @@ struct Job {
   const int32_t *bias;
   void *y;
   bool transposed_b;  // false: B[N,K], true: B[K,N]
+  // Optional software backend policies. They do not change the matrix result.
+  bool resident, zero_clamp, skip_zero, lanes;
 };
 
 struct Stats {
@@ -28,6 +30,7 @@ struct Stats {
   uint64_t dot_commands, tile_commands, quant_commands, load_commands;
   uint64_t a_bytes, b_bytes, bias_bytes, scratch_read_bytes, scratch_write_bytes;
   uint64_t tap_bytes, k_chunks, publish_calls, acquire_calls;
+  uint64_t resident_jobs, lane_jobs, clamped, skipped_macs;
 };
 
 // Errors are sticky until reset. begin() drops prior publication ranges,

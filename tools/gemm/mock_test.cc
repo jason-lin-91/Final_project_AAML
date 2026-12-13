@@ -268,6 +268,90 @@ void panel_rounding() {
   gm::reset();
 }
 
+void ffn1_cases() {
+  constexpr int m = 13, k = 512, n = 16;
+  int8_t x[m*k], w[n*k], actual[m*n], expected[m*n];
+  int zeros = 0;
+  for (int i = 0; i < m*k; ++i) {
+    x[i] = i%5 == 0 ? i%35-17 : 0;
+    zeros += !x[i];
+  }
+  for (int i = 0; i < n*k; ++i) w[i] = (i%13)-6;
+  for (bool panel : {false, true}) {
+    const bool active = gm::set_panel(panel);
+    for (bool sparse : {false, true})
+      for (bool lanes : {false, true})
+        for (int width : {7, 8, 11, 16}) {
+          gm::reset();
+          Job j = make_job(m, width, k, x, w, nullptr, actual);
+          j.za = j.zb = 0;
+          j.zy = j.lo;
+          j.resident = j.zero_clamp = true;
+          j.lanes = lanes;
+          j.skip_zero = sparse;
+          reference(j, x, w, expected);
+          publish(j);
+          assert(gm::load(0, x, sizeof(x)) && gm::load_weights(1, w, width*k));
+          j.a = gm::scratch(0);
+          j.b = gm::scratch(1);
+          assert(gm::submit(j) && gm::acquire(actual, m*width));
+          assert(!memcmp(expected, actual, m*width));
+          const auto& s = gm::stats();
+          assert(s.resident_jobs == !sparse);
+          assert(s.lane_jobs == (active && !sparse && lanes && !(width%8)));
+          assert(s.skipped_macs == uint64_t(sparse ? zeros*width : 0));
+          assert(s.macs+s.skipped_macs == uint64_t(m*width*k));
+          assert(s.scratch_read_bytes == uint64_t((m+width)*k));
+        }
+    // Only the last byte is missing. A full-depth read must reject it.
+    gm::reset();
+    Job j = make_job(m, n, k, x, w, nullptr, actual);
+    j.za = j.zb = 0;
+    j.resident = j.lanes = true;
+    publish(j);
+    assert(gm::load(0, x, sizeof(x)) && gm::load_weights(1, w, sizeof(w)-1));
+    j.a = gm::scratch(0);
+    j.b = gm::scratch(1);
+    assert(!gm::submit(j) && !strcmp(gm::error(), "invalid resident read"));
+    gm::reset();
+    // All 31 negative shifts. Compare around the exact threshold with TFLM.
+    int8_t input = 0, weights[9] = {}, out[9];
+    int32_t z[9] = {INT32_MIN, -1, 0, 0, 0, 0, INT32_MAX, 1, 0};
+    Job p = make_job(1, 9, 1, &input, weights, z, out);
+    p.za = p.zb = 0;
+    p.lo = p.zy = -128;
+    p.hi = 127;
+    p.zero_clamp = true;
+    for (int shift = -31; shift < 0; ++shift) {
+      p.shift = shift;
+      for (int mult : {1, 1073741824, 1649841118, INT32_MAX}) {
+        p.multiplier = mult;
+        const int64_t edge = ((1LL<<(30-shift))-(1LL<<30)-1)/mult;
+        z[3] = z[8] = int32_t(std::min<int64_t>(edge, INT32_MAX));
+        z[4] = int32_t(std::min<int64_t>(edge+1, INT32_MAX));
+        z[5] = z[3]-1;
+        assert(gm::begin());
+        publish(p);
+        assert(gm::submit(p) && gm::acquire(out, sizeof(out)));
+        for (int i = 0; i < 9; ++i) {
+          const int64_t val = tflite::MultiplyByQuantizedMultiplier(z[i], mult, shift);
+          assert(out[i] == std::max<int64_t>(-128, std::min<int64_t>(127, val-128)));
+        }
+      }
+    }
+    const auto before = gm::stats().clamped;
+#if !TFLITE_SINGLE_ROUNDING
+    assert(before > 0);
+#endif
+    p.zy = 0;
+    assert(gm::submit(p) && gm::acquire(out, sizeof(out)));
+    assert(gm::stats().clamped == before);
+    printf("PASS: FFN1 SIMD=%d, tails, sparse MACs, short slots, clamp thresholds\n", int(active));
+  }
+  gm::set_panel(false);
+  gm::reset();
+}
+
 void panel_cases() {
   const bool active = gm::set_panel(true);
 #if defined(__aarch64__) && defined(__ARM_FEATURE_DOTPROD) && !defined(GM_SCALAR_ONLY)
@@ -435,6 +519,7 @@ int main(int argc, char** argv) {
   weights();
   puts("PASS: scratch persistence, tap, invalidate, staged FFN, resident weights");
   panel_cases();
+  ffn1_cases();
   rejected();
   puts("PASS: synchronization, capacity, range, parameter and protocol failures");
 }

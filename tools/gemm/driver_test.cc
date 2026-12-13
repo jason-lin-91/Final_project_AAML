@@ -130,6 +130,41 @@ void per_head() {
   }
   std::puts("PASS BMM equal input rows use separate RHS and separate maps for each head");
 }
+// The first 30 tiny FCs place the synthetic expansion in the late-layer
+// range. Cover signed ties and pivots clipped on both ends as well as
+// columns whose full int8 range only permits pivot zero.
+void center_cases() {
+  constexpr int m = 125, n = 2048, k = 512;
+  static int8_t x[m*k], w[n*k], dense[m*n], y[m*n];
+  static int32_t z[n];
+  for (int i = 0; i < n*k; ++i) w[i] = (i*5+i/k)%19-9;
+  for (int t = 0; t < n; ++t) z[t] = t*5-5200;
+  for (int r = 0; r < m; ++r) {
+    for (int h = 0; h < k; h += 4) {
+      x[r*k+h] = r ? -100 : 120;
+      x[r*k+h+1] = r ? 100 : -120;
+      x[r*k+h+2] = r ? 127 : -128;
+      x[r*k+h+3] = r < 62 ? -7 : r < 124 ? 7 : 10;
+    }
+  }
+  for (int mode : {0, 1, 2}) {
+    gemm::Config cfg = {};
+    cfg.level = 3;
+    cfg.tile = 64;
+    cfg.fold = mode == 2;
+    cfg.skip_zero = cfg.center = mode > 0;
+    assert(gemm::configure(cfg));
+    for (int i = 0; i < 30; ++i) gemm::prepare_fc(1, 2, b, bias, 3, 5, q);
+    gemm::prepare_fc(3, 4, w, z, n, k, {-37, 0, -4, 1649841118, -10, -128, 127});
+    gemm::begin_sample(0);
+    for (int i = 0; i < 30; ++i) gemm::fc(1, 2, a, b, output, 2, 3, 5);
+    gemm::fc(3, 4, x, w, y, m, n, k);
+    if (!mode) memcpy(dense, y, sizeof(y));
+    else assert(!memcmp(y, dense, sizeof(y)));
+    assert(gm::stats().skipped_macs == (mode ? uint64_t(62)*(k/4)*n : 0));
+  }
+  std::puts("PASS FFN1 signed mode ties, both clipping directions, full int8 range, folded and raw bias");
+}
 }  // namespace
 
 int main() {
@@ -142,4 +177,5 @@ int main() {
   for (int i = 1; i <= 3; ++i) plans(i);
   collision_cases();
   per_head();
+  center_cases();
 }

@@ -17,6 +17,7 @@ struct Config {
   bool fold, reuse, qkv, ffn, bmm, plan, weights, sparse;
   int sparse_rows;
   bool unique, constant, panel;
+  bool resident, zero_clamp, center, skip_zero, resident_512, lanes;
 };
 Config build_config();
 bool configure(Config config);

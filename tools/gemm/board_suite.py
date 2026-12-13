@@ -41,6 +41,7 @@ CONFIGS = {
     'sprint': (3, 64, 1, 1, 1, 0, 1, 1, 1, 1),
     'reduce32': (3, 64, 1, 1, 1, 0, 1, 1, 1, 1),
     'reduce64': (3, 64, 1, 1, 1, 0, 1, 1, 1, 1),
+    'portable': (3, 64, 1, 1, 1, 0, 1, 1, 1, 1),
     'sparse': (3, 32, 0, 0, 0, 0, 0, 0, 0, 1),
     'off': (0, 32, 0, 0, 0, 0, 0, 0, 0, 0),
 }
@@ -54,6 +55,9 @@ def switches(config):
     if config in ('reduce32', 'reduce64'):
         # These variants explicitly disable the AArch64-only host fast path.
         flags.update(SPARSE_ROWS=int(config[6:]), UNIQUE=1, CONSTANT=1, PANEL=0)
+    if config == 'portable':
+        flags.update(SPARSE_ROWS=64, UNIQUE=1, CONSTANT=1, PANEL=0,
+                     FFN1_RESIDENT=1, FFN1_CLAMP=1, FFN1_CENTER=1, FFN1_SKIP=1)
     return flags
 
 

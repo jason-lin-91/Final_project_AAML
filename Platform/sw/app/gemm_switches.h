@@ -2,6 +2,24 @@
 #define PLATFORM_SW_APP_GEMM_SWITCHES_H_
 // GEMM_MOCK gates all code, including the two reference-header hooks.
 // GEMM_LEVEL 0 = off, 1 = dot, 2 = int32 tile, 3 = int8 tile.
+#ifndef GEMM_RESIDENT_512
+#define GEMM_RESIDENT_512 0
+#endif
+#ifndef GEMM_LANES
+#define GEMM_LANES 0
+#endif
+#ifndef GEMM_FFN1_RESIDENT
+#define GEMM_FFN1_RESIDENT 0
+#endif
+#ifndef GEMM_FFN1_CLAMP
+#define GEMM_FFN1_CLAMP 0
+#endif
+#ifndef GEMM_FFN1_CENTER
+#define GEMM_FFN1_CENTER 0
+#endif
+#ifndef GEMM_FFN1_SKIP
+#define GEMM_FFN1_SKIP 0
+#endif
 #ifndef GEMM_UNIQUE
 #define GEMM_UNIQUE 0
 #endif
