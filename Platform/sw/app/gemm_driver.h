@@ -1,0 +1,48 @@
+#ifndef PLATFORM_SW_APP_GEMM_DRIVER_H_
+#define PLATFORM_SW_APP_GEMM_DRIVER_H_
+
+#include <stdint.h>
+
+// Single-interpreter validation driver for the pinned BERT graph.
+// Configure before AllocateTensors. No dispatch until explicitly enabled.
+namespace gemm {
+struct Quant {
+  int za, zb, zy, multiplier, shift, lo, hi;
+};
+
+// Each feature is independently selectable. Keep the switches in application
+// code, since the course Makefile gives app and TFLM different flags.
+struct Config {
+  int level, tile;
+  bool fold, reuse, qkv, ffn, bmm, plan, weights, sparse;
+  int sparse_rows;
+};
+Config build_config();
+bool configure(Config config);
+#ifdef GEMM_SUITE
+bool configure(const char* name);
+#endif
+bool enabled();
+bool direct_bmm();
+void begin_sample(int sample);
+void begin_op(int op);
+bool end_sample();
+
+void prepare_fc(int src, int dst, const int8_t* weights, const int32_t* bias,
+                int n, int k, Quant quant);
+void fc(int src, int dst, const int8_t* a, const int8_t* weights, int8_t* y,
+        int rows, int cols, int depth);
+void bmm(const int8_t* a, const int8_t* b, int8_t* y, int heads, int m, int n,
+         int k, bool transposed_b, Quant quant);
+
+// A partial plan requires a previously materialized, exact output for the
+// omitted rows. No implicit mask inference or reliance on stale arena data.
+struct Plan {
+  int sample, op, head, first, count;
+  const int8_t* preserved;
+  int bytes;
+};
+typedef bool (*Planner)(int sample, int op, int head, Plan* out);
+void set_planner(Planner callback);
+}  // namespace gemm
+#endif

@@ -399,7 +399,11 @@ TfLiteStatus EvalInt8(TfLiteContext* context, const OpData& data,
                       const RuntimeShape& rhs_shape,
                       const TfLiteEvalTensor& rhs,
                       const RuntimeShape& output_shape,
-                      TfLiteEvalTensor* output) {
+                      TfLiteEvalTensor* output
+#if GEMM_MOCK
+                      , bool raw_kn = false
+#endif
+                      ) {
   TF_LITE_ENSURE(context, data.quantization != nullptr);
   // Reuse params struct from FullyConnected Op.
   FullyConnectedParams op_params;
@@ -415,6 +419,15 @@ TfLiteStatus EvalInt8(TfLiteContext* context, const OpData& data,
   op_params.rhs_cacheable = data.rhs_is_constant_tensor;
 
   // Note we pass RHS args first, LHS args second. See note for Eval.
+#if GEMM_MOCK
+  if (gemm::enabled()) {
+    const int k = rhs_shape.Dims(rhs_shape.DimensionsCount() - (raw_kn ? 2 : 1));
+    TF_LITE_ENSURE(context, reference_ops::GemmBmm(
+        micro::GetTensorData<int8_t>(&lhs), micro::GetTensorData<int8_t>(&rhs),
+        micro::GetTensorData<int8_t>(output), output_shape, k, raw_kn, op_params));
+    return kTfLiteOk;
+  }
+#endif
   reference_ops::BatchMatMul<int8_t, int32_t>(
       op_params, rhs_shape, tflite::micro::GetTensorData<int8_t>(&rhs),
       lhs_shape, tflite::micro::GetTensorData<int8_t>(&lhs), output_shape,
@@ -501,6 +514,18 @@ TfLiteStatus BatchMatMulEval(TfLiteContext* context, TfLiteNode* node) {
     }
   }
 
+#if GEMM_MOCK
+  if (gemm::enabled() && lhs->type == kTfLiteInt8) {
+    TF_LITE_ENSURE(context, !adj_x && lhs_dims_count == 4 && rhs_dims_count == 4);
+    TF_LITE_ENSURE(context, orig_lhs_shape.Dims(0) == 1 &&
+        orig_rhs_shape.Dims(0) == 1 && orig_lhs_shape.Dims(1) == 8 &&
+        orig_rhs_shape.Dims(1) == 8);
+    if (!adj_y && gemm::direct_bmm()) {
+      return EvalInt8(context, *op_data, orig_lhs_shape, *lhs, orig_rhs_shape,
+                      *rhs, micro::GetTensorShape(output), output, true);
+    }
+  }
+#endif
   TfLiteEvalTensor* rhs_tensor = adj_y ? const_cast<TfLiteEvalTensor*>(rhs)
                                        : op_data->rhs_transposed_tensor;
   TfLiteEvalTensor* lhs_tensor = adj_x ? op_data->lhs_transposed_tensor

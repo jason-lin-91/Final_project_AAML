@@ -1,0 +1,38 @@
+#ifndef PLATFORM_SW_APP_GEMM_SWITCHES_H_
+#define PLATFORM_SW_APP_GEMM_SWITCHES_H_
+// GEMM_MOCK gates all code, including the two reference-header hooks.
+// GEMM_LEVEL 0 = off, 1 = dot, 2 = int32 tile, 3 = int8 tile.
+#ifndef GEMM_LEVEL
+#define GEMM_LEVEL 0
+#endif
+#ifndef GEMM_TILE
+#define GEMM_TILE 32
+#endif
+#ifndef GEMM_FOLD
+#define GEMM_FOLD 0
+#endif
+#ifndef GEMM_REUSE
+#define GEMM_REUSE 0
+#endif
+#ifndef GEMM_QKV
+#define GEMM_QKV 0
+#endif
+#ifndef GEMM_FFN
+#define GEMM_FFN 0
+#endif
+#ifndef GEMM_BMM_DIRECT
+#define GEMM_BMM_DIRECT 0
+#endif
+#ifndef GEMM_PLAN
+#define GEMM_PLAN 0
+#endif
+#ifndef GEMM_SPARSE_ROWS
+#define GEMM_SPARSE_ROWS 125
+#endif
+#ifndef GEMM_SPARSE
+#define GEMM_SPARSE 0
+#endif
+#ifndef GEMM_WEIGHTS
+#define GEMM_WEIGHTS 0
+#endif
+#endif

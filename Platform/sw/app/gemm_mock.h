@@ -1,0 +1,54 @@
+#ifndef PLATFORM_SW_APP_GEMM_MOCK_H_
+#define PLATFORM_SW_APP_GEMM_MOCK_H_
+
+#include <stddef.h>
+#include <stdint.h>
+
+// Software-only, single-stream GEMM protocol. Strides are in elements of
+// the corresponding tensor. Host pointers are native-width, not a wire ABI.
+namespace gm {
+constexpr int kMaxM = 64, kMaxN = 64, kMaxK = 2048, kChunk = 64;
+constexpr int kQkvSlot = 0, kFfnSlot = 1;
+constexpr size_t kQkvBytes = 64000, kFfnBytes = 16 * 2048;
+constexpr int kMaxRanges = 16;
+constexpr uint32_t kFunct3 = 7, kDot = 1, kTile = 2, kQuant = 3;
+constexpr uint32_t kLoad = 4, kLoadWeights = 5;
+
+struct Job {
+  int level, m, n, k, sa, sb, sy;
+  int za, zb, zy, multiplier, shift, lo, hi;
+  const int8_t *a, *b;
+  const int32_t *bias;
+  void *y;
+  bool transposed_b;  // false: B[N,K], true: B[K,N]
+};
+
+struct Stats {
+  uint64_t commands, read_bytes, write_bytes, macs;
+  uint64_t dot_commands, tile_commands, quant_commands, load_commands;
+  uint64_t a_bytes, b_bytes, bias_bytes, scratch_read_bytes, scratch_write_bytes;
+  uint64_t tap_bytes, k_chunks, publish_calls, acquire_calls;
+};
+
+// Errors are sticky until reset. begin() drops prior publication ranges,
+// preserving resident tensors and counters. Unacquired writes fail begin().
+void reset();
+bool begin();
+const char* error();
+const Stats& stats();
+bool publish(const void* ptr, size_t bytes);
+bool acquire(const void* ptr, size_t bytes);
+bool cpu_readable(const void* ptr, size_t bytes);
+
+int8_t* scratch(int slot);  // opaque handle for address arithmetic only
+bool invalidate(int slot);  // discard a slot before assembling a fresh Y
+bool load(int slot, const void* src, size_t bytes);  // requires publish()
+bool load_weights(int slot, const void* src, size_t bytes);  // B payload
+bool tap(void* dst, const void* src, size_t bytes);  // verification only
+
+// L1: 1x1 raw D returned via rd, copied into CPU job.y. L2: raw int32 D
+// written by mock. L3: int8 Y including optional bias and requantization.
+bool submit(const Job& job);
+uint32_t dispatch(uint32_t opcode, uintptr_t rs1, uintptr_t rs2);
+}  // namespace gm
+#endif
