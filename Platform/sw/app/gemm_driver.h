@@ -16,6 +16,7 @@ struct Config {
   int level, tile;
   bool fold, reuse, qkv, ffn, bmm, plan, weights, sparse;
   int sparse_rows;
+  bool unique, constant, panel;
 };
 Config build_config();
 bool configure(Config config);

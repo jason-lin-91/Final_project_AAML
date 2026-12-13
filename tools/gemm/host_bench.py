@@ -15,6 +15,7 @@ sys.dont_write_bytecode = True
 from pc_suite import CACHE, MODEL, CXX, candidate, digest
 
 ORDER = ['pure', 'int8', 'tile64', 'balanced', 'sprint', 'group64', 'group32', 'group16', 'all']
+FAST = ['pure', 'group32', 'reduce32', 'packed32', 'fast32', 'fast64', 'fast16', 'fast125']
 N = 5
 
 
@@ -55,7 +56,10 @@ def measure(root, raw, exe, name, iteration):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
-    root = parser.parse_args().folder.resolve()
+    parser.add_argument('--fast', action='store_true', help='compare repeated-row and panel variants')
+    args = parser.parse_args()
+    configs = FAST if args.fast else ORDER
+    root = args.folder.resolve()
     out = root/'host'
     out.mkdir(exist_ok=True)
     raw = CACHE/'traces'/(root/'mock-pc/trace_id.txt').read_text().strip()/'outputs.bin'
@@ -75,12 +79,12 @@ def main():
     (out/'raw.txt.gz').write_bytes(b'')
     rows = []
     for i in range(N+1):
-        order = ORDER[i:]+ORDER[:i]
+        order = configs[i:]+configs[:i]
         for name in order if i%2 == 0 else reversed(order):
             rows.append(measure(out, raw, exes['pure' if name == 'pure' else 'candidate'], name, i))
         save(out/'rounds.csv', rows)
     medians = []
-    for name in ORDER:
+    for name in configs:
         data = [row for row in rows if row['config'] == name and row['iteration'] > 0]
         fields = ('fc_ns','bmm_ns','gemm_ns','ops_ns')
         entry = {k:statistics.median(r[k] for r in data) for k in fields}

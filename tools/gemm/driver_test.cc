@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstring>
+#include <initializer_list>
 
 namespace {
 const int8_t a[] = {-3, 4, -8, 5, 1, 2, 0, 7, -1, -5};
@@ -66,6 +67,69 @@ void plans(int level) {
   run(30);
   std::printf("PASS L%d planner full, skip, row 0, row 1, invalid fallback\n", level);
 }
+
+// Poison unsampled bytes so every input row has the same fingerprint.
+// A full byte check must still distinguish first, last and repeated rows.
+void collision_cases() {
+  constexpr int m = 125, k = 512;
+  static int8_t input[m*k], weights[k*k], dense[m*k], y[m*k];
+  static int32_t biases[k];
+  for (int i = 0; i < k*k; ++i) weights[i] = i%19-9;
+  for (int i = 0; i < k; ++i) biases[i] = i*3-100;
+  for (int distinct : {1, 7, 125}) {
+    for (int r = 0; r < m; ++r) {
+      input[r*k+3] = r%distinct-64;
+      input[r*k+k-1] = 63-r%distinct;
+    }
+    for (int mode = 0; mode < 5; ++mode) {
+      gemm::Config cfg = {};
+      cfg.level = 3;
+      cfg.tile = 64;
+      cfg.unique = mode == 1 || mode >= 3;
+      cfg.constant = mode >= 2;
+      cfg.fold = mode == 4;
+      assert(gemm::configure(cfg));
+      gemm::begin_sample(0);
+      for (int t = 0; t < 3; ++t) {
+        gemm::prepare_fc(1, 2, b, bias, 3, 5, q);
+        gemm::fc(1, 2, a, b, output, 2, 3, 5);
+      }
+      gemm::begin_op(34);
+      gemm::prepare_fc(10, 11, weights, biases, k, k, {-6,0,-3,1073741824,-6,-128,127});
+      memset(y, 0x6a, sizeof(y));
+      gemm::fc(10, 11, input, weights, y, m, k, k);
+      if (!mode) memcpy(dense, y, sizeof(y));
+      else assert(!memcmp(y, dense, sizeof(y)));
+      const int u = cfg.unique ? distinct : m;
+      const int kept = cfg.constant && u > 1 ? (distinct == 1 ? 1 : 2) : k;
+      assert(gm::stats().macs == uint64_t(90+u*k*kept));
+    }
+  }
+  std::puts("PASS FC all constant, collision, nonconsecutive duplicate, all unique, folded and raw bias");
+}
+
+void per_head() {
+  constexpr int m = 125, n = 64;
+  static int8_t a2[2*m*m], rhs[2*m*n], dense[2*m*n], y[2*m*n];
+  for (int h = 0; h < 2; ++h) {
+    for (int i = 0; i < m*n; ++i) rhs[h*m*n+i] = i%13-6+h;
+    for (int r = 0; r < m; ++r) a2[(h*m+r)*m+1] = r%11;
+  }
+  for (int mode = 0; mode < 2; ++mode) {
+    gemm::Config cfg = {};
+    cfg.level = 3;
+    cfg.tile = 32;
+    cfg.unique = mode;
+    assert(gemm::configure(cfg));
+    gemm::begin_sample(1);
+    gemm::begin_op(31);
+    gemm::bmm(a2, rhs, y, 2, m, n, m, true, {-2,1,0,1073741824,-2,-128,127});
+    if (!mode) memcpy(dense,y,sizeof(y));
+    else assert(!memcmp(dense,y,sizeof(y)));
+    assert(memcmp(y, y+m*n, m*n) && gm::stats().macs == uint64_t(2*(mode?11:m)*m*n));
+  }
+  std::puts("PASS BMM equal input rows use separate RHS and separate maps for each head");
+}
 }  // namespace
 
 int main() {
@@ -76,4 +140,6 @@ int main() {
   invalid.tile = gm::kMaxM+1;
   assert(!gemm::configure(invalid));
   for (int i = 1; i <= 3; ++i) plans(i);
+  collision_cases();
+  per_head();
 }

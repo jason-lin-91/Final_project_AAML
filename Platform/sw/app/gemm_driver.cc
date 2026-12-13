@@ -31,9 +31,11 @@ int8_t pending[kRows * kHidden];
 struct Counters {
   int fc, bmm, fills, hits, pairs, deferred, direct, plans, skipped, partials;
   uint64_t post_bytes, copy_bytes, avoided_macs, pack_bytes;
-  int removed, scans;
+  int removed, scans, attention_rows, projection_rows;
+  uint64_t cpu_macs, probe_bytes;
 };
 Counters c;
+bool panel_active;
 int sample_id, op_id, resident, pending_op;
 const int8_t *resident_ptr, *pending_ptr;
 enum Fault { Clean, Shift, Bias, Tail, Sync };
@@ -165,11 +167,124 @@ void planned(int head, const int8_t* a, const int8_t* b, int8_t* y,
   }
   matrix(a, b, y, m, n, k, q, bias, raw, local);
 }
+// First occurrence order is essential: index[r] <= r. After a compact GEMM
+// write Y in reverse row order, so a source is never overwritten too early.
+struct RowMap {
+  int count;
+  uint8_t index[kRows], first[kRows];
+
+  void collect(const int8_t* a, int m, int k, bool enabled) {
+    count = 0;
+    uint8_t buckets[256] = {};
+    for (int r = 0; r < m; ++r) {
+      if (enabled) {
+        const int8_t* row = a+r*k;
+        // Cheap fingerprint is only an index. Equality requires all k bytes.
+        uint32_t h = 0;
+        for (int pos = 0; pos < k; pos += 8)
+          h = h*33u + static_cast<uint8_t>(row[pos]);
+        c.probe_bytes += (k+7)/8;
+        uint8_t slot = static_cast<uint8_t>(h ^ (h>>16));
+        while (buckets[slot]) {
+          const int id = buckets[slot]-1;
+          c.probe_bytes += 2*k;  // Conservative, memcmp can stop earlier.
+          if (!memcmp(row, a+first[id]*k, k)) break;
+          ++slot;
+        }
+        if (buckets[slot]) {
+          index[r] = buckets[slot]-1;
+          continue;
+        }
+        buckets[slot] = count+1;
+      }
+      index[r] = count;
+      first[count++] = r;
+    }
+  }
+
+  void restore(int8_t* y, int m, int n) const {
+    if (count == m) return;
+    check(gm::cpu_readable(y, count*n), "unique output");
+    for (int r = m-1; r >= 0; --r) {
+      if (r == index[r]) continue;
+      memcpy(y+r*n, y+index[r]*n, n);
+      c.copy_bytes += 2*n;
+    }
+  }
+};
+
+// No retained answers: rows are compared within this invocation and head.
+// This scratch shares the FFN packing allocation, never used concurrently.
+int8_t packed_a[kRows*kWide], packed_b[kHidden*kWide];
+
+void repeated(int head, const int8_t* a, const int8_t* b, int8_t* y, int m,
+              int n, int k, Quant q, const int32_t* bias, bool raw, bool fc) {
+  check(m == kRows && k <= kHidden && n <= kHidden &&
+        gm::cpu_readable(a, m*k) && gm::cpu_readable(b, n*k), "repetition shape");
+  RowMap map;
+  map.collect(a, m, k, cfg.unique);
+  const int u = map.count;
+  if (fc) c.projection_rows += u;
+  else c.attention_rows += u;
+  c.avoided_macs += uint64_t(m-u)*n*k;
+  const int8_t* x = a;
+  const int8_t* w = b;
+  int depth = k;
+  static int32_t adjusted[kHidden];
+  if (fc && cfg.constant && u > 1) {
+    // For all r, A[r,h] == A[0,h] at constant positions. Move those terms
+    // into the bias in the CURRENT coordinates (possibly already folded).
+    uint8_t varying[kHidden] = {};
+    for (int i = 1; i < u; ++i) {
+      const int8_t* row = a+map.first[i]*k;
+      for (int h = 0; h < k; ++h) varying[h] |= row[h] != a[h];
+    }
+    c.probe_bytes += uint64_t(2)*(u-1)*k;
+    uint16_t live[kHidden], fixed[kHidden];
+    int nf = 0;
+    depth = 0;
+    for (int h = 0; h < k; ++h) {
+      if (varying[h]) live[depth++] = h;
+      else fixed[nf++] = h;
+    }
+    if (depth == 0) live[depth++] = fixed[--nf];
+    if (nf) {
+      for (int i = 0; i < u; ++i) {
+        const auto* row = a+map.first[i]*k;
+        for (int h = 0; h < depth; ++h) packed_a[i*depth+h] = row[live[h]];
+      }
+      for (int t = 0; t < n; ++t) {
+        int64_t sum = bias ? bias[t] : 0;
+        const auto* weights = b+t*k;
+        for (int h = 0; h < nf; ++h) {
+          const int j = fixed[h];
+          sum += (int(a[j])-q.za)*(int(weights[j])-q.zb);
+        }
+        check(sum >= INT32_MIN && sum <= INT32_MAX, "constant correction");
+        adjusted[t] = static_cast<int32_t>(sum);
+        for (int h = 0; h < depth; ++h) packed_b[t*depth+h] = weights[live[h]];
+      }
+      c.avoided_macs += uint64_t(u)*n*nf;
+      c.cpu_macs += n*nf;
+      c.pack_bytes += 2*(u+n)*depth + 2*n*nf + 4*n*(1+(bias != nullptr));
+      x = packed_a;
+      w = packed_b;
+      bias = adjusted;
+    }
+  }
+  if (depth == k && u < m && u > 1) {
+    for (int i = 0; i < u; ++i) memcpy(packed_a+i*k, a+map.first[i]*k, k);
+    c.pack_bytes += 2*u*k;
+    x = packed_a;
+  }
+  planned(head, x, w, y, u, n, depth, q, bias, raw);
+  map.restore(y, m, n);
+}
+
 // A single zero is insufficient. Drop a K coordinate only if ALL rows
 // have exactly zA there. No information from the mask or reference is used.
 // CPU packing is charged separately from mock memory transfers.
 void compact(const Layer& d, const int8_t* a, int8_t* y, int rows) {
-  static int8_t packed_a[kRows*kWide], packed_b[kHidden*kWide];
   static uint16_t kept[kWide];
   static uint8_t live[kWide];
   check(gm::cpu_readable(a, rows*kWide) &&
@@ -208,7 +323,8 @@ void compact(const Layer& d, const int8_t* a, int8_t* y, int rows) {
 
 Config build_config() {
   return {GEMM_LEVEL, GEMM_TILE, GEMM_FOLD, GEMM_REUSE, GEMM_QKV, GEMM_FFN,
-          GEMM_BMM_DIRECT, GEMM_PLAN, GEMM_WEIGHTS, GEMM_SPARSE, GEMM_SPARSE_ROWS};
+          GEMM_BMM_DIRECT, GEMM_PLAN, GEMM_WEIGHTS, GEMM_SPARSE, GEMM_SPARSE_ROWS,
+          GEMM_UNIQUE, GEMM_CONSTANT, GEMM_PANEL};
 }
 bool configure(Config config) {
   if (config.level < 0 || config.level > 3 || config.tile <= 0 ||
@@ -217,6 +333,7 @@ bool configure(Config config) {
       (config.ffn && (config.level != 3 || gm::kFfnBytes < kWide)) ||
       (config.qkv && gm::kQkvBytes < kRows*kHidden)) return false;
   cfg = config;
+  panel_active = gm::set_panel(cfg.panel);
   prepared = used = 0;
   planner = nullptr;
   fault = Clean;
@@ -243,6 +360,22 @@ bool configure(const char* name) {
   else if (!strcmp(name, "bmm")) v.bmm = true;
   else if (!strcmp(name, "plan")) v.plan = true;
   else if (!strcmp(name, "sparse")) v.sparse = true;
+  else if (!strcmp(name, "unique")) v.unique = true;
+  else if (!strcmp(name, "constant")) v.constant = true;
+  else if (!strcmp(name, "panel")) v.panel = true;
+  else if (!strcmp(name, "packed32") || !strcmp(name, "rows32") ||
+           !strcmp(name, "reduce32") || !strcmp(name, "fast32") ||
+           !strcmp(name, "fast64") || !strcmp(name, "fast16") ||
+           !strcmp(name, "fast125") || !strcmp(name, "fastall")) {
+    v.tile = 64;
+    v.fold = v.reuse = v.qkv = v.bmm = v.weights = v.plan = v.sparse = true;
+    v.panel = !strncmp(name, "fast", 4) || !strcmp(name, "packed32");
+    v.unique = strcmp(name, "packed32") != 0;
+    v.constant = v.unique && strcmp(name, "rows32") != 0;
+    v.ffn = !strcmp(name, "fastall");
+    v.sparse_rows = !strcmp(name, "fast64") ? 64 : !strcmp(name, "fast16") ? 16 :
+                    !strcmp(name, "fast125") ? kRows : 32;
+  }
   else if (!strcmp(name, "all") || !strcmp(name, "all8") ||
            !strcmp(name, "balanced") || !strcmp(name, "sprint") ||
            !strcmp(name, "group16") || !strcmp(name, "group32") ||
@@ -344,6 +477,13 @@ void fc(int src, int dst, const int8_t* a, const int8_t* w, int8_t* y,
       compact(d, a+r*k, y+r*n, smaller(m-r, group));
     return;
   }
+  // The output projection is the fourth FC of each pinned transformer block.
+  if ((cfg.unique || cfg.constant) && !(cfg.plan && planner) &&
+      i < kLayers*6 && i%6 == 3 && m == kRows && n == kHidden && k == kHidden) {
+    check(resident < 0, "projection with live QKV");
+    repeated(0, a, w, y, m, n, k, d.q, d.bias, false, true);
+    return;
+  }
   if (cfg.qkv && m == kRows && n == kHidden && k == kHidden &&
       i+2 < prepared && layers[i+1].src == src && layers[i+2].src == src) {
     stage(gm::kQkvSlot, a, m*k);
@@ -366,7 +506,10 @@ void bmm(const int8_t* a, const int8_t* b, int8_t* y, int heads, int m, int n,
   ++c.bmm;
   if (raw) ++c.direct;
   for (int h = 0; h < heads; ++h) {
-    planned(h, a+h*m*k, b+h*n*k, y+h*m*n, m, n, k, q, nullptr, raw);
+    if (cfg.unique && !(cfg.plan && planner) && m == kRows && k == kRows && n == 64)
+      repeated(h, a+h*m*k, b+h*n*k, y+h*m*n, m, n, k, q, nullptr, raw, false);
+    else
+      planned(h, a+h*m*k, b+h*n*k, y+h*m*n, m, n, k, q, nullptr, raw);
   }
 }
 
@@ -379,6 +522,10 @@ bool end_sample() {
   printf(" scans=%d removed=%d pack_bytes=%llu scratch_read=%llu scratch_write=%llu",
          c.scans, c.removed, (unsigned long long)c.pack_bytes,
          (unsigned long long)s.scratch_read_bytes, (unsigned long long)s.scratch_write_bytes);
+  if (cfg.unique || cfg.constant || cfg.panel)
+    printf(" attention_rows=%d projection_rows=%d cpu_macs=%llu probe_bytes=%llu panel=%d",
+           c.attention_rows, c.projection_rows, (unsigned long long)c.cpu_macs,
+           (unsigned long long)c.probe_bytes, int(panel_active));
   printf(" commands=%llu read_bytes=%llu write_bytes=%llu macs=%llu"
          " a_bytes=%llu b_bytes=%llu bias_bytes=%llu loads=%llu k_chunks=%llu"
          " tap_bytes=%llu post_bytes=%llu copy_bytes=%llu avoided_macs=%llu\n",

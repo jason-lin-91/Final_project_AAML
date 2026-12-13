@@ -32,6 +32,8 @@ struct Stats {
 
 // Errors are sticky until reset. begin() drops prior publication ranges,
 // preserving resident tensors and counters. Unacquired writes fail begin().
+// Request the host-only SIMD panel path. Returns true when available.
+bool set_panel(bool enable);
 void reset();
 bool begin();
 const char* error();

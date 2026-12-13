@@ -222,6 +222,73 @@ void rounding() {
   }
 }
 
+void panel_rounding() {
+  // Exact checks near both accumulator limits. Have a scalar tail after
+  // four complete vectors so saturated output offsets hit both paths.
+  int32_t z[] = {INT32_MIN, INT32_MIN+1, INT32_MAX, INT32_MAX-1,
+                 -33, -32, -31, -9, -3, -2, -1, 0, 1, 2, 3, 7, 8, 9, 10};
+  constexpr int n = sizeof(z)/sizeof(*z);
+  int8_t x = 0, w[n] = {}, y[n];
+  Job j = make_job(1, n, 1, &x, w, z, y);
+  j.za = j.zb = 0;
+  j.lo = -128;
+  j.hi = 127;
+  gm::reset();
+  publish(j);
+  for (int shift = -31; shift <= 0; ++shift) {
+    j.shift = shift;
+    for (int multiplier : {0, 1, 1073741824, 1649841118, INT32_MAX}) {
+      j.multiplier = multiplier;
+      for (int zy : {-128, 0, 127}) {
+        j.zy = zy;
+        assert(gm::submit(j) && gm::acquire(y, sizeof(y)));
+        for (int c = 0; c < n; ++c) {
+          const int64_t scaled = tflite::MultiplyByQuantizedMultiplier(
+              z[c], multiplier, shift);
+          const int64_t output = scaled + zy;
+          assert(y[c] == (output < -128 ? -128 : output > 127 ? 127 : output));
+        }
+      }
+    }
+  }
+  for (int lane = 0; lane < 4; ++lane) {
+    for (int sign : {-1, 1}) {
+      x = 1;
+      w[lane] = sign;
+      z[lane] = sign == 1 ? INT32_MAX : INT32_MIN;
+      memset(y, 42, sizeof(y));
+      gm::reset();
+      publish(j);
+      assert(!gm::submit(j));
+      assert(gm::error() && !strcmp(gm::error(), "requant overflow"));
+      for (auto byte : y) assert(byte == 42);
+      w[lane] = 0;
+    }
+  }
+  gm::reset();
+}
+
+void panel_cases() {
+  const bool active = gm::set_panel(true);
+#if defined(__aarch64__) && defined(__ARM_FEATURE_DOTPROD) && !defined(GM_SCALAR_ONLY)
+  assert(active);
+#else
+  assert(!active);
+#endif
+  for (int k = 1; k <= 129; ++k)
+    for (bool transpose : {false, true})
+      for (bool has_bias : {false, true})
+        verify_tile(4+k%8, 4+(k/8)%8, k, transpose, has_bias);
+  for (int k : {125, 512, 2048})
+    for (bool transpose : {false, true})
+      for (bool has_bias : {false, true})
+        verify_tile(61, 64, k, transpose, has_bias);
+  panel_rounding();
+  printf("PASS: panel active=%d, 528 strided/tail L1/L2/L3 cases, "
+         "rounding and overflow guards\n", int(active));
+  assert(!gm::set_panel(false));
+}
+
 void rejected() {
   int8_t y[6];
   const Job valid = make_job(2, 3, 5, a, b, bias, y);
@@ -367,6 +434,7 @@ int main(int argc, char** argv) {
   resident();
   weights();
   puts("PASS: scratch persistence, tap, invalidate, staged FFN, resident weights");
+  panel_cases();
   rejected();
   puts("PASS: synchronization, capacity, range, parameter and protocol failures");
 }

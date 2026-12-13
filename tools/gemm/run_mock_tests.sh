@@ -2,7 +2,7 @@
 # Isolated PC tests. No project build files or board dependencies.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-build=Platform/build/gemm-unit
+build=${GEMM_UNIT_BUILD:-Platform/build/gemm-unit}
 out=${1:-"$build/results"}
 mkdir -p "$build" "$out"
 cxx=${CXX:-c++}

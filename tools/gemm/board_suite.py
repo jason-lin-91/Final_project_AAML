@@ -39,6 +39,8 @@ CONFIGS = {
     'all8': (3, 8, 1, 1, 1, 1, 1, 1, 1, 1),
     'balanced': (3, 64, 1, 1, 1, 0, 1, 1, 1, 0),
     'sprint': (3, 64, 1, 1, 1, 0, 1, 1, 1, 1),
+    'reduce32': (3, 64, 1, 1, 1, 0, 1, 1, 1, 1),
+    'reduce64': (3, 64, 1, 1, 1, 0, 1, 1, 1, 1),
     'sparse': (3, 32, 0, 0, 0, 0, 0, 0, 0, 1),
     'off': (0, 32, 0, 0, 0, 0, 0, 0, 0, 0),
 }
@@ -48,7 +50,11 @@ SWITCHES = 'LEVEL TILE FOLD REUSE QKV FFN BMM_DIRECT PLAN WEIGHTS SPARSE'.split(
 def switches(config):
     mock = config != 'original'
     values = CONFIGS[config] if mock else (0,) * len(SWITCHES)
-    return dict(MOCK=int(mock), **dict(zip(SWITCHES, values)), SPARSE_ROWS=125 if mock else 0)
+    flags = dict(MOCK=int(mock), **dict(zip(SWITCHES, values)), SPARSE_ROWS=125 if mock else 0)
+    if config in ('reduce32', 'reduce64'):
+        # These variants explicitly disable the AArch64-only host fast path.
+        flags.update(SPARSE_ROWS=int(config[6:]), UNIQUE=1, CONSTANT=1, PANEL=0)
+    return flags
 
 
 def switch_line(config):

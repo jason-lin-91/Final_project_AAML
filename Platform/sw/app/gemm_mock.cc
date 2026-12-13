@@ -197,6 +197,100 @@ alignas(32) int8_t panel_a[kPanelA], panel_b[kPanelB];
 alignas(32) int8_t transpose[kMaxN*kChunk], result[kMaxM*kMaxN];
 alignas(32) int32_t acc[kMaxM*kMaxN];
 
+#if GM_SIMD
+bool panel_enabled;
+
+constexpr int kPanelDepth = 64;
+
+// Expand a short K tail inside local mock SRAM only. The zero padding is
+// for raw products. Offset corrections still use the actual K length.
+void pad_panel(int8_t* data, int rows, int depth) {
+  for (int i = rows-1; i >= 0; --i) {
+    int8_t* row = data+i*kPanelDepth;
+    memmove(row, data+i*depth, depth);
+    memset(row+depth, 0, kPanelDepth-depth);
+  }
+}
+
+#if !TFLITE_SINGLE_ROUNDING
+// AArch64 SQRDMULH matches the first integer rounding operation. For
+// right shifts, SRSHL rounds midpoint ties towards +infinity, so subtract
+// one from negative numerators to reproduce TFLM's ties away from zero.
+bool quantize_rows(const Job& j, const int32_t* bias) {
+  const int32x4_t shift = vdupq_n_s32(j.shift);
+  const int32x4_t low = vdupq_n_s32(j.lo), high = vdupq_n_s32(j.hi);
+  int32x4_t overflow = vdupq_n_s32(0);
+  for (int r = 0; r < j.m; ++r) {
+    int c = 0;
+    for (; c + 4 <= j.n; c += 4) {
+      const int at = r*j.n+c;
+      int32x4_t v = vld1q_s32(acc+at);
+      if (j.bias) {
+        const int32x4_t z = vld1q_s32(bias+c);
+        // A sum opposite in sign to both operands signals int32 overflow.
+        // No result becomes externally visible if any lane overflows.
+        const auto sum = vreinterpretq_s32_u32(vaddq_u32(
+            vreinterpretq_u32_s32(v), vreinterpretq_u32_s32(z)));
+        overflow = vorrq_s32(overflow, vandq_s32(
+            veorq_s32(v, sum), veorq_s32(z, sum)));
+        v = sum;
+      }
+      v = vqrdmulhq_n_s32(v, j.multiplier);
+      if (j.shift < 0)
+        v = vrshlq_s32(vqaddq_s32(v, vshrq_n_s32(v, 31)), shift);
+      v = vqaddq_s32(v, vdupq_n_s32(j.zy));
+      v = vminq_s32(high, vmaxq_s32(low, v));
+      const int16x4_t h = vmovn_s32(v);
+      const int8x8_t bytes = vmovn_s16(vcombine_s16(h, h));
+      const int32_t word = vget_lane_s32(vreinterpret_s32_s8(bytes), 0);
+      memcpy(result+at, &word, sizeof(word));
+    }
+    for (; c < j.n; ++c) {
+      const int at = r*j.n+c;
+      if (!quantize(acc[at], j.bias ? bias[c] : 0, j, result+at)) return false;
+    }
+  }
+  return vminvq_s32(overflow) >= 0 || fail("requant overflow");
+}
+#endif
+
+// Reuse each 16-byte input vector across four independent SDOTs, then
+// combine the four partial sums per output using pairwise reductions.
+template <int D>
+void accumulate4(int m, int n, int za, int zb, const int32_t* correction) {
+  const int rows = m & ~3, cols = n & ~3;
+  for (int r = 0; r < rows; r += 4) {
+    const int8_t* a = panel_a+r*D;
+    int z[4] = {};
+    if (zb) {
+      for (int i = 0; i < 4; ++i) z[i] = zb*row_sum(a+i*D, D);
+    }
+    for (int c = 0; c < cols; c += 4) {
+      const int8_t* b = panel_b+c*D;
+      int32x4_t dots[4][4] = {};
+      for (int h = 0; h < D; h += 16) {
+        int8x16_t w[4];
+        for (int t = 0; t < 4; ++t) w[t] = vld1q_s8(b+t*D+h);
+        for (int i = 0; i < 4; ++i) {
+          const int8x16_t x = vld1q_s8(a+i*D+h);
+          for (int t = 0; t < 4; ++t)
+            dots[i][t] = vdotq_s32(dots[i][t], x, w[t]);
+        }
+      }
+      for (int i = 0; i < 4; ++i) {
+        int32_t* dst = acc+(r+i)*n+c;
+        auto* p = dots[i];
+        auto sums = vpaddq_s32(vpaddq_s32(p[0], p[1]),
+                               vpaddq_s32(p[2], p[3]));
+        if (za) sums = vaddq_s32(sums, vld1q_s32(correction+c));
+        if (zb) sums = vsubq_s32(sums, vdupq_n_s32(z[i]));
+        vst1q_s32(dst, vaddq_s32(vld1q_s32(dst), sums));
+      }
+    }
+  }
+}
+#endif
+
 bool execute(const Job& j, int32_t* rd) {
   if (j.m < 1 || j.m > kMaxM || j.n < 1 || j.n > kMaxN ||
       j.k < 1 || j.k > kMaxK || (j.level == 1 && (j.m != 1 || j.n != 1)))
@@ -256,11 +350,26 @@ bool execute(const Job& j, int32_t* rd) {
     int32_t correction[kMaxN];
     for (int col = 0; col < n; ++col)
       correction[col] = j.za ? j.za * (depth * j.zb - row_sum(panel_b + col*depth, depth)) : 0;
-    for (int row = 0; row < m; ++row) {
-      const auto* x = panel_a + row * depth;
-      const int32_t z = j.zb ? j.zb * row_sum(x, depth) : 0;
-      for (int col = 0; col < n; ++col) {
-        const int32_t raw = dot(x, panel_b + col * depth, depth);
+    int rows = 0, cols = 0, pitch = depth;
+#if GM_SIMD
+    if (panel_enabled && m >= 4 && n >= 4 && kChunk >= kPanelDepth &&
+        depth >= 16 && depth <= kPanelDepth) {
+      if (depth < kPanelDepth) {
+        pad_panel(panel_a, m, depth);
+        pad_panel(panel_b, n, depth);
+        pitch = kPanelDepth;
+      }
+      accumulate4<kPanelDepth>(m, n, j.za, j.zb, correction);
+      rows = m & ~3;
+      cols = n & ~3;
+    }
+#endif
+    // The scalar shape loop only visits unprocessed rows or columns.
+    for (int row = cols == n ? rows : 0; row < m; ++row) {
+      const auto* x = panel_a + row * pitch;
+      const int32_t z = j.zb ? j.zb * row_sum(x, pitch) : 0;
+      for (int col = row < rows ? cols : 0; col < n; ++col) {
+        const int32_t raw = dot(x, panel_b + col * pitch, pitch);
         acc[row * n + col] += raw + correction[col] - z;
       }
     }
@@ -270,12 +379,30 @@ bool execute(const Job& j, int32_t* rd) {
     ++counts.tile_commands;
     return write_payload(y, acc);
   }
-  for (int i = 0; i < m*n; ++i)
-    if (!quantize(acc[i], j.bias ? bias[i % n] : 0, j, result + i)) return false;
+#if GM_SIMD && !TFLITE_SINGLE_ROUNDING
+  if (panel_enabled && j.shift <= 0) {
+    if (!quantize_rows(j, bias)) return false;
+  } else
+#endif
+  {
+    for (int i = 0; i < m*n; ++i)
+      if (!quantize(acc[i], j.bias ? bias[i % n] : 0, j, result + i))
+        return false;
+  }
   ++counts.quant_commands;
   return write_payload(y, result);
 }
 }  // namespace
+
+bool set_panel(bool enable) {
+#if GM_SIMD
+  panel_enabled = enable;
+  return panel_enabled;
+#else
+  (void)enable;
+  return false;
+#endif
+}
 
 void reset() {
   counts = Stats{};
