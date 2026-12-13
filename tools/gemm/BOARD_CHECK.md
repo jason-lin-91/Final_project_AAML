@@ -45,3 +45,11 @@ python3 tools/gemm/board_suite.py compare --host Platform/build/host-sprint/refe
 比對器檢查兩輪課程 checker、每輪 5 × 358 筆紀錄、兩輪相互之間及各自與 PC 的 metadata 與雜湊。跨平台差異會另列第一個位置，任何一項不合即回傳非零。32-bit 雜湊有碰撞可能，完整逐 byte 比對仍以 [PC suite](pc_suite.py) 為準。
 
 若板上原版與候選首個差異是 sample 0、op 12，可以用 `stage --config sprint --dump 0 12` 重新準備兩份對應樹，保留實際使用的 config。指定輸出會在被覆蓋前複製，稍後以 `GEMM_DATA` 印出。比較新紀錄會再檢查長度、雜湊和實際內容，回報首個不同的 byte offset 與兩個十六進位值。遇到板上專屬差異，保留原始 log，遵守 [AGENTS.md](../../AGENTS.md) 的停止條件。
+
+## 第五輪驗收
+
+`minimal` 是第一次 L2 對接，`handoff` 是第二步。正式原版 runner 的 host 驗收使用 [native_flow.py](native_flow.py) 搭配 [minimal.mk](minimal.mk)，不修改 runner 與 MicroGraph。以下診斷樹另外插入觀測，僅供驗證。
+
+compare 預設讀取候選 log 旁的 manifest.json，可用 `--manifest 路徑`。請保留產生時的來源 commit。工具核對乾淨 overlay、兩份 log、開關、pair ID、Git 來源雜湊。前三輪歷史資料若有 dirty 或缺件，現在會拒絕。這些檢查不提供硬體執行證明。
+
+`--config planned` 限明確選用的診斷樹。在 handoff 上加不複製的少算表。參考版仍核對完整 hash，候選只對已證實有效的前綴算 hash，metadata 仍全比。預期跳過與部分計算由 [量化及下游證明](live_table.py) 推得。需要重查被遮住的內容時，改用全算模式擷取 dump。

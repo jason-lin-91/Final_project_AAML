@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Offline regression tests for board_suite.compare using disposable log copies."""
 from argparse import Namespace
-from contextlib import redirect_stdout
+from contextlib import redirect_stdout, nullcontext
+from unittest.mock import patch
 from io import StringIO
 from pathlib import Path
 import re
@@ -44,17 +45,21 @@ def riscv(text):
 
 class GuardTest(unittest.TestCase):
     def check(self, candidate, ok=False, reference=REFERENCE, host=True, config=None,
-              pc=None, diagnostic=None):
+              pc=None, diagnostic=None, synthetic_headers=False, manifest=None):
         with TemporaryDirectory() as tmp:
             args = Namespace(candidate=Path(tmp)/'candidate.log', reference=Path(tmp)/'ref.log',
-                             host=host, config=config, pc=board.PC)
+                             host=host, config=config, pc=board.PC,
+                             manifest=manifest or EVIDENCE/'fast/scalar/manifest.json')
             args.candidate.write_text(candidate)
             args.reference.write_text(reference)
             if pc is not None:
                 args.pc = Path(tmp)/'changed.csv'
                 args.pc.write_text(pc)
             output = StringIO()
-            with redirect_stdout(output):
+            # Synthetic headers exercise the parser alone. Actual archived and
+            # newly built pairs always go through the production verifier.
+            guard = patch.object(board, 'verify_manifest') if synthetic_headers else nullcontext()
+            with redirect_stdout(output), guard:
                 code = board.compare(args)
         result = output.getvalue()
         self.assertEqual(code, 0 if ok else 1, result)
@@ -66,7 +71,8 @@ class GuardTest(unittest.TestCase):
         for name in ('mock-board-host/all', 'mock-board-host/sprint', 'fast/scalar', 'ffn1/scalar'):
             with self.subTest(name=name):
                 folder = EVIDENCE / name
-                self.check((folder/'candidate.log').read_text(), ok=True,
+                self.check((folder/'candidate.log').read_text(), ok=not name.startswith('mock-board-host/'),
+                           manifest=folder/'manifest.json',
                            reference=(folder/'reference.log').read_text())
 
     def test_other_presets_with_archived_pc_counters(self):
@@ -75,7 +81,7 @@ class GuardTest(unittest.TestCase):
                 folder = EVIDENCE/'fast' if name == 'reduce32' else EVIDENCE
                 rows = SUMMARY.findall((folder/'mock-pc'/f'{name}.log').read_text())
                 text = synthetic(name, iter(rows))
-                self.check(text, ok=True, config=name)
+                self.check(text, ok=True, config=name, synthetic_headers=True)
                 if name == 'off':
                     self.check(text.replace('commands=0', 'commands=1', 1))
                     self.check(text.replace(rows[4], ''))
@@ -85,10 +91,10 @@ class GuardTest(unittest.TestCase):
             MOCK=1, LEVEL=2, TILE=64, FOLD=1, REUSE=0, QKV=0, FFN=0, BMM_DIRECT=0,
             PLAN=1, WEIGHTS=0, SPARSE=1, SPARSE_ROWS=64, UNIQUE=1, CONSTANT=1, PANEL=0))
         text = synthetic('handoff', handoff_rows())
-        self.check(text, ok=True, config='handoff')
+        self.check(text, ok=True, config='handoff', synthetic_headers=True)
         for key in ('direct', 'loads', 'post_bytes', 'scratch_read', 'panel', 'plan_calls'):
             with self.subTest(key=key):
-                self.check(re.sub(rf' {key}=\d+', f' {key}={int(key != "post_bytes")}', text, 1))
+                self.check(re.sub(rf' {key}=\d+', f' {key}={int(key != "post_bytes")}', text, 1), synthetic_headers=True)
 
     def test_missing_duplicate_or_invalid_dispatch(self):
         row = SUMMARY.findall(CANDIDATE)[2]
@@ -115,7 +121,7 @@ class GuardTest(unittest.TestCase):
 
     def test_riscv_parser_and_target_separation(self):
         ref, cand = riscv(REFERENCE), riscv(CANDIDATE)
-        self.check(cand, reference=ref, host=False, ok=True)
+        self.check(cand, reference=ref, host=False, ok=True, synthetic_headers=True)
         self.check(cand.replace('fc=50', 'fc=0', 1), reference=ref, host=False)
         self.check(cand, reference=ref)
         self.check(CANDIDATE, host=False)
@@ -130,6 +136,12 @@ class GuardTest(unittest.TestCase):
         self.check(CANDIDATE + 'Total FAIL: 1\n')
         self.check(CANDIDATE + '[Status] public_test_2: FAIL with 1 errors.\n')
         self.check(CANDIDATE.replace('[PASS]', '[FAIL]', 1))
+
+    def test_dirty_and_substituted_head(self):
+        self.check(CANDIDATE.replace('overlay_dirty=0','overlay_dirty=1'),diagnostic='manifest')
+        self.check(re.sub('overlay_head=[0-9a-f]{40}','overlay_head='+'f'*40,CANDIDATE),
+                   diagnostic='manifest')
+        self.check(CANDIDATE,manifest=EVIDENCE/'missing.json',diagnostic='missing.json')
 
     def test_pc_mismatch(self):
         csv = board.PC.read_text()

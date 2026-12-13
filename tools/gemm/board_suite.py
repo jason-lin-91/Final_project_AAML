@@ -24,6 +24,7 @@ import tempfile
 sys.dont_write_bytecode = True
 from account import MACS
 import live_table
+from manifest_guard import verify as verify_manifest
 from pc_suite import BASE, HERE, ROOT, check_inputs, digest
 
 PC = HERE / 'evidence/mock-pc/reference.csv'
@@ -364,6 +365,8 @@ def compare(args):
             raise ValueError('mismatched firmware pair or dump location')
         if getattr(args, 'config', None) and config != args.config:
             raise ValueError(f'expected {args.config}, got {config}')
+        manifest = getattr(args, 'manifest', None) or args.candidate.parent/'manifest.json'
+        verify_manifest(manifest, args.reference, args.candidate, config, pair, pos, target)
         pc = pc_reference(args.pc)
         expected = live_table.expected_hashes(args.pc, pc) if config == 'planned' else pc
     except ValueError as exc:
@@ -411,6 +414,7 @@ def main():
     verify.add_argument('candidate', type=Path)
     verify.add_argument('--config', choices=CONFIGS, help='require this candidate configuration')
     verify.add_argument('--host', action='store_true', help='only accept native host smoke tests')
+    verify.add_argument('--manifest', type=Path, help='defaults to manifest.json beside candidate')
     verify.add_argument('--pc', type=Path, default=PC, help='PC reference.csv with five public cases')
     args = parser.parse_args()
     if args.task == 'stage':
