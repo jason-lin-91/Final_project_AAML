@@ -1,4 +1,4 @@
-# 讀 13 篇原論文，怎麼用在 AAML 的 GEMM driver
+# 讀 15 篇原論文，怎麼用在 AAML 的 GEMM driver
 
 **先把每個輸出算到底，再一起做量化、寫回。** 接著測資料重用。最後才試跨層串接與少算。這樣每次發現錯誤，都能退回上一個算對的版本定位。這份筆記把原論文的做法和本專案的實驗提案分開。實作進度看[驗證紀錄](REPORT.md)，與組員的分工看[介面草案](TEAM_HANDOFF.md)。
 
@@ -82,6 +82,12 @@ folded_bias[j] = bias[j] − zA Σ B[j,k]
 **12　Zhai 等人的 ByteTransformer，長度資訊先只用來估算。** [§III-D、Fig. 4](https://arxiv.org/pdf/2210.03052#page=4) 把有效 token 排在一起，保留原位置供後續算子使用。[公開五筆 mask 的 1 個數](evidence/workload.txt#L2) 為 12、2、20、45、125。個數無法保證有效位置連續，也無法證明 padding 的每一列 FC 輸出都相同。mask 影響 key 的得分、刪除 query 列、縮短第二個 BMM 的 K 是三件事。先對全長、有洞的 mask 和短序列逐 op 比對，無證明就維持全算。即使能還原所有 bytes，仍要讓省下的時間大於壓縮、索引和還原成本。全長案例尤其容易只增加成本。
 
 **13　Wang 等人的 SpAtten，拿來界定近似法的限制。** [§III-A–D](https://arxiv.org/pdf/2012.09852#page=4) 依重要性逐步裁掉 token、head，並研究漸進式量化。低重要性不能保證對每個 int8 輸出貢獻為零。本案依[逐 byte 要求](../../AGENTS.md)，不使用重要性剪枝、降精度或以公開答案替代計算。若要探索，就只記錄候選跳過項目與全量參考的差異，不把近似輸出交給下一層。
+
+## 五、把差額與位元拆開看
+
+**14　Mahmoud、Siu 與 Moshovos 的 Diffy。** [論文摘要及 §I](https://www.academia.edu/76801572/Diffy_a_D%C3%A9j%C3%A0_vu_Free_Differential_Deep_Neural_Network_Accelerator)利用影像 CNN 的空間相關性，以 activation 的差額來處理部分資料。[出版紀錄](https://doi.org/10.1109/MICRO.2018.00020)　本案改為從目前 125 列的同一欄找眾數，以這一個值代表共同部分。每列減掉共同值，差額正好為零時才跳過。用哪個代表值、怎麼保留 int8 和何時重算 bias 都是本案的選擇。實驗顯示[少做乘加未必縮短時間](FFN1.md)。
+
+**15　Albericio 等人的 Bit-Pragmatic。** [摘要及 §I](https://arxiv.org/pdf/1610.06920#page=1)討論乘法器內由零位元產生的無效部分積，提出只處理有效位元的架構。本案另外設計 7 個高位加 1 個低位的[精確上界試驗](ffn1_bound.cc)，目的是判斷能否省去低位計算。若硬體每步仍付出完整 int8 乘法的成本，位元數變少也可能增加工作。詳見[逐層證據](evidence/ffn1/bound.csv)。兩篇的硬體數字均未用來預測本板倍率。
 
 ## 怎麼決定最後要合哪些
 

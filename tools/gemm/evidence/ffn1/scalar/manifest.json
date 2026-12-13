@@ -1,0 +1,52 @@
+{
+  "base": "5ace82fd26a976fe0d868329087c823f4afa19cc",
+  "config": "portable",
+  "features": {
+    "MOCK": 1,
+    "LEVEL": 3,
+    "TILE": 64,
+    "FOLD": 1,
+    "REUSE": 1,
+    "QKV": 1,
+    "FFN": 0,
+    "BMM_DIRECT": 1,
+    "PLAN": 1,
+    "WEIGHTS": 1,
+    "SPARSE": 1,
+    "SPARSE_ROWS": 64,
+    "UNIQUE": 1,
+    "CONSTANT": 1,
+    "PANEL": 0,
+    "FFN1_RESIDENT": 1,
+    "FFN1_CLAMP": 1,
+    "FFN1_CENTER": 1,
+    "FFN1_SKIP": 1
+  },
+  "dump": [
+    -1,
+    -1
+  ],
+  "overlay_head": "21fa820b30d25dde19ef77909990544b1ae814d9",
+  "overlay_changes": [],
+  "overlay_sha256": {
+    "app/software_cfu.cc": "f131516b23569914f332e2188e479c83d48b64e8be6059ce6aaba70fb34dfd41",
+    "app/gemm_driver.cc": "301c4e8345f3a0a865d6fdd2f010ee0bf0715fb00d36b64e3676897b20c6cc19",
+    "app/gemm_driver.h": "ef47bb8d33d0a25c231b8be6cb1987ba915bc9dffae9cf2bfffa4518a09a7017",
+    "app/gemm_switches.h": "d72148776b66aeec8d5974d3e0fb588e117221531e56f4ad378b80ecdc14e3a3",
+    "app/gemm_mock.cc": "79234816f2bdea24c605592c9e3d3ed202a87ab33d9657a2bbb2da0eece1eaf3",
+    "app/gemm_mock.h": "3fff210fede75c7762836b7e1d2311e44b5c3bb81d11d893e24a46ccbc1be19b",
+    "tflm_patches/tensorflow/lite/micro/kernels/fully_connected.cc": "b8845a5982f8c0d73176fddfc40b7e8e777c28b4269e5d6f984454fdf4957ec7",
+    "tflm_patches/tensorflow/lite/micro/kernels/batch_matmul.cc": "3753e1e7f38931a5d84a4a706f699479fce98feb71260d46673b524fcc5ec043",
+    "tflm_patches/tensorflow/lite/kernels/internal/reference/fully_connected.h": "68b13c85ea5363a959dae2028a6efa68b9adab0cc61e6f0d27604dbcc3a81167",
+    "tflm_patches/tensorflow/lite/kernels/internal/reference/batch_matmul.h": "e8c124d1d00927e947c45690ab88fd040bbd0ee47b5283b20aef5abbac962072"
+  },
+  "tools_sha256": {
+    "board_suite.py": "5d7617e4e7695474260d8d6123744eaa68418c05ed5061c33cda5717829680b1",
+    "board_trace.cc": "46615e989281bdb94940cb206e30199bf36b0acd582e6b78fc017e5bbe80c048",
+    "board_trace.h": "6c002dcc2db2a29e6a141e918fec236cdd63250a71d51eb7a6ff94d7471b74f0"
+  },
+  "pair_id": "9f2a214ec82de128",
+  "target": "host",
+  "scalar": true,
+  "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)\nTarget: arm64-apple-darwin24.5.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin\n"
+}

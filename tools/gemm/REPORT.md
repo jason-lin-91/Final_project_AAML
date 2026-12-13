@@ -1,6 +1,14 @@
 # GEMM driver 驗證報告
 
-**最新進度**　第二輪 `1f45218` 的 fast64 在 Mac 單工實測 GEMM 為 pure 的 **10.78×**，較同輪 group32 快 **4.76×**。公開五筆有效 MAC 減 32.22%，FPGA 倍率待量。[完整條件、代價及重跑](FAST.md)
+## 第三輪 · 2026-12-13
+
+**目前建議 Mac 用 wide，硬體先延續 reduce64 對接。** 工作分支實作 `21fa820`，原版參考 `5ace82f`。五筆 GEMM 的中位數從 pure 的 1,164.65 ms 降到 99.19 ms，為 **11.74×**。同批 fast64 為 124.84 ms，這次再快 **1.26×**，12 輪勝 11 輪。第一批七輪篩選看見的最高 15.01× 有順序與主機波動疑慮，主結果採[四組各位置平衡的 12 輪](evidence/ffn1/confirm/summary.csv)。[全部數據、兩種跳零與重跑](FFN1.md)
+
+[15 種正常設定](evidence/ffn1/mock-pc/summary.csv)各 25 筆 × 358 個 op 逐 byte 比對、四項錯誤攔截、[五組 sanitizer](evidence/ffn1/mock-san/summary.csv)均通過。另跑[純 C++ 主機診斷](evidence/ffn1/scalar/build.log)，5/5 通過。兩個版本的 TFLM 均出現相同的格式警告，未修改。這輪只做 GEMM 軟體 mock，未連線、未上板、未動 NPU.v、未 merge 或 push。板上 GEMM 和 Invoke 倍率待量。下一步等硬體端確認可重用的槽位、回傳格式與是否真能跳零，再於整合分支用同一批測資測量。[分工方式](TEAM_HANDOFF.md)
+
+## 第二輪 · 2026-12-13
+
+第二輪 `1f45218` 的 fast64 在 Mac 單工實測 GEMM 為 pure 的 **10.78×**，較同輪 group32 快 **4.76×**。公開五筆有效 MAC 減 32.22%，FPGA 倍率待量。[完整條件、代價及重跑](FAST.md)
 [15 種設定](evidence/fast/mock-pc/summary.csv)各 25 筆逐 byte 比對、四項故障和[四組 sanitizer](evidence/fast/mock-san/summary.csv)均通過。關閉主機 SIMD 的 [reduce64 診斷版](evidence/fast/scalar/build.log)在 host 通過五筆，計數與 fast64 一致。未連線、未改 RTL、未 merge 或 push。需等 NPU 可用後同板比較 group64 和 reduce64。
 
 ## 第一輪 · 2026-12-13

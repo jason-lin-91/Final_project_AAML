@@ -4,6 +4,10 @@
 
 原版和 [mock 測試向量](evidence/mock-unit/vectors.json)已對齊，完整模型的[逐 op 檢查](REPORT.md)也已在 PC 驗證。硬體指令、容量和分支仍待雙方確認。本次沒有合併。現行 [mock 合約](MOCK.md)的 stride 單位是元素，以下硬體提案用 bytes，轉接時 L2 的 int32 列距要乘 4。
 
+## 第三輪對接補充
+
+[FFN1 和 QKV 主機測試](FFN1.md)裡，wide 的 8×8 向量內圈只加速 Mac。與組員第一次合併沿用原本的完整 K 和 int32 回傳，先確認 125 列可以切成 64、61 兩塊，尾列不會多寫。接著才測 [reduce64 的可攜做法](FAST.md)，實際 tile 要按硬體容量調整。若後端只能固定時間跑滿每個 tile，先關閉 FFN1 的 center 和 skip。若能省掉零項週期，再以 op 256、298、340 對照普通矩陣與差額矩陣，從 CPU 準備輸入起算至拿到完整輸出為止。用相同的 int32 後處理與逐 byte 驗證，避免重複加上修正過的 bias。
+
 ## 可以直接貼到群組
 
 > 我這邊接 50 個 FC 和 16 個 BMM 的 driver。第一版我給 A、B 的地址、尺寸、stride 和 zero point，硬體跑完整個 K，把 int32 內積寫回，bias 和轉 int8 先由我處理。先讓軟體跟 RTL 對同一份 2×3 輸出，然後測 125 的尾端和 K=2048。

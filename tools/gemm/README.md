@@ -1,8 +1,10 @@
 # AAML GEMM 開發與重跑
 
-**最新一輪**　[fast64 與可攜版 reduce64](FAST.md) 的測試入口是 `bash tools/gemm/run_fast.sh`，以下保留第一輪方法與對照。
+**第三輪**　[FFN1 與 QKV 計時、跳零取捨及合併建議](FFN1.md)可用 `bash tools/gemm/run_ffn1.sh` 重跑。這是純本機驗證，含強制純 C++ 的暫存副本測試，結果預設存 `Platform/build/gemm-ffn1`。支援 AArch64 dot product 的主機才會啟用 8×8 內圈。
 
-從[驗證報告](REPORT.md)看目前通過的範圍，從[效能比較](RESULTS.md)選實驗組合。[論文筆記](PAPERS.md)對照 13 篇原文與本模型。[模擬介面](MOCK.md)及[測試向量](evidence/mock-unit/vectors.json)適合未來和硬體端對答案。只針對固定模型，一次一個 interpreter、單一執行緒。
+**第二輪**　[fast64 與可攜版 reduce64](FAST.md) 的測試入口是 `bash tools/gemm/run_fast.sh`，以下保留第一輪方法與對照。
+
+從[驗證報告](REPORT.md)看目前通過的範圍，從[效能比較](RESULTS.md)選實驗組合。[論文筆記](PAPERS.md)對照 15 篇原文與本模型。[模擬介面](MOCK.md)及[測試向量](evidence/mock-unit/vectors.json)適合未來和硬體端對答案。只針對固定模型，一次一個 interpreter、單一執行緒。
 
 ## 在本機重現
 

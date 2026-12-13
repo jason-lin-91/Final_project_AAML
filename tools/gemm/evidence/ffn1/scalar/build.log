@@ -1,0 +1,137 @@
+Platform/sw/models/bert_medium_int8.tflite: SHA-256 PASS (8cf3d6968b5d58fb2cef9fc25cbcfbf30cf7bbd950e1e7ceb0860980d204d07a)
+Platform/sw/models/public_testbench.h: SHA-256 PASS (445edf6218f8cfa78b66ba4cd8a1796a21531c70bfa62137a2f4e2b0f3c56fa6)
+Platform/sw/models/bert_stream_fe_profile.cc: SHA-256 PASS (b4be47efb011f8b8b614d3ccc56c20d79d73e667cbd82a2dad4267f7ebe69f14)
+Platform/sw/app/tflm_runner.cc: SHA-256 PASS (72494acfb7a7bc0e258ccc8c394cd9a39129bdb1dad57cdefa38ed3f4e968cca)
+Stage /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage
+STAGED 9f2a214ec82de128 portable including project.mk. No firmware build or board run.
+PROJECT_CONFIG=project.mk
+TARGET_PREFIX=riscv64-unknown-elf
+MODEL_DIR=models
+MODEL_FILE=bert_medium_int8.tflite
+MODEL_PATH=models/bert_medium_int8.tflite
+MODEL_BASENAME=bert_medium_int8.tflite
+MODEL_PROFILE=bert_stream_fe
+MODEL_PROFILE_SRC=models/bert_stream_fe_profile.cc
+TFLM_MODEL_ENABLED=1
+APP_SRC_DIR=app
+PROJECT_SRC_DIR=project
+TFLM_PATCH_DIR=tflm_patches
+TENSOR_ARENA_SIZE=8000000
+USE_SOFTWARE_CFU=1
+BUILD_DIR=/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/reference/Platform/build/sw
+>> Copying TFLM source...
+>> Running compatibility fixes...
+Checked make -n app and TFLM flags reference
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/reference/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:103:62: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  103 |         printf("Missing registration for opcode_index %d\n", index);
+      |                                                       ~~     ^~~~~
+      |                                                       %zu
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/reference/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:121:53: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  121 |         printf("Skipping op for opcode_index %d\n", index);
+      |                                              ~~     ^~~~~
+      |                                              %zu
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/reference/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:237:9: warning: format specifies type 'int' but the argument has type 'unsigned long' [-Wformat]
+  236 |         "%d bytes required",
+      |          ~~
+      |          %lu
+  237 |         sizeof(TfLiteTensor*) * inputs_size());
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/reference/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:245:54: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  245 |       printf("Failed to initialize input tensor %d", i);
+      |                                                 ~~   ^
+      |                                                 %zu
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/reference/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:259:9: warning: format specifies type 'int' but the argument has type 'unsigned long' [-Wformat]
+  258 |         "%d bytes required",
+      |          ~~
+      |          %lu
+  259 |         sizeof(TfLiteTensor*) * outputs_size());
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/reference/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:267:55: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  267 |       printf("Failed to initialize output tensor %d", i);
+      |                                                  ~~   ^
+      |                                                  %zu
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/reference/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:295:58: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  295 |     printf("Input index %d out of range (length is %d)", index, length);
+      |                         ~~                               ^~~~~
+      |                         %zu
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/reference/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:295:65: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  295 |     printf("Input index %d out of range (length is %d)", index, length);
+      |                                                    ~~           ^~~~~~
+      |                                                    %zu
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/reference/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:304:59: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  304 |     printf("Output index %d out of range (length is %d)", index, length);
+      |                          ~~                               ^~~~~
+      |                          %zu
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/reference/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:304:66: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  304 |     printf("Output index %d out of range (length is %d)", index, length);
+      |                                                     ~~           ^~~~~~
+      |                                                     %zu
+10 warnings generated.
+PROJECT_CONFIG=project.mk
+TARGET_PREFIX=riscv64-unknown-elf
+MODEL_DIR=models
+MODEL_FILE=bert_medium_int8.tflite
+MODEL_PATH=models/bert_medium_int8.tflite
+MODEL_BASENAME=bert_medium_int8.tflite
+MODEL_PROFILE=bert_stream_fe
+MODEL_PROFILE_SRC=models/bert_stream_fe_profile.cc
+TFLM_MODEL_ENABLED=1
+APP_SRC_DIR=app
+PROJECT_SRC_DIR=project
+TFLM_PATCH_DIR=tflm_patches
+TENSOR_ARENA_SIZE=8000000
+USE_SOFTWARE_CFU=1
+BUILD_DIR=/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/candidate/Platform/build/sw
+>> Copying TFLM source...
+>> Running compatibility fixes...
+Checked make -n app and TFLM flags candidate
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/candidate/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:103:62: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  103 |         printf("Missing registration for opcode_index %d\n", index);
+      |                                                       ~~     ^~~~~
+      |                                                       %zu
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/candidate/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:121:53: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  121 |         printf("Skipping op for opcode_index %d\n", index);
+      |                                              ~~     ^~~~~
+      |                                              %zu
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/candidate/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:237:9: warning: format specifies type 'int' but the argument has type 'unsigned long' [-Wformat]
+  236 |         "%d bytes required",
+      |          ~~
+      |          %lu
+  237 |         sizeof(TfLiteTensor*) * inputs_size());
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/candidate/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:245:54: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  245 |       printf("Failed to initialize input tensor %d", i);
+      |                                                 ~~   ^
+      |                                                 %zu
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/candidate/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:259:9: warning: format specifies type 'int' but the argument has type 'unsigned long' [-Wformat]
+  258 |         "%d bytes required",
+      |          ~~
+      |          %lu
+  259 |         sizeof(TfLiteTensor*) * outputs_size());
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/candidate/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:267:55: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  267 |       printf("Failed to initialize output tensor %d", i);
+      |                                                  ~~   ^
+      |                                                  %zu
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/candidate/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:295:58: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  295 |     printf("Input index %d out of range (length is %d)", index, length);
+      |                         ~~                               ^~~~~
+      |                         %zu
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/candidate/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:295:65: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  295 |     printf("Input index %d out of range (length is %d)", index, length);
+      |                                                    ~~           ^~~~~~
+      |                                                    %zu
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/candidate/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:304:59: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  304 |     printf("Output index %d out of range (length is %d)", index, length);
+      |                          ~~                               ^~~~~
+      |                          %zu
+/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/tmpyb27g9uy/stage/candidate/Platform/build/sw/src/tensorflow/lite/micro/micro_interpreter.cc:304:66: warning: format specifies type 'int' but the argument has type 'size_t' (aka 'unsigned long') [-Wformat]
+  304 |     printf("Output index %d out of range (length is %d)", index, length);
+      |                                                     ~~           ^~~~~~
+      |                                                     %zu
+10 warnings generated.
+host 9f2a214ec82de128 portable checker reference=True candidate=True
+PC manifest SHA-256 6d951cddbae69724b0bc9717d3fd43c556d0c39f991264183db065bfc496be5e
+PC vs reference: 0 / 1790 differing hashes or metadata
+PC vs candidate: 0 / 1790 differing hashes or metadata
+PASS 1790 output FNV-1a32 hashes, tensor metadata and 5/5 course checks on both runs

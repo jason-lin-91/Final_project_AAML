@@ -1,0 +1,19 @@
+{
+  "machine": "arm64",
+  "system": "Darwin",
+  "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)\nTarget: arm64-apple-darwin24.5.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin\n",
+  "model": "8cf3d6968b5d58fb2cef9fc25cbcfbf30cf7bbd950e1e7ceb0860980d204d07a",
+  "reference": "82d7797ec4a8b870e708a16613cdd0d00d26972ae7a45db8930d221e1591dcc6",
+  "warmup": 1,
+  "rounds": 12,
+  "configs": [
+    "pure",
+    "fast64",
+    "lanes",
+    "wide"
+  ],
+  "candidate": "787b213c0124a48590967d78e23f9fc80e9c208e251f33873b28522078684aba",
+  "candidate_build": "build_id=24de36a9d6ec04d02c30ce7b42989bc75f9f95593f608d9c5f6e527d6840f52d",
+  "pure": "6c93a80b90bd32789b0e2712711514e9c84678db2f4810fcfd5591fb335b7077",
+  "pure_build": "build_id=ab9a87be81b8e2125be6a0612da336283a211d6e74b7002448a81ea4694ef1e0"
+}
