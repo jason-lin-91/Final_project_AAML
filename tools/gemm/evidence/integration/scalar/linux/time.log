@@ -1,0 +1,49 @@
+Linux-6.10.14-linuxkit-aarch64-with-glibc2.31
+$ gcc --version
+gcc (GCC) 11.5.0
+Copyright (C) 2021 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+$ g++ --version
+g++ (GCC) 11.5.0
+Copyright (C) 2021 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+$ sha256sum -c inputs.sha256
+source.tar: OK
+baseline.tar: OK
+linux.py: OK
+measure.py: OK
+l3.cc: OK
+l3.sh: OK
+$ tar xf /work/source.tar -C /tmp/replay/src
+$ tar xf /work/timing-inputs.tar -C /tmp/replay
+$ python3 -B -u /work/measure.py /tmp/replay
+2026-12-13T12:22:34.538314+00:00 {'iteration': 0, 'position': 0, 'config': 'pure', 'exit': 0, 'fc_ns': 2193712251, 'bmm_ns': 77575744, 'gemm_ns': 2271287995, 'ops_ns': 2705998494, 'process_ns': 2882380710}
+2026-12-13T12:22:37.337550+00:00 {'iteration': 0, 'position': 1, 'config': 'off', 'exit': 0, 'fc_ns': 2162315254, 'bmm_ns': 75579962, 'gemm_ns': 2237895216, 'ops_ns': 2660372014, 'process_ns': 2796699293}
+2026-12-13T12:22:38.488339+00:00 {'iteration': 0, 'position': 2, 'config': 'int8', 'exit': 0, 'fc_ns': 530398587, 'bmm_ns': 43528703, 'gemm_ns': 573927290, 'ops_ns': 998080767, 'process_ns': 1148072167}
+2026-12-13T12:22:39.796407+00:00 {'iteration': 0, 'position': 3, 'config': 'tile', 'exit': 0, 'fc_ns': 602545497, 'bmm_ns': 57876291, 'gemm_ns': 660421788, 'ops_ns': 1134232066, 'process_ns': 1304807376}
+2026-12-13T12:22:42.583744+00:00 {'iteration': 1, 'position': 0, 'config': 'pure', 'exit': 0, 'fc_ns': 2157617671, 'bmm_ns': 75190085, 'gemm_ns': 2232807756, 'ops_ns': 2648709500, 'process_ns': 2784534043}
+2026-12-13T12:22:45.287060+00:00 {'iteration': 1, 'position': 1, 'config': 'off', 'exit': 0, 'fc_ns': 2094302332, 'bmm_ns': 73803997, 'gemm_ns': 2168106329, 'ops_ns': 2575320380, 'process_ns': 2700441918}
+2026-12-13T12:22:46.420381+00:00 {'iteration': 1, 'position': 2, 'config': 'tile', 'exit': 0, 'fc_ns': 540840208, 'bmm_ns': 52398466, 'gemm_ns': 593238674, 'ops_ns': 1000287234, 'process_ns': 1130819751}
+2026-12-13T12:22:47.524671+00:00 {'iteration': 1, 'position': 3, 'config': 'int8', 'exit': 0, 'fc_ns': 522750040, 'bmm_ns': 40823585, 'gemm_ns': 563573625, 'ops_ns': 973584308, 'process_ns': 1102112667}
+2026-12-13T12:22:50.273722+00:00 {'iteration': 2, 'position': 0, 'config': 'off', 'exit': 0, 'fc_ns': 2130157800, 'bmm_ns': 75401123, 'gemm_ns': 2205558923, 'ops_ns': 2620626629, 'process_ns': 2746441001}
+2026-12-13T12:22:51.366403+00:00 {'iteration': 2, 'position': 1, 'config': 'int8', 'exit': 0, 'fc_ns': 511942842, 'bmm_ns': 40926835, 'gemm_ns': 552869677, 'ops_ns': 961350609, 'process_ns': 1090523209}
+2026-12-13T12:22:54.089054+00:00 {'iteration': 2, 'position': 2, 'config': 'pure', 'exit': 0, 'fc_ns': 2107789165, 'bmm_ns': 74506086, 'gemm_ns': 2182295251, 'ops_ns': 2597477735, 'process_ns': 2719895793}
+2026-12-13T12:22:55.208971+00:00 {'iteration': 2, 'position': 3, 'config': 'tile', 'exit': 0, 'fc_ns': 537273045, 'bmm_ns': 52458041, 'gemm_ns': 589731086, 'ops_ns': 996272816, 'process_ns': 1117706709}
+2026-12-13T12:22:56.291380+00:00 {'iteration': 3, 'position': 0, 'config': 'int8', 'exit': 0, 'fc_ns': 512422212, 'bmm_ns': 40934953, 'gemm_ns': 553357165, 'ops_ns': 960490367, 'process_ns': 1080142334}
+2026-12-13T12:22:57.425401+00:00 {'iteration': 3, 'position': 1, 'config': 'tile', 'exit': 0, 'fc_ns': 552062866, 'bmm_ns': 53674004, 'gemm_ns': 605736870, 'ops_ns': 1012672809, 'process_ns': 1132363958}
+2026-12-13T12:23:00.140293+00:00 {'iteration': 3, 'position': 2, 'config': 'off', 'exit': 0, 'fc_ns': 2104403961, 'bmm_ns': 76412458, 'gemm_ns': 2180816419, 'ops_ns': 2590697583, 'process_ns': 2711780835}
+2026-12-13T12:23:02.878138+00:00 {'iteration': 3, 'position': 3, 'config': 'pure', 'exit': 0, 'fc_ns': 2115523513, 'bmm_ns': 74571831, 'gemm_ns': 2190095344, 'ops_ns': 2612807407, 'process_ns': 2735394835}
+2026-12-13T12:23:04.051823+00:00 {'iteration': 4, 'position': 0, 'config': 'tile', 'exit': 0, 'fc_ns': 567745382, 'bmm_ns': 55706335, 'gemm_ns': 623451717, 'ops_ns': 1047298222, 'process_ns': 1171327208}
+2026-12-13T12:23:06.822187+00:00 {'iteration': 4, 'position': 1, 'config': 'pure', 'exit': 0, 'fc_ns': 2145299046, 'bmm_ns': 76027665, 'gemm_ns': 2221326711, 'ops_ns': 2644837523, 'process_ns': 2768201585}
+2026-12-13T12:23:07.996187+00:00 {'iteration': 4, 'position': 2, 'config': 'int8', 'exit': 0, 'fc_ns': 554081708, 'bmm_ns': 44322628, 'gemm_ns': 598404336, 'ops_ns': 1035848372, 'process_ns': 1171500042}
+2026-12-13T12:23:10.759794+00:00 {'iteration': 4, 'position': 3, 'config': 'off', 'exit': 0, 'fc_ns': 2126745911, 'bmm_ns': 74028586, 'gemm_ns': 2200774497, 'ops_ns': 2618434382, 'process_ns': 2760795209}
+pure {'fc_median_ms': 2130.4112795, 'fc_config_over_pure': 1.0, 'bmm_median_ms': 74.880958, 'bmm_config_over_pure': 1.0, 'gemm_median_ms': 2205.7110275, 'gemm_config_over_pure': 1.0, 'ops_median_ms': 2628.822465, 'ops_config_over_pure': 1.0, 'process_median_ms': 2751.79821, 'process_config_over_pure': 1.0}
+off {'fc_median_ms': 2115.574936, 'fc_config_over_pure': 0.9930359252024417, 'bmm_median_ms': 74.7148545, 'bmm_config_over_pure': 0.9977817658262331, 'gemm_median_ms': 2190.795458, 'gemm_config_over_pure': 0.9932377499527191, 'ops_median_ms': 2604.5659825, 'ops_config_over_pure': 0.9907728715716069, 'process_median_ms': 2729.110918, 'process_config_over_pure': 0.9917554666917238}
+int8 {'fc_median_ms': 517.586126, 'fc_config_over_pure': 0.24295127001086647, 'bmm_median_ms': 40.930894, 'bmm_config_over_pure': 0.5466128518280976, 'gemm_median_ms': 558.465395, 'gemm_config_over_pure': 0.25319064375943057, 'ops_median_ms': 967.4674585, 'ops_config_over_pure': 0.36802312494693323, 'process_median_ms': 1096.317938, 'process_config_over_pure': 0.3984005564128919}
+tile {'fc_median_ms': 546.451537, 'fc_config_over_pure': 0.25650048995621644, 'bmm_median_ms': 53.0660225, 'bmm_config_over_pure': 0.7086717894287624, 'gemm_median_ms': 599.487772, 'gemm_config_over_pure': 0.27178889914671744, 'ops_median_ms': 1006.4800215, 'ops_config_over_pure': 0.38286344357605756, 'process_median_ms': 1131.5918545, 'process_config_over_pure': 0.4112190531950379}
+PASS 2026-12-13T12:23:10.761282+00:00 20 runs including warmups, each checked against 5 x 358 original op outputs
+PASS time

@@ -1,0 +1,24 @@
+no manifest exit 1
+FAIL /var/folders/gw/3lsr5mls1g994ws0pw7kx7140000gn/T/tmp2sa0vg2n/manifest.json: [Errno 2] No such file or directory: '/var/folders/gw/3lsr5mls1g994ws0pw7kx7140000gn/T/tmp2sa0vg2n/manifest.json'
+clean pair exit 0
+host 4d3d905174e3e18a planned checker reference=True candidate=True
+PC manifest SHA-256 6d951cddbae69724b0bc9717d3fd43c556d0c39f991264183db065bfc496be5e
+PC vs reference: 0 / 1790 differing hashes or metadata
+PC vs candidate: 0 / 1790 differing hashes or metadata
+PASS 1790 masked live-prefix hashes and metadata match PC, 5/5 checks on both runs, candidate mock dispatch 50 FC and 16 BMM per sample
+dirty exit 1
+FAIL /var/folders/gw/3lsr5mls1g994ws0pw7kx7140000gn/T/tmp2sa0vg2n/manifest.json: candidate headers disagree with clean manifest
+wrong head exit 1
+FAIL /var/folders/gw/3lsr5mls1g994ws0pw7kx7140000gn/T/tmp2sa0vg2n/manifest.json: candidate headers disagree with clean manifest
+skip exit 1
+FAIL /var/folders/gw/3lsr5mls1g994ws0pw7kx7140000gn/T/tmp2sa0vg2n/candidate.log: planned sample 0: skip=0, expected 60
+partial exit 1
+FAIL /var/folders/gw/3lsr5mls1g994ws0pw7kx7140000gn/T/tmp2sa0vg2n/candidate.log: planned sample 0: partial=0, expected 3
+live op 328 exit 1
+host 4d3d905174e3e18a planned checker reference=True candidate=True
+PC manifest SHA-256 6d951cddbae69724b0bc9717d3fd43c556d0c39f991264183db065bfc496be5e
+PC vs reference: 0 / 1790 differing hashes or metadata
+PC vs candidate: 1 / 1790 differing hashes or metadata
+PC_FIRST_DIFF sample=0 op=178 pc=(328, 9, 125, 'deb59206') candidate=(328, 9, 125, 'deb59207')
+FIRST_DIFF sample=0 op=178 reference=(328, 9, 125, 'deb59206') candidate=(328, 9, 125, 'deb59207')
+Restage both images with --config planned --dump 0 178

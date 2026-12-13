@@ -1,0 +1,17 @@
+Platform/sw/models/bert_medium_int8.tflite: SHA-256 PASS (8cf3d6968b5d58fb2cef9fc25cbcfbf30cf7bbd950e1e7ceb0860980d204d07a)
+Platform/sw/models/public_testbench.h: SHA-256 PASS (445edf6218f8cfa78b66ba4cd8a1796a21531c70bfa62137a2f4e2b0f3c56fa6)
+Platform/sw/models/bert_stream_fe_profile.cc: SHA-256 PASS (b4be47efb011f8b8b614d3ccc56c20d79d73e667cbd82a2dad4267f7ebe69f14)
+Platform/sw/app/tflm_runner.cc: SHA-256 PASS (72494acfb7a7bc0e258ccc8c394cd9a39129bdb1dad57cdefa38ed3f4e968cca)
+Build /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo evidence /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/evidence/integration/native-final
+Building plain
+plain round 1 course checker 5/5
+plain round 2 course checker 5/5
+Building counters
+counters round 1 course checker 5/5
+counters round 2 course checker 5/5
+observed round 1 course checker 5/5
+observed round 2 course checker 5/5
+Building off
+off round 1 course checker 5/5
+off round 2 course checker 5/5
+PASS two rounds each, native L2 dispatch and observed/off 3580 outputs each

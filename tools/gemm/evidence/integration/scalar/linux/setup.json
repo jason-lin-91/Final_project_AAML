@@ -1,0 +1,32 @@
+{
+  "source": "9c7c49134a853b80d116131ead5d10c6efea70f6",
+  "baseline": "5ace82fd26a976fe0d868329087c823f4afa19cc",
+  "system": "Linux",
+  "release": "6.10.14-linuxkit",
+  "machine": "aarch64",
+  "compiler": "gcc (GCC) 11.5.0",
+  "model": "8cf3d6968b5d58fb2cef9fc25cbcfbf30cf7bbd950e1e7ceb0860980d204d07a",
+  "reference": "274892261f1aef0a2bb005a9825ae8874b1df2ba3ae851f441721fdc7239a8dd",
+  "start": "2026-12-13T12:22:31.648594+00:00",
+  "configs": [
+    "pure",
+    "off",
+    "int8",
+    "tile"
+  ],
+  "warmup": 1,
+  "rounds": 4,
+  "cases": 5,
+  "operators_per_case": 358,
+  "gemm_operators_per_case": 66,
+  "explicit_mock_simd": false,
+  "compiler_autovectorization": "default -O3",
+  "order": "Williams 4 treatments, fresh process per config, iteration 0 excluded",
+  "process_ns": "subprocess.run incl. launch, model+trace I/O, profile writes, validation, exit",
+  "ops_ns": "sum of operator bodies only",
+  "gemm_ns": "sum of FC + BMM bodies only",
+  "candidate": "cc32c284422a7853e26d358a16ea662d1936c3af78c74ba3b3be6e8735f14c85",
+  "candidate_build": "build_id=54c13f5c6971be23f47c34868f50bcdf8078dbcbe1d1a367aced4cdbfe39faad",
+  "pure": "2e4ab6558de6409d0fbecc366e7c2940e160331bb244cde2774caee164639e6a",
+  "pure_build": "build_id=015c90945dd4a57f485a38ee883f17a79d2a4fd753b524692b87307161359471"
+}

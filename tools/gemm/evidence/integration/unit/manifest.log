@@ -1,0 +1,24 @@
+test_clean_archives (__main__.ManifestTest) ... ok
+test_dirty_archives_and_dirty_header (__main__.ManifestTest) ... ok
+test_forged_pair_id (__main__.ManifestTest) ... ok
+test_forged_revision_even_with_recomputed_id (__main__.ManifestTest) ... ok
+test_incomplete_or_forged_files_even_with_recomputed_id (__main__.ManifestTest) ... ok
+test_missing_or_ambiguous_manifest (__main__.ManifestTest) ... ok
+test_mixed_headers (__main__.ManifestTest) ... ok
+test_planned_stage_headers (__main__.ManifestTest) ... ok
+test_wrong_fields (__main__.ManifestTest) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 6.247s
+
+OK
+$ python3 -B tools/gemm/board_suite.py compare --host tools/gemm/evidence/guard/scalar/reference.log tools/gemm/evidence/guard/scalar/candidate.log
+host 49773dbd01955ea6 handoff checker reference=True candidate=True
+PC manifest SHA-256 6d951cddbae69724b0bc9717d3fd43c556d0c39f991264183db065bfc496be5e
+PC vs reference: 0 / 1790 differing hashes or metadata
+PC vs candidate: 0 / 1790 differing hashes or metadata
+PASS 1790 output hashes and metadata match PC, 5/5 checks on both runs, candidate mock dispatch 50 FC and 16 BMM per sample
+exit 0
+$ python3 -B tools/gemm/board_suite.py compare --host tools/gemm/evidence/mock-board-host/all/reference.log tools/gemm/evidence/mock-board-host/all/candidate.log
+FAIL tools/gemm/evidence/mock-board-host/all/manifest.json: dirty overlay in manifest
+exit 1

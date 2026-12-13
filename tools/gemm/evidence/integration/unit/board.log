@@ -1,0 +1,14 @@
+test_archived_host_pairs (__main__.GuardTest) ... ok
+test_configuration_and_checker (__main__.GuardTest) ... ok
+test_dirty_and_substituted_head (__main__.GuardTest) ... ok
+test_disabled_or_inconsistent_counters (__main__.GuardTest) ... ok
+test_handoff (__main__.GuardTest) ... ok
+test_missing_duplicate_or_invalid_dispatch (__main__.GuardTest) ... ok
+test_other_presets_with_archived_pc_counters (__main__.GuardTest) ... ok
+test_pc_mismatch (__main__.GuardTest) ... ok
+test_riscv_parser_and_target_separation (__main__.GuardTest) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 7.434s
+
+OK

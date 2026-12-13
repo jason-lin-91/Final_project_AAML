@@ -1,0 +1,32 @@
+{
+  "source": "9c7c49134a853b80d116131ead5d10c6efea70f6",
+  "baseline": "5ace82fd26a976fe0d868329087c823f4afa19cc",
+  "system": "Darwin",
+  "release": "24.5.0",
+  "machine": "arm64",
+  "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+  "model": "8cf3d6968b5d58fb2cef9fc25cbcfbf30cf7bbd950e1e7ceb0860980d204d07a",
+  "reference": "274892261f1aef0a2bb005a9825ae8874b1df2ba3ae851f441721fdc7239a8dd",
+  "start": "2026-12-13T11:58:11.162612+00:00",
+  "configs": [
+    "pure",
+    "off",
+    "int8",
+    "tile"
+  ],
+  "warmup": 1,
+  "rounds": 4,
+  "cases": 5,
+  "operators_per_case": 358,
+  "gemm_operators_per_case": 66,
+  "explicit_mock_simd": false,
+  "compiler_autovectorization": "default -O3",
+  "order": "Williams 4 treatments, fresh process per config, iteration 0 excluded",
+  "process_ns": "subprocess.run incl. launch, model+trace I/O, profile writes, validation, exit",
+  "ops_ns": "sum of operator bodies only",
+  "gemm_ns": "sum of FC + BMM bodies only",
+  "candidate": "79d6bd13bf9dc12910b2496f6ff28a4767b02f2b1668f7fb882e0bc1e32f6646",
+  "candidate_build": "build_id=4a704b7af013c72dbf4f6a9936e995e5632353e499304b431baff2d810730d0f",
+  "pure": "d9cf1ac393a7acde5ae7e4bb50bebfeb7e9104778bf4e09f7f8686c3c687a0eb",
+  "pure_build": "build_id=39ff3e78cb78d5df71d9eb9f5a4a912069d8f55e533bfe50c05bd0f05ff3ffbe"
+}

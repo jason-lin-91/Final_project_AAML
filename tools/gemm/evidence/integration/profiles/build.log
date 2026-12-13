@@ -1,0 +1,16 @@
+Platform/sw/models/bert_medium_int8.tflite: SHA-256 PASS (8cf3d6968b5d58fb2cef9fc25cbcfbf30cf7bbd950e1e7ceb0860980d204d07a)
+Platform/sw/models/public_testbench.h: SHA-256 PASS (445edf6218f8cfa78b66ba4cd8a1796a21531c70bfa62137a2f4e2b0f3c56fa6)
+Platform/sw/models/bert_stream_fe_profile.cc: SHA-256 PASS (b4be47efb011f8b8b614d3ccc56c20d79d73e667cbd82a2dad4267f7ebe69f14)
+Platform/sw/app/tflm_runner.cc: SHA-256 PASS (72494acfb7a7bc0e258ccc8c394cd9a39129bdb1dad57cdefa38ed3f4e968cca)
+Build reference in /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/gemm-suite/release/reference
+Recording 5ace82f reference 5
+PASS reference 1790 op outputs
+Build candidate in /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/gemm-suite/release/candidate
+PASS minimal_l3 exit 0 /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/evidence/integration/profiles/minimal_l3.log
+PASS minimal exit 0 /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/evidence/integration/profiles/minimal.log
+PASS minimal_sparse exit 0 /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/evidence/integration/profiles/minimal_sparse.log
+PASS minimal_plan exit 0 /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/evidence/integration/profiles/minimal_plan.log
+PASS minimal_unique exit 0 /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/evidence/integration/profiles/minimal_unique.log
+PASS handoff exit 0 /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/evidence/integration/profiles/handoff.log
+PASS handoff_l3 exit 0 /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/evidence/integration/profiles/handoff_l3.log
+PASS 7 matched profiles, 5 x 358 operator bytes, L2 and L3 payloads and schedules

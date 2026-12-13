@@ -51,6 +51,12 @@ def main(root):
             total += sum(group)
         check(total == int(r['gemm_ns']) and sum(int(x['host_ns']) for x in data)
               == int(r['ops_ns']), tag+' time')
+        for key, ops in [('ffn1_ns', set(range(46, 341, 42))),
+                         ('late_ns', set(range(256, 341, 42))),
+                         ('qkv_ns', {x+42*l for l in range(8) for x in (17,20,28)})]:
+            subset = [int(x['host_ns']) for x in data
+                      if x['kind'] == 'FULLY_CONNECTED' and int(x['op']) in ops]
+            check(len(subset) == len(ops)*5 and sum(subset) == int(r[key]), tag+' '+key)
         log = files[tag+'.log']
         check('Total PASS: 5\nTotal FAIL: 0' in log and
               re.findall(r'^TRACE_OK sample=(\d+) ops=358$', log, re.M) == list('01234') and
@@ -67,12 +73,28 @@ def main(root):
     with (folder/'summary.csv').open() as f:
         summary = list(csv.DictReader(f))
     check([x['config'] for x in summary] == names, 'summary configs')
+    def values(name, key):
+        return [int(r[key]) for r in rows if r['config'] == name and int(r['iteration']) > 0]
+
     for row in summary:
         name = row['config']
         t = median(samples[name])
         ratio = median(samples['pure'])/t
-        check(t == float(row['gemm_ns']) and round(ratio,4) == float(row['host_gemm_ratio']), name)
-        print(f'{name} {t/1e6:.6f} ms, {ratio:.4f}x pure')
+        expected = {k: median(values(name,k)) for k in rows[0] if k.endswith('_ns')}
+        expected.update(min_gemm_ns=min(samples[name]), max_gemm_ns=max(samples[name]),
+                        host_gemm_ratio=round(ratio,4))
+        for group in ('gemm','ffn1','qkv'):
+            key = group+'_ns'
+            ref, target = values('fast64',key), values(name,key)
+            expected[group+'_vs_fast64'] = round(median(ref)/median(target),4)
+            expected[group+'_wins'] = sum(a>b for a,b in zip(ref,target))
+            expected[group+'_paired_median'] = round(median(a/b for a,b in zip(ref,target)),4)
+        check(set(row) == set(expected) | {'config'}, name+' columns')
+        for key, value in expected.items():
+            check(float(row[key]) == value, name+' '+key)
+        ops = median(values('pure','ops_ns')) / expected['ops_ns']
+        print(f'{name} {t/1e6:.6f} ms, {ratio:.4f}x pure, sum of all ops {ops:.4f}x')
+    print('PASS all summary.csv fields, including split groups and paired comparisons')
     for old, new in [('fast64','wide'), ('wide','wide_planner')]:
         pairs = [a/b for a,b in zip(samples[old], samples[new])]
         print(f'{new} vs {old}: median ratio {median(samples[old])/median(samples[new]):.5f}, '

@@ -246,6 +246,40 @@ void ffn_plans() {
   puts("PASS FFN full planner preserves chaining, partial producer/consumer overrides only its pair");
 }
 
+
+// The no-copy contract must leave the destination untouched. Test this
+// separately from the masked comparison, which intentionally cannot see it.
+void untouched_rows() {
+  constexpr int m = 125, k = 512;
+  static int8_t a[m*k], w[k*k], y[m*k];
+  gemm::Config cfg = {};
+  cfg.level = 2;
+  cfg.tile = 64;
+  cfg.plan = true;
+  assert(gemm::configure(cfg));
+  int layer = gemm::prepare_fc(1,2,w,nullptr,k,k,{0,0,7,1<<30,-1,-128,127});
+  gemm::set_planner([](int sample, int op, int head, gemm::Plan* out) {
+    assert(sample == plan.sample && op == plan.op && head == 0);
+    *out = plan;
+    return true;
+  });
+  for (int test = 0; test < 6; ++test) {
+    const int op = test == 0 ? 17 : test == 2 ? 59 : 328;
+    plan = {0,op,0,0,int(test!=0),nullptr,0,true};
+    if (test == 3) plan.count = 0;
+    if (test == 4) plan.preserved = a;
+    if (test == 5) plan.first = 1;
+    gemm::begin_sample(0);
+    gemm::begin_op(op);
+    memset(y, 0x55, sizeof(y));
+    gemm::fc(1,2,a,w,y,m,k,k,layer);
+    const int computed = test == 0 ? 0 : test == 1 ? 1 : m;
+    for (int i = 0; i < m*k; ++i) assert(y[i] == (i < computed*k ? 7 : 0x55));
+    assert(gm::stats().macs == uint64_t(computed)*k*k);
+  }
+  puts("PASS no-copy sentinel, row 0 and full fallback on invalid discard contracts");
+}
+
 void post_limit(int level, bool overflow) {
   gemm::Config cfg = {};
   cfg.tile = 1;
@@ -278,6 +312,7 @@ int main(int argc, char** argv) {
   center_cases();
   mixed_heads();
   ffn_plans();
+  untouched_rows();
   for (int level : {1,2,3}) post_limit(level, false);
   puts("PASS L1/L2/L3 output zero point saturates before narrowing");
 }

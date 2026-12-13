@@ -1,0 +1,63 @@
+Static checks only. No firmware built or run. No host/board probe execution. Board cycle costs 待量.
+Apple clang version 17.0.0 (clang-1700.0.13.5)
+Target: arm64-apple-darwin24.5.0
+Thread model: posix
+InstalledDir: /Library/Developer/CommandLineTools/usr/bin
+Python 3.9.6
+8c8305ec32dc95d2ca7f9e3908e17b14ae882b9d63551c9fdc242796f6aab1a2  tools/gemm/cost/probe.cc
+ef58006c42b86161ed1a514dc081e3ebeda0ff7e40935e1b07c7a83dd24bd66c  tools/gemm/cost/model.py
+8ac67c5bdb3d0b5981a40b19ddc2c39ee30cebb4cc4115d49c016979454842fd  tools/gemm/cost/README.md
+17361e759652c7ff4e933efc6c9b08b94a8da15e9f29d24201986b2bf0b85a6b  Platform/sw/app/perf.cc
+890ed448b1bbbe7cd2d8da65255081ec6332b10542183181226ff187db7cd655  Platform/sw/app/perf.h
+37f950b2b3d06549d1aef730d2e3be34413a7d71a235e4b799e130881adf75d4  Platform/sw/app/gemm_mock.cc
+aad9524bfb3b9c8736656a94c97372ccbb16419e49981a6502f788ecdea999cb  Platform/sw/app/gemm_mock.h
+e767e51ff7f6de9a64c9eb8e0dfa9aab1825dda531adbb34f8a498c1323591cc  Platform/sw/app/gemm_driver.cc
+15e29fb11b41cd71b6cdc630e239f8b5bd0ec9f683d4c294b2e625eb412367a7  Platform/sw/app/gemm_wire.h
++zsh:8> c++ '-std=c++11' -Wall -Wextra -Werror -O3 -fno-builtin '-DGEMM_MOCK=1' '-DGEMM_COST_PROBE=1' -DCFU_SOFTWARE_DEFINED -IPlatform/sw/app -isystem tflite-micro -isystem tflite-micro/third_party/gemmlowp -isystem tflite-micro/third_party/flatbuffers/include -isystem tflite-micro/third_party/ruy -fsyntax-only tools/gemm/cost/probe.cc Platform/sw/app/gemm_mock.cc Platform/sw/app/perf.cc
++zsh:9> python3 -B tools/gemm/cost/model.py --compare minimal handoff --compare handoff handoff_dead --compare fast64 fast64_dead
+DRY RUN — 量化、壓縮、列掃描、memcpy、軟體命令單位 cycles 均待量
+minimal -> handoff saved_device_macs=5275797632 extra_cpu_macs=2012672 extra_cpu5_cycles_est=待量 cpu5_delta_per_saved_mac=待量 other_cpu_and_device_cycles=待量
+handoff -> handoff_dead saved_device_macs=2957864448 extra_cpu_macs=0 extra_cpu5_cycles_est=待量 cpu5_delta_per_saved_mac=待量 other_cpu_and_device_cycles=待量
+fast64 -> fast64_dead saved_device_macs=2957864448 extra_cpu_macs=0 extra_cpu5_cycles_est=待量 cpu5_delta_per_saved_mac=待量 other_cpu_and_device_cycles=待量
+config,samples,level,quant_outputs,pack_bytes,probe_bytes,copy_bytes,commands,loads,device_macs,cpu_correction_macs,read_bytes,write_bytes,transpose_bytes,quant_cycles_est,pack_cycles_est,probe_cycles_est,copy_cycles_est,commands_cycles_est,cpu5_cycles_est,hw_extra_cycles,total_cycles,if_l3_saved_write_bytes,if_l3_added_bias_bytes,if_l3_saved_cpu_cycles_est,log_sha256
+minimal,5,2,30602570,0,0,0,7725,0,16369955840,0,519117120,122410280,5120000,待量,待量,待量,待量,待量,待量,待量,待量,91807710,1484840,待量,ad544404c712952ce1e4484fef52ab31a347a541179fa1acde83783f05c87ec9
+handoff,5,2,26216138,69849522,24947520,9820544,7176,0,11094158208,2012672,362358750,104864552,5120000,待量,待量,待量,待量,待量,待量,待量,待量,78648414,1423400,待量,c520147341fffba059e54b63af1055c17e21ad30a8fb5cda69a79fbf4f1b4c82
+handoff_dead,5,2,17038938,64738912,24272640,9185664,5056,0,8136293760,2012672,279048342,68155752,5120000,待量,待量,待量,待量,待量,待量,待量,待量,51116814,1126440,待量,a8e50ba6a4867028ab813afbdbbf11b6b04b4d4e576b26f6549935aa84972bff
+fast64,5,3,0,69849522,24947520,9820544,10331,3155,11094158208,2012672,134097817,26216138,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,5745af0d7535eaf46afbe6fb7cd7e2b7560a4e7e4e25c05fc4d4f3706b834496
+fast64_dead,5,3,0,64738912,24272640,9185664,7086,2030,8136293760,2012672,115332592,17038938,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,e385ff7c823043818510ddca30e16c3f2821d10619769e243c539365d61e92bb
+fastall,5,3,0,5888384,24947520,14940544,18861,2085,14833367424,2012672,732039850,15976138,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,adbb10758587afcb6820f4a245455b00122fce60927bca3e926effd2ffb044e1
+all,5,3,0,0,0,5120000,48170,4565,16369955840,0,754670440,20362570,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,8e00c8a4c08477accc57456499e46cc35e70030fd31c1ac445ede6f878fb1d78
+mix,5,3,0,88703922,24947520,9820544,10331,3155,9614005120,17741312,134097817,26216138,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,668e8d91d34413bd9da7e9f884dff9d2feb452af70890b095bae95152bc5c851
+wide,5,3,0,69849522,24947520,9820544,10331,3155,11094158208,2012672,134097817,26216138,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,0ca795a54e11f1fc59aa0b2b48923621d6a2a71343f923e08aa7fc55869ecbdb
+pure,5,0,0,0,0,0,0,0,0,0,0,0,不適用,不適用,不適用,不適用,不適用,不適用,不適用,不適用,待量,不適用,不適用,不適用,e0fe47eaa5aa05db6c8375a0bfd1463f55a4df9588fb8e46ed475371378e1293
+off,5,0,0,0,0,0,0,0,0,0,0,0,不適用,不適用,不適用,不適用,不適用,不適用,不適用,不適用,待量,不適用,不適用,不適用,c0d53d78685667cf7dff9ea0b84fef14ab5d4116b8e15a9083cb95ffa4d2b3cd
++zsh:10> python3 -B tools/gemm/cost/model.py --samples 25
+DRY RUN — 量化、壓縮、列掃描、memcpy、軟體命令單位 cycles 均待量
+config,samples,level,quant_outputs,pack_bytes,probe_bytes,copy_bytes,commands,loads,device_macs,cpu_correction_macs,read_bytes,write_bytes,transpose_bytes,quant_cycles_est,pack_cycles_est,probe_cycles_est,copy_cycles_est,commands_cycles_est,cpu5_cycles_est,hw_extra_cycles,total_cycles,if_l3_saved_write_bytes,if_l3_added_bias_bytes,if_l3_saved_cpu_cycles_est,log_sha256
+minimal,25,2,153012850,0,0,0,38625,0,81849779200,0,2595585600,612051400,25600000,待量,待量,待量,待量,待量,待量,待量,待量,459038550,7424200,待量,ad544404c712952ce1e4484fef52ab31a347a541179fa1acde83783f05c87ec9
+handoff,25,2,131134898,336968214,122091034,47074432,35887,0,55096275520,10550784,1799903609,524539592,25600000,待量,待量,待量,待量,待量,待量,待量,待量,393404694,7117000,待量,c520147341fffba059e54b63af1055c17e21ad30a8fb5cda69a79fbf4f1b4c82
+handoff_dead,25,2,85248898,312256256,118716634,43900032,25287,0,40330383424,10550784,1384092449,340995592,25600000,待量,待量,待量,待量,待量,待量,待量,待量,255746694,5632200,待量,a8e50ba6a4867028ab813afbdbbf11b6b04b4d4e576b26f6549935aa84972bff
+fast64,25,3,0,336968214,122091034,47074432,51664,15777,55096275520,10550784,662905764,131134898,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,5745af0d7535eaf46afbe6fb7cd7e2b7560a4e7e4e25c05fc4d4f3706b834496
+fast64_dead,25,3,0,312256256,118716634,43900032,35439,10152,40330383424,10550784,569500185,85248898,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,e385ff7c823043818510ddca30e16c3f2821d10619769e243c539365d61e92bb
+fastall,25,3,0,28673584,122091034,72674432,94312,10425,74117975104,10550784,3659744908,79934898,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,adbb10758587afcb6820f4a245455b00122fce60927bca3e926effd2ffb044e1
+all,25,3,0,0,0,25600000,240850,22825,81849779200,0,3773352200,101812850,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,8e00c8a4c08477accc57456499e46cc35e70030fd31c1ac445ede6f878fb1d78
+mix,25,3,0,431240214,122091034,47074432,51664,15777,47840776768,89193984,662905764,131134898,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,668e8d91d34413bd9da7e9f884dff9d2feb452af70890b095bae95152bc5c851
+wide,25,3,0,336968214,122091034,47074432,51664,15777,55096275520,10550784,662905764,131134898,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,0ca795a54e11f1fc59aa0b2b48923621d6a2a71343f923e08aa7fc55869ecbdb
+pure,25,0,0,0,0,0,0,0,0,0,0,0,不適用,不適用,不適用,不適用,不適用,不適用,不適用,不適用,待量,不適用,不適用,不適用,e0fe47eaa5aa05db6c8375a0bfd1463f55a4df9588fb8e46ed475371378e1293
+off,25,0,0,0,0,0,0,0,0,0,0,0,不適用,不適用,不適用,不適用,不適用,不適用,不適用,不適用,待量,不適用,不適用,不適用,c0d53d78685667cf7dff9ea0b84fef14ab5d4116b8e15a9083cb95ffa4d2b3cd
++zsh:11> python3 -B tools/gemm/cost/model.py --pc tools/gemm/evidence/mock-pc --profiles balanced,group64 --compare balanced group64
+DRY RUN — 量化、壓縮、列掃描、memcpy、軟體命令單位 cycles 均待量
+balanced -> group64 saved_device_macs=3739209216 extra_cpu_macs=0 extra_cpu5_cycles_est=待量 cpu5_delta_per_saved_mac=待量 other_cpu_and_device_cycles=待量
+config,samples,level,quant_outputs,pack_bytes,probe_bytes,copy_bytes,commands,loads,device_macs,cpu_correction_macs,read_bytes,write_bytes,transpose_bytes,quant_cycles_est,pack_cycles_est,probe_cycles_est,copy_cycles_est,commands_cycles_est,cpu5_cycles_est,hw_extra_cycles,total_cycles,if_l3_saved_write_bytes,if_l3_added_bias_bytes,if_l3_saved_cpu_cycles_est,log_sha256
+balanced,5,3,0,0,0,0,11050,3325,16369955840,0,277977960,30602570,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,e82f7e9af8805222aee03e76794f4a896a22a03a39bdba20a96928c4745e5de9
+group64,5,3,0,63961138,0,0,11120,3395,12630746624,0,145833047,30602570,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,b94fdb129326129f7aa0802ed8da0f36c3432f2d4851bb87edb6544fd2e92650
++zsh:12> python3 -B tools/gemm/cost/model.py --pc tools/gemm/evidence/fast/mock-pc --profiles packed32,rows32,reduce32 --compare packed32 rows32 --compare rows32 reduce32
+DRY RUN — 量化、壓縮、列掃描、memcpy、軟體命令單位 cycles 均待量
+packed32 -> rows32 saved_device_macs=1297486464 extra_cpu_macs=0 extra_cpu5_cycles_est=待量 cpu5_delta_per_saved_mac=待量 other_cpu_and_device_cycles=待量
+rows32 -> reduce32 saved_device_macs=239101952 extra_cpu_macs=2012672 extra_cpu5_cycles_est=待量 cpu5_delta_per_saved_mac=待量 other_cpu_and_device_cycles=待量
+config,samples,level,quant_outputs,pack_bytes,probe_bytes,copy_bytes,commands,loads,device_macs,cpu_correction_macs,read_bytes,write_bytes,transpose_bytes,quant_cycles_est,pack_cycles_est,probe_cycles_est,copy_cycles_est,commands_cycles_est,cpu5_cycles_est,hw_extra_cycles,total_cycles,if_l3_saved_write_bytes,if_l3_added_bias_bytes,if_l3_saved_cpu_cycles_est,log_sha256
+packed32,5,3,0,94377642,0,0,11850,3485,12371385856,0,154404541,30602570,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,011f6d87edecc5edeb5c46a55f5564e6d6c0bef123ee116870863daec59380bb
+rows32,5,3,0,95788178,23740224,9820544,11061,3245,11073899392,0,145148979,26216138,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,bc5e0a1ccccf4005a0a3415ae4cea360bc357862c800d618cb6e2e12942defe9
+reduce32,5,3,0,100266026,24947520,9820544,11061,3245,10834797440,2012672,142669311,26216138,0,待量,待量,待量,待量,待量,待量,待量,待量,不適用,不適用,不適用,21d9c9f5014ce448c4466490db0f23b4c929ea9012afb1c509e8af65aaf2f89e
++zsh:13> set +x
+PASS: syntax only and PC work-count model dry runs without UART coefficients.

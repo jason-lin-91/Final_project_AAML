@@ -1,0 +1,102 @@
+Linux-6.10.14-linuxkit-aarch64-with-glibc2.31
+$ gcc --version
+gcc (GCC) 11.5.0
+Copyright (C) 2021 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+$ g++ --version
+g++ (GCC) 11.5.0
+Copyright (C) 2021 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+$ sha256sum -c inputs.sha256
+source.tar: OK
+baseline.tar: OK
+linux.py: OK
+measure.py: OK
+l3.cc: OK
+l3.sh: OK
+$ tar xf /work/source.tar -C /tmp/replay/src
+$ tar xf /work/baseline.tar -C /tmp/replay/baseline
+compiler: ['g++', '-DGM_SCALAR_ONLY=1'] suite: ['pc_suite.py', '--out', '/tmp/replay/scalar25', '--configs', 'pure,off,int8,tile,handoff,fast64,fastall,wide,mix,portable,all,chain,lanes,resident,stream', '--cases', '25', '--jobs', '5', '--parallel', '2']
+Platform/sw/models/bert_medium_int8.tflite: SHA-256 PASS (8cf3d6968b5d58fb2cef9fc25cbcfbf30cf7bbd950e1e7ceb0860980d204d07a)
+Platform/sw/models/public_testbench.h: SHA-256 PASS (445edf6218f8cfa78b66ba4cd8a1796a21531c70bfa62137a2f4e2b0f3c56fa6)
+Platform/sw/models/bert_stream_fe_profile.cc: SHA-256 PASS (b4be47efb011f8b8b614d3ccc56c20d79d73e667cbd82a2dad4267f7ebe69f14)
+Platform/sw/app/tflm_runner.cc: SHA-256 PASS (72494acfb7a7bc0e258ccc8c394cd9a39129bdb1dad57cdefa38ed3f4e968cca)
+Build reference in /tmp/replay/src/Platform/build/gemm-suite/release/reference
+Recording 5ace82f reference 25
+PASS reference 8950 op outputs
+Build candidate in /tmp/replay/src/Platform/build/gemm-suite/release/candidate
+Build pure in /tmp/replay/src/Platform/build/gemm-suite/release/pure
+PASS pure exit 0 /tmp/replay/scalar25/pure.log
+PASS off exit 0 /tmp/replay/scalar25/off.log
+PASS int8 exit 0 /tmp/replay/scalar25/int8.log
+PASS tile exit 0 /tmp/replay/scalar25/tile.log
+PASS fast64 exit 0 /tmp/replay/scalar25/fast64.log
+PASS handoff exit 0 /tmp/replay/scalar25/handoff.log
+PASS fastall exit 0 /tmp/replay/scalar25/fastall.log
+PASS mix exit 0 /tmp/replay/scalar25/mix.log
+PASS wide exit 0 /tmp/replay/scalar25/wide.log
+PASS all exit 0 /tmp/replay/scalar25/all.log
+PASS portable exit 0 /tmp/replay/scalar25/portable.log
+PASS chain exit 0 /tmp/replay/scalar25/chain.log
+PASS lanes exit 0 /tmp/replay/scalar25/lanes.log
+PASS resident exit 0 /tmp/replay/scalar25/resident.log
+PASS stream exit 0 /tmp/replay/scalar25/stream.log
+compiler: ['g++', '-DGM_SCALAR_ONLY=1'] suite: ['pc_suite.py', '--out', '/tmp/replay/check', '--configs', 'pure,off,int8,tile', '--cases', '5', '--jobs', '5', '--parallel', '2']
+Platform/sw/models/bert_medium_int8.tflite: SHA-256 PASS (8cf3d6968b5d58fb2cef9fc25cbcfbf30cf7bbd950e1e7ceb0860980d204d07a)
+Platform/sw/models/public_testbench.h: SHA-256 PASS (445edf6218f8cfa78b66ba4cd8a1796a21531c70bfa62137a2f4e2b0f3c56fa6)
+Platform/sw/models/bert_stream_fe_profile.cc: SHA-256 PASS (b4be47efb011f8b8b614d3ccc56c20d79d73e667cbd82a2dad4267f7ebe69f14)
+Platform/sw/app/tflm_runner.cc: SHA-256 PASS (72494acfb7a7bc0e258ccc8c394cd9a39129bdb1dad57cdefa38ed3f4e968cca)
+Build reference in /tmp/replay/src/Platform/build/gemm-suite/release/reference
+Recording 5ace82f reference 5
+PASS reference 1790 op outputs
+Build candidate in /tmp/replay/src/Platform/build/gemm-suite/release/candidate
+Build pure in /tmp/replay/src/Platform/build/gemm-suite/release/pure
+PASS pure exit 0 /tmp/replay/check/pure.log
+PASS off exit 0 /tmp/replay/check/off.log
+PASS int8 exit 0 /tmp/replay/check/int8.log
+PASS tile exit 0 /tmp/replay/check/tile.log
+compiler: ['g++', '-march=armv8.2-a+dotprod'] suite: ['pc_suite.py', '--out', '/tmp/replay/neon25', '--configs', 'wide,fast64,mix,portable,all', '--cases', '25', '--jobs', '5', '--parallel', '2']
+Platform/sw/models/bert_medium_int8.tflite: SHA-256 PASS (8cf3d6968b5d58fb2cef9fc25cbcfbf30cf7bbd950e1e7ceb0860980d204d07a)
+Platform/sw/models/public_testbench.h: SHA-256 PASS (445edf6218f8cfa78b66ba4cd8a1796a21531c70bfa62137a2f4e2b0f3c56fa6)
+Platform/sw/models/bert_stream_fe_profile.cc: SHA-256 PASS (b4be47efb011f8b8b614d3ccc56c20d79d73e667cbd82a2dad4267f7ebe69f14)
+Platform/sw/app/tflm_runner.cc: SHA-256 PASS (72494acfb7a7bc0e258ccc8c394cd9a39129bdb1dad57cdefa38ed3f4e968cca)
+Build reference in /tmp/replay/src/Platform/build/gemm-suite/release/reference
+Recording 5ace82f reference 25
+PASS reference 8950 op outputs
+Build candidate in /tmp/replay/src/Platform/build/gemm-suite/release/candidate
+PASS fast64 exit 0 /tmp/replay/neon25/fast64.log
+PASS wide exit 0 /tmp/replay/neon25/wide.log
+PASS mix exit 0 /tmp/replay/neon25/mix.log
+PASS portable exit 0 /tmp/replay/neon25/portable.log
+PASS all exit 0 /tmp/replay/neon25/all.log
+PASS identical scalar and NEON 25-case reference manifests
+$ bash /work/l3.sh /tmp/replay
++ g++ --version
+g++ (GCC) 11.5.0
+Copyright (C) 2021 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
++ for mode in scalar neon
++ extra=(-UGM_SCALAR_ONLY)
++ [[ scalar == scalar ]]
++ extra=(-DGM_SCALAR_ONLY=1)
++ g++ -std=c++11 -O3 -ffp-contract=off -DCFU_SOFTWARE_DEFINED -DGEMM_MOCK=1 -IPlatform/sw/app -isystem tflite-micro -isystem tflite-micro/third_party/gemmlowp -isystem tflite-micro/third_party/flatbuffers/include -isystem tflite-micro/third_party/ruy -DGM_SCALAR_ONLY=1 /work/l3.cc Platform/sw/app/gemm_mock.cc Platform/sw/app/software_cfu.cc -o /tmp/replay/l3/scalar
++ /tmp/replay/l3/scalar
+xorshift32=0x62a41b7d panel=0 rounds=300000 n=4 m=1|4 k=1|17|64|65 shifts=-31..0
+PASS jobs=300000 values=1920000 low=596612 high=494173 interior=829215 zero_clamped=165522 fnv1a32=8ce043b0
++ for mode in scalar neon
++ extra=(-UGM_SCALAR_ONLY)
++ [[ neon == scalar ]]
+++ uname -s
++ [[ Linux == Linux ]]
++ extra+=(-march=armv8.2-a+dotprod)
++ g++ -std=c++11 -O3 -ffp-contract=off -DCFU_SOFTWARE_DEFINED -DGEMM_MOCK=1 -IPlatform/sw/app -isystem tflite-micro -isystem tflite-micro/third_party/gemmlowp -isystem tflite-micro/third_party/flatbuffers/include -isystem tflite-micro/third_party/ruy -UGM_SCALAR_ONLY -march=armv8.2-a+dotprod /work/l3.cc Platform/sw/app/gemm_mock.cc Platform/sw/app/software_cfu.cc -o /tmp/replay/l3/neon
++ /tmp/replay/l3/neon
+xorshift32=0x62a41b7d panel=1 rounds=300000 n=4 m=1|4 k=1|17|64|65 shifts=-31..0
+PASS jobs=300000 values=1920000 low=596612 high=494173 interior=829215 zero_clamped=76376 fnv1a32=8ce043b0
+PASS check

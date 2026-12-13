@@ -1,0 +1,12 @@
+mutated dirty
+host 49773dbd01955ea6 handoff checker reference=True candidate=True
+PC manifest SHA-256 6d951cddbae69724b0bc9717d3fd43c556d0c39f991264183db065bfc496be5e
+PC vs reference: 0 / 1790 differing hashes or metadata
+PC vs candidate: 0 / 1790 differing hashes or metadata
+PASS 1790 output hashes and metadata match PC, 5/5 checks on both runs, candidate mock dispatch 50 FC and 16 BMM per sample
+mutated head
+host 49773dbd01955ea6 handoff checker reference=True candidate=True
+PC manifest SHA-256 6d951cddbae69724b0bc9717d3fd43c556d0c39f991264183db065bfc496be5e
+PC vs reference: 0 / 1790 differing hashes or metadata
+PC vs candidate: 0 / 1790 differing hashes or metadata
+PASS 1790 output hashes and metadata match PC, 5/5 checks on both runs, candidate mock dispatch 50 FC and 16 BMM per sample

@@ -1,0 +1,78 @@
+PASS 52 runs including warmup, 1790 operators and 330 GEMMs per run, dispatch and round order
+pure 1054.965752 ms, 1.0000x pure, sum of all ops 1.0000x
+fast64 115.024935 ms, 9.1716x pure, sum of all ops 3.1793x
+wide 94.542104 ms, 11.1587x pure, sum of all ops 3.3373x
+wide_planner 93.979396 ms, 11.2255x pure, sum of all ops 3.3321x
+PASS all summary.csv fields, including split groups and paired comparisons
+wide vs fast64: median ratio 1.21665, paired median 1.22167, range 1.17428..1.26798, wins 12/12
+wide_planner vs wide: median ratio 1.00599, paired median 1.00296, range 0.96973..1.03914, wins 7/12
+Rechecking mac
+PASS check 4 configs x 5 cases x 358 ops, checker and dispatch
+PASS 20 fresh processes x 1790 operator records, including one warm-up per config
+pure FC+BMM ms 1788.3117905 all op ms 2313.244328 process ms 2527.5765625 pure/config GEMM 1.0
+off FC+BMM ms 1628.3474595 all op ms 2117.4355835 process ms 2294.0483125 pure/config GEMM 1.0982372220785843
+int8 FC+BMM ms 1090.4017025 all op ms 1606.942295 process ms 1781.6406875 pure/config GEMM 1.6400486044729006
+tile FC+BMM ms 1138.63636 all op ms 1656.4912675 process ms 1831.312916 pure/config GEMM 1.5705732341974394
+PASS scalar and NEON L3 logs, 300000 jobs / 1920000 values each
+Rechecking linux
+PASS check 4 configs x 5 cases x 358 ops, checker and dispatch
+PASS scalar25 15 configs x 25 cases x 358 ops, checker and dispatch
+PASS neon25 5 configs x 25 cases x 358 ops, checker and dispatch
+PASS 20 fresh processes x 1790 operator records, including one warm-up per config
+pure FC+BMM ms 2205.7110275 all op ms 2628.822465 process ms 2751.79821 pure/config GEMM 1.0
+off FC+BMM ms 2190.795458 all op ms 2604.5659825 process ms 2729.110918 pure/config GEMM 1.0068082894026158
+int8 FC+BMM ms 558.465395 all op ms 967.4674585 process ms 1096.317938 pure/config GEMM 3.9495930226795877
+tile FC+BMM ms 599.487772 all op ms 1006.4800215 process ms 1131.5918545 pure/config GEMM 3.679326135612988
+PASS scalar and NEON L3 logs, 300000 jobs / 1920000 values each
+plain round 1 course checker 5/5
+plain round 2 course checker 5/5
+counters round 1 course checker 5/5
+counters round 2 course checker 5/5
+observed round 1 course checker 5/5
+observed round 2 course checker 5/5
+off round 1 course checker 5/5
+off round 2 course checker 5/5
+PASS handoff_exact x25, skip=60 partial=3 checked=21907421/21907421 bytes per sample
+PASS handoff_poison x25, skip=60 partial=3 checked=17582669/21907421 bytes per sample
+PASS handoff_dead x25, skip=60 partial=3 checked=17582669/21907421 bytes per sample
+PASS handoff_qk x25, skip=60 partial=0 checked=18853421/21907421 bytes per sample
+PASS handoff_cls x25, skip=0 partial=3 checked=20636669/21907421 bytes per sample
+PASS fast64_exact x25, skip=60 partial=3 checked=21907421/21907421 bytes per sample
+PASS fast64_poison x25, skip=60 partial=3 checked=17582669/21907421 bytes per sample
+PASS fast64_dead x25, skip=60 partial=3 checked=17582669/21907421 bytes per sample
+PASS fast64_qk x25, skip=60 partial=0 checked=18853421/21907421 bytes per sample
+PASS fast64_cls x25, skip=0 partial=3 checked=20636669/21907421 bytes per sample
+PASS fastall_exact x25, skip=60 partial=3 checked=21907421/21907421 bytes per sample
+PASS fastall_poison x25, skip=60 partial=3 checked=17582669/21907421 bytes per sample
+PASS fastall_dead x25, skip=60 partial=3 checked=17582669/21907421 bytes per sample
+PASS fastall_qk x25, skip=60 partial=0 checked=18853421/21907421 bytes per sample
+PASS fastall_cls x25, skip=0 partial=3 checked=20636669/21907421 bytes per sample
+PASS all_exact x25, skip=60 partial=3 checked=21907421/21907421 bytes per sample
+PASS all_poison x25, skip=60 partial=3 checked=17582669/21907421 bytes per sample
+PASS all_dead x25, skip=60 partial=3 checked=17582669/21907421 bytes per sample
+PASS all_qk x25, skip=60 partial=0 checked=18853421/21907421 bytes per sample
+PASS all_cls x25, skip=0 partial=3 checked=20636669/21907421 bytes per sample
+PASS mix_exact x25, skip=60 partial=3 checked=21907421/21907421 bytes per sample
+PASS mix_poison x25, skip=60 partial=3 checked=17582669/21907421 bytes per sample
+PASS mix_dead x25, skip=60 partial=3 checked=17582669/21907421 bytes per sample
+PASS mix_qk x25, skip=60 partial=0 checked=18853421/21907421 bytes per sample
+PASS mix_cls x25, skip=0 partial=3 checked=20636669/21907421 bytes per sample
+PASS wide_exact x25, skip=60 partial=3 checked=21907421/21907421 bytes per sample
+PASS wide_poison x25, skip=60 partial=3 checked=17582669/21907421 bytes per sample
+PASS wide_dead x25, skip=60 partial=3 checked=17582669/21907421 bytes per sample
+PASS wide_qk x25, skip=60 partial=0 checked=18853421/21907421 bytes per sample
+PASS wide_cls x25, skip=0 partial=3 checked=20636669/21907421 bytes per sample
+PASS original checker, controls, 4 negative tests, 30 table variants and copy accounting
+PASS 7 matched profiles, 5 x 358 operator bytes, L2 and L3 payloads and schedules
+Traceback (most recent call last):
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/verify_review.py", line 120, in <module>
+    main()
+  File "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/verify_review.py", line 90, in main
+    require(result.stdout == (directory/'cost.csv').read_bytes(), 'workload table')
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1249, in read_bytes
+    with self.open(mode='rb') as f:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1242, in open
+    return io.open(self, mode, buffering, encoding, errors, newline,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1110, in _opener
+    return self._accessor.open(self, flags, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/evidence/integration/pc/cost.csv'

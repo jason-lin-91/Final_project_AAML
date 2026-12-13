@@ -1,0 +1,8 @@
+PASS 52 runs including warmup, 1790 operators and 330 GEMMs per run, dispatch and round order
+pure 1054.965752 ms, 1.0000x pure, sum of all ops 1.0000x
+fast64 115.024935 ms, 9.1716x pure, sum of all ops 3.1793x
+wide 94.542104 ms, 11.1587x pure, sum of all ops 3.3373x
+wide_planner 93.979396 ms, 11.2255x pure, sum of all ops 3.3321x
+PASS all summary.csv fields, including split groups and paired comparisons
+wide vs fast64: median ratio 1.21665, paired median 1.22167, range 1.17428..1.26798, wins 12/12
+wide_planner vs wide: median ratio 1.00599, paired median 1.00296, range 0.96973..1.03914, wins 7/12

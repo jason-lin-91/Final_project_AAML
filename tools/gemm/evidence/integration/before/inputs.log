@@ -1,0 +1,4 @@
+Platform/sw/models/bert_medium_int8.tflite: OK
+Platform/sw/models/public_testbench.h: OK
+Platform/sw/models/bert_stream_fe_profile.cc: OK
+Platform/sw/app/tflm_runner.cc: OK

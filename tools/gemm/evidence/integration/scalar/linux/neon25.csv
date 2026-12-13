@@ -1,0 +1,7 @@
+config,exit,result
+reference,0,PASS
+wide,0,PASS
+fast64,0,PASS
+mix,0,PASS
+portable,0,PASS
+all,0,PASS

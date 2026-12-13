@@ -1,0 +1,18 @@
+$ make TFLM_SRC_ROOT=/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tflite-micro config prepare-src
+PROJECT_CONFIG=project.mk
+TARGET_PREFIX=riscv64-unknown-elf
+MODEL_DIR=models
+MODEL_FILE=bert_medium_int8.tflite
+MODEL_PATH=models/bert_medium_int8.tflite
+MODEL_BASENAME=bert_medium_int8.tflite
+MODEL_PROFILE=bert_stream_fe
+MODEL_PROFILE_SRC=models/bert_stream_fe_profile.cc
+TFLM_MODEL_ENABLED=1
+APP_SRC_DIR=app
+PROJECT_SRC_DIR=project
+TFLM_PATCH_DIR=tflm_patches
+TENSOR_ARENA_SIZE=8000000
+USE_SOFTWARE_CFU=1
+BUILD_DIR=/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-tmbtdt6d/Platform/build/sw
+>> Copying TFLM source...
+>> Running compatibility fixes...

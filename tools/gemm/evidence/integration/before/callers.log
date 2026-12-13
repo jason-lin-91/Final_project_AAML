@@ -1,0 +1,36 @@
+9c7c49134a853b80d116131ead5d10c6efea70f6
+9c7c491:tools/gemm/board_trace.cc:43:  return gemm::configure(gemm::build_config());
+9c7c491:tools/gemm/board_trace.cc:53:  gemm::begin_sample(index);
+9c7c491:tools/gemm/board_trace.cc:59:  gemm::begin_op(op);
+9c7c491:tools/gemm/suite_main.cc:87:  gemm::begin_op(op);
+9c7c491:tools/gemm/suite_main.cc:132:  require(!record && gemm::configure(suffix ? base : argv[4]), "unknown config");
+9c7c491:tools/gemm/suite_main.cc:193:    gemm::begin_sample(sample);
+# sw/Makefile
+SHELL := /bin/bash
+TARGET_PREFIX ?= riscv64-unknown-elf
+CC      = $(TARGET_PREFIX)-gcc
+CXX     = $(TARGET_PREFIX)-g++
+OBJCOPY = $(TARGET_PREFIX)-objcopy
+MKDIR   = mkdir -p
+
+PROJECT_CONFIG ?= project.mk
+
+# --- Set Model ---
+MODEL_DIR ?= models
+MODEL_FILE ?=
+MODEL_PROFILE ?=
+TENSOR_ARENA_SIZE ?= 262144
+USE_SOFTWARE_CFU ?= 0
+# ------------------
+
+-include $(PROJECT_CONFIG)
+
+APP_EXTRA_SRCS ?=
+APP_DEFINES ?=
+
+void fc(int src, int dst, const int8_t* a, const int8_t* w, int8_t* y,
+        int m, int n, int k) {
+  const int i = c.fc++;
+  check(i < prepared && m > 0 && m <= kRows, "FC index");
+  Layer d = layers[i];
+  check(d.src == src && d.dst == dst && d.w == w && d.n == n && d.k == k,

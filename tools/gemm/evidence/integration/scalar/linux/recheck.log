@@ -1,0 +1,9 @@
+PASS check 4 configs x 5 cases x 358 ops, checker and dispatch
+PASS scalar25 15 configs x 25 cases x 358 ops, checker and dispatch
+PASS neon25 5 configs x 25 cases x 358 ops, checker and dispatch
+PASS 20 fresh processes x 1790 operator records, including one warm-up per config
+pure FC+BMM ms 2205.7110275 all op ms 2628.822465 process ms 2751.79821 pure/config GEMM 1.0
+off FC+BMM ms 2190.795458 all op ms 2604.5659825 process ms 2729.110918 pure/config GEMM 1.0068082894026158
+int8 FC+BMM ms 558.465395 all op ms 967.4674585 process ms 1096.317938 pure/config GEMM 3.9495930226795877
+tile FC+BMM ms 599.487772 all op ms 1006.4800215 process ms 1131.5918545 pure/config GEMM 3.679326135612988
+PASS scalar and NEON L3 logs, 300000 jobs / 1920000 values each

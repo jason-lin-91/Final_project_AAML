@@ -1,0 +1,8 @@
+DRY RUN — 量化、壓縮、列掃描、memcpy、軟體命令單位 cycles 均待量
+PASS minimal vs minimal_l3 same schedule counters, 5 samples
+PASS handoff vs handoff_l3 same schedule counters, 5 samples
+minimal -> minimal_l3 saved_device_macs=0 extra_cpu_macs=0 extra_cpu5_cycles_est=待量 cpu5_delta_per_saved_mac=不適用 other_cpu_and_device_cycles=待量
+minimal_plan -> minimal_sparse saved_device_macs=3739209216 extra_cpu_macs=0 extra_cpu5_cycles_est=待量 cpu5_delta_per_saved_mac=待量 other_cpu_and_device_cycles=待量
+minimal_sparse -> minimal_unique saved_device_macs=1297486464 extra_cpu_macs=0 extra_cpu5_cycles_est=待量 cpu5_delta_per_saved_mac=待量 other_cpu_and_device_cycles=待量
+minimal_unique -> handoff saved_device_macs=239101952 extra_cpu_macs=2012672 extra_cpu5_cycles_est=待量 cpu5_delta_per_saved_mac=待量 other_cpu_and_device_cycles=待量
+handoff -> handoff_l3 saved_device_macs=0 extra_cpu_macs=0 extra_cpu5_cycles_est=待量 cpu5_delta_per_saved_mac=不適用 other_cpu_and_device_cycles=待量

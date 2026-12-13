@@ -1,0 +1,22 @@
++ c++ --version
+Apple clang version 17.0.0 (clang-1700.0.13.5)
+Target: arm64-apple-darwin24.5.0
+Thread model: posix
+InstalledDir: /Library/Developer/CommandLineTools/usr/bin
++ for mode in scalar neon
++ extra=(-UGM_SCALAR_ONLY)
++ [[ scalar == scalar ]]
++ extra=(-DGM_SCALAR_ONLY=1)
++ c++ -std=c++11 -O3 -ffp-contract=off -DCFU_SOFTWARE_DEFINED -DGEMM_MOCK=1 -IPlatform/sw/app -isystem tflite-micro -isystem tflite-micro/third_party/gemmlowp -isystem tflite-micro/third_party/flatbuffers/include -isystem tflite-micro/third_party/ruy -DGM_SCALAR_ONLY=1 /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/scalar/l3.cc Platform/sw/app/gemm_mock.cc Platform/sw/app/software_cfu.cc -o /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/integration/new-l3/l3/scalar
++ /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/integration/new-l3/l3/scalar
+xorshift32=0x62a41b7d panel=0 rounds=300000 n=4 m=1|4 k=1|17|64|65 shifts=-31..0
+PASS jobs=300000 values=1920000 low=596612 high=494173 interior=829215 zero_clamped=165522 fnv1a32=8ce043b0
++ for mode in scalar neon
++ extra=(-UGM_SCALAR_ONLY)
++ [[ neon == scalar ]]
+++ uname -s
++ [[ Darwin == Linux ]]
++ c++ -std=c++11 -O3 -ffp-contract=off -DCFU_SOFTWARE_DEFINED -DGEMM_MOCK=1 -IPlatform/sw/app -isystem tflite-micro -isystem tflite-micro/third_party/gemmlowp -isystem tflite-micro/third_party/flatbuffers/include -isystem tflite-micro/third_party/ruy -UGM_SCALAR_ONLY /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/scalar/l3.cc Platform/sw/app/gemm_mock.cc Platform/sw/app/software_cfu.cc -o /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/integration/new-l3/l3/neon
++ /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/integration/new-l3/l3/neon
+xorshift32=0x62a41b7d panel=1 rounds=300000 n=4 m=1|4 k=1|17|64|65 shifts=-31..0
+PASS jobs=300000 values=1920000 low=596612 high=494173 interior=829215 zero_clamped=76376 fnv1a32=8ce043b0

@@ -1,0 +1,24 @@
+source=9c7c49134a853b80d116131ead5d10c6efea70f6
+started_utc=2026-12-13T11:56:03Z
+Darwin 24.5.0 arm64
+CC=cc -DGM_SCALAR_ONLY=1 CXX=c++ -DGM_SCALAR_ONLY=1
+Platform/sw/models/bert_medium_int8.tflite: SHA-256 PASS (8cf3d6968b5d58fb2cef9fc25cbcfbf30cf7bbd950e1e7ceb0860980d204d07a)
+Platform/sw/models/public_testbench.h: SHA-256 PASS (445edf6218f8cfa78b66ba4cd8a1796a21531c70bfa62137a2f4e2b0f3c56fa6)
+Platform/sw/models/bert_stream_fe_profile.cc: SHA-256 PASS (b4be47efb011f8b8b614d3ccc56c20d79d73e667cbd82a2dad4267f7ebe69f14)
+Platform/sw/app/tflm_runner.cc: SHA-256 PASS (72494acfb7a7bc0e258ccc8c394cd9a39129bdb1dad57cdefa38ed3f4e968cca)
+Build reference in /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/claude-timing/mac-arm64/src/Platform/build/gemm-suite/release/reference
+Recording 5ace82f reference 5
+PASS reference 1790 op outputs
+Build candidate in /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/claude-timing/mac-arm64/src/Platform/build/gemm-suite/release/candidate
+Build pure in /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/claude-timing/mac-arm64/src/Platform/build/gemm-suite/release/pure
+PASS pure exit 0 /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/claude-timing/mac-arm64/check/pure.log
+PASS off exit 0 /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/claude-timing/mac-arm64/check/off.log
+PASS int8 exit 0 /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/claude-timing/mac-arm64/check/int8.log
+PASS tile exit 0 /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/claude-timing/mac-arm64/check/tile.log
+config,exit,result
+reference,0,PASS
+pure,0,PASS
+off,0,PASS
+int8,0,PASS
+tile,0,PASS
+completed_utc=2026-12-13T11:58:10Z

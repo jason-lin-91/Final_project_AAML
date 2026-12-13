@@ -1,0 +1,13 @@
+dead op=17 byte=0 masked=True exit=0
+dead op=24 byte=0 masked=False exit=3 FIRST_DIFF sample=0 op=24 tensor=174 field=output byte=0 reference=0x7e candidate=0x7f
+dead op=66 byte=0 masked=False exit=3 FIRST_DIFF sample=0 op=66 tensor=216 field=output byte=0 reference=0x7f candidate=0x7e
+dead op=328 byte=511 masked=False exit=3 FIRST_DIFF sample=0 op=328 tensor=478 field=output byte=511 reference=0x97 candidate=0x96
+dead op=328 byte=512 masked=True exit=0
+dead op=330 byte=0 masked=False exit=3 FIRST_DIFF sample=0 op=330 tensor=480 field=output byte=0 reference=0x7e candidate=0x7f
+dead op=340 byte=2047 masked=False exit=3 FIRST_DIFF sample=0 op=340 tensor=490 field=output byte=2047 reference=0x81 candidate=0x80
+dead op=353 byte=0 masked=False exit=3 FIRST_DIFF sample=0 op=353 tensor=503 field=output byte=0 reference=0x9a candidate=0x9b
+poison op=341 byte=0 masked=False exit=3 FIRST_DIFF sample=0 op=341 tensor=491 field=output byte=0 reference=0x91 candidate=0x90
+exact op=18 byte=0 masked=False exit=3 FIRST_DIFF sample=0 op=18 tensor=168 field=output byte=0 reference=0xf9 candidate=0xf8
+qk op=328 byte=512 masked=False exit=3 FIRST_DIFF sample=0 op=328 tensor=478 field=output byte=512 reference=0x95 candidate=0x94
+cls op=17 byte=0 masked=False exit=3 FIRST_DIFF sample=0 op=17 tensor=167 field=output byte=0 reference=0xf9 candidate=0xf8
+PASS only explicitly dead regions may differ

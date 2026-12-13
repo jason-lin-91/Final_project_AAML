@@ -1,0 +1,6 @@
+config,exit,result
+reference,0,PASS
+pure,0,PASS
+off,0,PASS
+int8,0,PASS
+tile,0,PASS

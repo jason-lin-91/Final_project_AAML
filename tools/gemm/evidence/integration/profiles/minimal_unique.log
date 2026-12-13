@@ -1,0 +1,50 @@
+$ /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/gemm-suite/release/candidate/suite /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/sw/models/bert_medium_int8.tflite /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/gemm-suite/traces/ad72e4a184a90d83a8fd25c1ca80a08ecb0480022ae4f975cc03ebcc059667f4-5/outputs.bin /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/evidence/integration/profiles/minimal_unique-host.csv minimal_unique 5
+Profile: bert_medium_classifier
+Input profile: public text fixtures
+Output profile: golden outputs check, tolerance=0.000100
+Samples: 5
+config=minimal_unique cases=5 xorshift32_seed=0x41414d4c vocab=30522
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+GEMM sample=0 fc=50 bmm=16 qkv_fills=0 qkv_hits=0 ffn_pairs=0 deferred=0 direct=0 plan_calls=178 skip=0 partial=0 folded=37378 scans=16 removed=25106 pack_bytes=11167884 scratch_read=0 scratch_write=0 attention_rows=333 projection_rows=241 cpu_macs=0 probe_bytes=5202596 panel=0 commands=1435 read_bytes=72309473 write_bytes=20964872 macs=2212179008 a_bytes=34589793 b_bytes=37719680 bias_bytes=0 loads=0 k_chunks=9284 tap_bytes=0 post_bytes=26490770 copy_bytes=2017920 avoided_macs=1061812160
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+TRACE_OK sample=0 ops=358
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+GEMM sample=1 fc=50 bmm=16 qkv_fills=0 qkv_hits=0 ffn_pairs=0 deferred=0 direct=0 plan_calls=178 skip=0 partial=0 folded=37378 scans=16 removed=27096 pack_bytes=8867678 scratch_read=0 scratch_write=0 attention_rows=318 projection_rows=237 cpu_macs=0 probe_bytes=4934808 panel=0 commands=1435 read_bytes=70253934 write_bytes=20952840 macs=2145832832 a_bytes=33553134 b_bytes=36700800 bias_bytes=0 loads=0 k_chunks=9036 tap_bytes=0 post_bytes=26475730 copy_bytes=2029440 avoided_macs=1128158336
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+TRACE_OK sample=1 ops=358
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+GEMM sample=2 fc=50 bmm=16 qkv_fills=0 qkv_hits=0 ffn_pairs=0 deferred=0 direct=0 plan_calls=178 skip=0 partial=0 folded=37378 scans=16 removed=24407 pack_bytes=11968580 scratch_read=0 scratch_write=0 attention_rows=319 projection_rows=240 cpu_macs=0 probe_bytes=4682526 panel=0 commands=1435 read_bytes=73020291 write_bytes=20959240 macs=2234766528 a_bytes=34942723 b_bytes=38077568 bias_bytes=0 loads=0 k_chunks=9380 tap_bytes=0 post_bytes=26483730 copy_bytes=2010880 avoided_macs=1039224640
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+TRACE_OK sample=2 ops=358
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+GEMM sample=3 fc=50 bmm=16 qkv_fills=0 qkv_hits=0 ffn_pairs=0 deferred=0 direct=0 plan_calls=178 skip=0 partial=0 folded=37378 scans=16 removed=23214 pack_bytes=13353952 scratch_read=0 scratch_write=0 attention_rows=335 projection_rows=246 cpu_macs=0 probe_bytes=4730148 panel=0 commands=1435 read_bytes=74271067 write_bytes=20975624 macs=2275723968 a_bytes=35582683 b_bytes=38688384 bias_bytes=0 loads=0 k_chunks=9532 tap_bytes=0 post_bytes=26504210 copy_bytes=2015360 avoided_macs=998267200
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+TRACE_OK sample=3 ops=358
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+GEMM sample=4 fc=50 bmm=16 qkv_fills=0 qkv_hits=0 ffn_pairs=0 deferred=0 direct=0 plan_calls=178 skip=0 partial=0 folded=37378 scans=16 removed=17291 pack_bytes=20013580 scratch_read=0 scratch_write=0 attention_rows=405 projection_rows=255 cpu_macs=0 probe_bytes=4190146 panel=0 commands=1436 read_bytes=80265297 write_bytes=21011976 macs=2464757824 a_bytes=38536337 b_bytes=41728960 bias_bytes=0 loads=0 k_chunks=10270 tap_bytes=0 post_bytes=26549650 copy_bytes=1746944 avoided_macs=809233344
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+TRACE_OK sample=4 ops=358
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0

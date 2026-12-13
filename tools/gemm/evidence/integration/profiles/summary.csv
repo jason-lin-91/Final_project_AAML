@@ -1,0 +1,9 @@
+config,exit,result
+reference,0,PASS
+minimal,0,PASS
+minimal_l3,0,PASS
+minimal_plan,0,PASS
+minimal_sparse,0,PASS
+minimal_unique,0,PASS
+handoff,0,PASS
+handoff_l3,0,PASS

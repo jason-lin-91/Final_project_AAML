@@ -1,0 +1,168 @@
+{
+  "base": "5ace82fd26a976fe0d868329087c823f4afa19cc",
+  "head": "5989a448f19001f2519768e227a01c757cbeb5d2",
+  "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)\nTarget: arm64-apple-darwin24.5.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin\n",
+  "native_flow_sha256": "7b13a4b023bc5ed8efa9208aff322cd1f6a4cccccc65d7f96d52decb3484c0fb",
+  "trace_id": "a85723b19e1e9c5d3ff7e5d70a96c5049d37f9b6ea612fbfcb16b0c95fe7d98b-25",
+  "trace_sha256": "82d7797ec4a8b870e708a16613cdd0d00d26972ae7a45db8930d221e1591dcc6",
+  "pc_dir": "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/tools/gemm/evidence/integration/pc",
+  "reference_csv_sha256": "6d951cddbae69724b0bc9717d3fd43c556d0c39f991264183db065bfc496be5e",
+  "source_sha256": {
+    "Platform/sw/project.mk": "1f099ca3d3a87a1e7c93e85050badef57c839b2a8d38ec0f174c5a45551f005a",
+    "Platform/sw/Makefile": "c84c4a419108c9399bcce1edca91be1cdb380be959963ac87086843d47605192",
+    "Platform/sw/app/tflm_runner.cc": "72494acfb7a7bc0e258ccc8c394cd9a39129bdb1dad57cdefa38ed3f4e968cca",
+    "Platform/sw/project/tflm_ops.cc": "bf7301606475df6d9e2e9c4d3a8b6e5c2124d1a4b140eb4c8faabf05e831ba37",
+    "Platform/sw/app/software_cfu.cc": "f131516b23569914f332e2188e479c83d48b64e8be6059ce6aaba70fb34dfd41",
+    "Platform/build/sw/src/tensorflow/lite/micro/micro_graph.cc": "7b7d94d688bde87469cc0e48fa6a43de332f73a2096dedb5d7f99492752fce64",
+    "Platform/build/sw/generated/native_host.cc": "d2e66ac99d876ce491dbff15942c93362ff2306d2f74149c067bbe24dabf285d",
+    "Platform/sw/app/gemm_driver.cc": "e767e51ff7f6de9a64c9eb8e0dfa9aab1825dda531adbb34f8a498c1323591cc",
+    "Platform/sw/app/gemm_driver.h": "1ed1d220ba642ab7a010d2010ef6b5172c4cb6b17ece3ceee7b5f42d91f5ce66",
+    "Platform/sw/app/gemm_mock.cc": "37f950b2b3d06549d1aef730d2e3be34413a7d71a235e4b799e130881adf75d4",
+    "Platform/sw/app/gemm_mock.h": "aad9524bfb3b9c8736656a94c97372ccbb16419e49981a6502f788ecdea999cb",
+    "Platform/sw/app/gemm_node.h": "98c931dcb771a70eaa3a74f82fc2599991110a19bc2efdc8a3fcf28da99f7796",
+    "Platform/sw/app/gemm_plan.h": "c14b67bf977f70f53264a55e163d89095d9ec84fc349563616fa3852eee43d22",
+    "Platform/sw/app/gemm_switches.h": "349fc8a676d1b0217433e920b065281a70669de06b68c87a79f525905fd1e9b8",
+    "Platform/sw/app/gemm_wire.h": "15e29fb11b41cd71b6cdc630e239f8b5bd0ec9f683d4c294b2e625eb412367a7",
+    "Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/batch_matmul.h": "e8c124d1d00927e947c45690ab88fd040bbd0ee47b5283b20aef5abbac962072",
+    "Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/fully_connected.h": "ff38c38cd6d3e4d4556bf390557dc60253ff316566f801f946acca3a55c5df17",
+    "Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/gelu.h": "07c94c2cb8f3747cd1e04787efb77473d4985caa2ce89a0fd96eec0bbb4778d0",
+    "Platform/sw/tflm_patches/tensorflow/lite/micro/all_ops_resolver.cc": "1eb5947459b5a034671673e88595e16a0fec00edfe454cccbf325196834147bb",
+    "Platform/sw/tflm_patches/tensorflow/lite/micro/kernels/batch_matmul.cc": "481382d5f779ff421f803d8557d3c46e7e33f08f55ab4586a09d2c8d3673fe57",
+    "Platform/sw/tflm_patches/tensorflow/lite/micro/kernels/fully_connected.cc": "26328d389d1572bbc2755a5adc3f564debf61a5fe692dbf94291b4b5c54fa637",
+    "Platform/sw/tflm_patches/tensorflow/lite/micro/kernels/logistic_test.cc": "304850009da2d9ecc264392edb499758390d233f88d561b2e91fc63a159707eb",
+    "Platform/sw/tflm_patches/tensorflow/lite/micro/kernels/micro_ops.h": "b716f6032ce433bdad01ada8b25ffdde9db0a37de45a42f5fbab0492885ff728",
+    "Platform/sw/tflm_patches/tensorflow/lite/micro/kernels/softmax_test.cc": "ccf27c73accebb87b6086aa87525967cd189a5ebd4105b505824c81b746e985f",
+    "Platform/sw/tflm_patches/tensorflow/lite/micro/kernels/transpose.cc": "f6326844a17f32d0f1cd342ed659299b4e2571c0de608a476b843ba03b8900fd",
+    "Platform/sw/tflm_patches/tensorflow/lite/micro/micro_mutable_op_resolver.h": "8a31e4f056b621c6ae1c1fbb34e65dc437624c8f3588e34acde44a475b991797"
+  },
+  "binaries": {
+    "plain": "ab97f9a2710ae315867f2fb509786eaff19d849208967185291e3e85bd1ac800",
+    "counters": "6537eaf2d078eed9d178c1c660f94e58098736ea9a02ed7397a65eb67c0b2a58",
+    "observed": "1f8176c77db6b83d76e156bfc568b9c62423144d40631001b776e58ee0418610",
+    "off": "ac7e689c5882647ad9a0935ec9bf6b39eb1a9ab51fbc4fad86c8e9489a92ae93"
+  },
+  "flags": {
+    "plain": {
+      "app": [
+        "-DGEMM_MOCK=1",
+        "-DGEMM_LEVEL=2",
+        "-DGEMM_TILE=64",
+        "-DGEMM_FOLD=1",
+        "-DTFLM_MODEL_ENABLED=1",
+        "-DMODEL_NAME=\"bert_medium_int8.tflite\"",
+        "-DTENSOR_ARENA_SIZE=8000000",
+        "-DCFU_SOFTWARE_DEFINED",
+        "-I.",
+        "-Iapp",
+        "-Iproject",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/generated",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/flatbuffers/include",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/gemmlowp",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/ruy"
+      ],
+      "tflm": [
+        "-DGEMM_MOCK=1",
+        "-DGEMM_LEVEL=2",
+        "-DGEMM_TILE=64",
+        "-DGEMM_FOLD=1",
+        "-I.",
+        "-Iapp",
+        "-Iproject",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/generated",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/flatbuffers/include",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/gemmlowp",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/ruy"
+      ]
+    },
+    "counters": {
+      "app": [
+        "-DGEMM_MOCK=1",
+        "-DGEMM_LEVEL=2",
+        "-DGEMM_TILE=64",
+        "-DGEMM_FOLD=1",
+        "-DGEMM_AUTO_TRACE=1",
+        "-DTFLM_MODEL_ENABLED=1",
+        "-DMODEL_NAME=\"bert_medium_int8.tflite\"",
+        "-DTENSOR_ARENA_SIZE=8000000",
+        "-DCFU_SOFTWARE_DEFINED",
+        "-I.",
+        "-Iapp",
+        "-Iproject",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/generated",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/flatbuffers/include",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/gemmlowp",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/ruy"
+      ],
+      "tflm": [
+        "-DGEMM_MOCK=1",
+        "-DGEMM_LEVEL=2",
+        "-DGEMM_TILE=64",
+        "-DGEMM_FOLD=1",
+        "-DGEMM_AUTO_TRACE=1",
+        "-I.",
+        "-Iapp",
+        "-Iproject",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/generated",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/flatbuffers/include",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/gemmlowp",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/ruy"
+      ]
+    },
+    "off": {
+      "app": [
+        "-DTFLM_MODEL_ENABLED=1",
+        "-DMODEL_NAME=\"bert_medium_int8.tflite\"",
+        "-DTENSOR_ARENA_SIZE=8000000",
+        "-DCFU_SOFTWARE_DEFINED",
+        "-I.",
+        "-Iapp",
+        "-Iproject",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/generated",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/flatbuffers/include",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/gemmlowp",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/ruy"
+      ],
+      "tflm": [
+        "-I.",
+        "-Iapp",
+        "-Iproject",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/generated",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/flatbuffers/include",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/gemmlowp",
+        "-I/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/src/third_party/ruy"
+      ]
+    }
+  },
+  "results": {
+    "plain": {
+      "exit": 0,
+      "command": "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/plain/plain /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/sw/models/bert_medium_int8.tflite",
+      "log_sha256": "c38a41bd1af2a3976706923678b478bde7985a201ab5cc28b54fee82e8793c11",
+      "passed": true
+    },
+    "counters": {
+      "exit": 0,
+      "command": "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/counters/counters /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/sw/models/bert_medium_int8.tflite",
+      "log_sha256": "41d2e2b5c2e21fbc9c1eaa2606f7b9b643d130af021214500e1ffe04b41ac09f",
+      "passed": true
+    },
+    "observed": {
+      "exit": 0,
+      "command": "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/counters/observed /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/sw/models/bert_medium_int8.tflite /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/gemm-suite/traces/a85723b19e1e9c5d3ff7e5d70a96c5049d37f9b6ea612fbfcb16b0c95fe7d98b-25/outputs.bin",
+      "log_sha256": "7c58466acfa12424e82f68760c857a60518466682efacb10ccda36a360668ac8",
+      "passed": true
+    },
+    "off": {
+      "exit": 0,
+      "command": "/Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/build/sw/off/off /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/native-lofnc_fo/Platform/sw/models/bert_medium_int8.tflite /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/Final_project_AAML/Platform/build/gemm-suite/traces/a85723b19e1e9c5d3ff7e5d70a96c5049d37f9b6ea612fbfcb16b0c95fe7d98b-25/outputs.bin",
+      "log_sha256": "63db3c29ef2f7a3db8ff2c1eafe7c9afc646f413283c96a2c19819221777de8d",
+      "passed": true
+    }
+  }
+}

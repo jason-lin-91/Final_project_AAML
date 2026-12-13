@@ -1,0 +1,10 @@
+Assertion failed: (sample == 9 && op == 17 && head == 0), function provide, file driver_test.cc, line 19.
+PASS L1 planner full, skip, row 0, row 1, invalid fallback
+PASS L2 planner full, skip, row 0, row 1, invalid fallback
+PASS L3 planner full, skip, row 0, row 1, invalid fallback
+PASS FC all constant, collision, nonconsecutive duplicate, all unique, folded and raw bias
+PASS BMM equal input rows use separate RHS and separate maps for each head
+PASS FFN1 signed mode ties, both clipping directions, full int8 range, folded and raw bias
+PASS mixed BMM plans in original coordinates plus dedup on the other head
+PASS FFN full planner preserves chaining, partial producer/consumer overrides only its pair
+tools/gemm/run_driver_tests.sh: line 13: 64322 Abort trap: 6              "$build/driver_test"
