@@ -187,7 +187,7 @@ FFN1 = set('resident_jobs lane_jobs clamped skipped_macs centered residual_zeros
 
 
 def check_dispatch(line, config, sample):
-    """Validate the pinned public model's counters without assuming a planner call count."""
+    """Validate the pinned public model's dispatch and workload counters."""
     flags = switches(config)
     fields = COMMON.copy()
     if flags.get('UNIQUE'):
@@ -214,6 +214,13 @@ def check_dispatch(line, config, sample):
     pairs = 8 * flags['FFN']
     scans = flags['SPARSE'] * (8 - pairs) * (1 + 124 // flags['SPARSE_ROWS'])
     l2 = flags['LEVEL'] == 2
+    # Current firmware queries once per FC/head. Archived presets counted
+    # each sparse group separately and did not consult the chained FFN pair.
+    plans = {178} if flags['PLAN'] else {0}
+    if flags['PLAN'] and config != 'handoff':
+        plans.add(178 - 2 * pairs + max(0, scans - 8))
+    if counts['plan_calls'] not in plans:
+        raise ValueError(f"unexpected plan_calls={counts['plan_calls']} for {config}")
     # FC and BMM output elements before restoring repeated rows. The FFN tap
     # accounts separately for outputs written to scratch instead of memory.
     outputs = 8 * 125 * (5 * 512 + 2048) + 512 + 2 + 8 * 8 * 125 * (125 + 64)

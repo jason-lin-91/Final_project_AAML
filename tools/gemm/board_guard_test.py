@@ -86,7 +86,7 @@ class GuardTest(unittest.TestCase):
             PLAN=1, WEIGHTS=0, SPARSE=1, SPARSE_ROWS=64, UNIQUE=1, CONSTANT=1, PANEL=0))
         text = synthetic('handoff', handoff_rows())
         self.check(text, ok=True, config='handoff')
-        for key in ('direct', 'loads', 'post_bytes', 'scratch_read', 'panel'):
+        for key in ('direct', 'loads', 'post_bytes', 'scratch_read', 'panel', 'plan_calls'):
             with self.subTest(key=key):
                 self.check(re.sub(rf' {key}=\d+', f' {key}={int(key != "post_bytes")}', text, 1))
 
@@ -102,7 +102,7 @@ class GuardTest(unittest.TestCase):
                 self.check(CANDIDATE.replace(row, change))
 
     def test_disabled_or_inconsistent_counters(self):
-        for key in ('fc', 'bmm', 'commands', 'k_chunks', 'direct', 'qkv_hits', 'loads',
+        for key in ('fc', 'bmm', 'commands', 'k_chunks', 'direct', 'plan_calls', 'qkv_hits', 'loads',
                     'folded', 'scans', 'macs', 'read_bytes', 'write_bytes', 'projection_rows'):
             with self.subTest(key=key):
                 self.check(re.sub(rf' {key}=\d+', f' {key}=0', CANDIDATE, 1))
