@@ -1,0 +1,12 @@
+config,exit,result
+reference,0,PASS
+wide,0,PASS
+stream,0,PASS
+mix,0,PASS
+portable,0,PASS
+chain,0,PASS
+handoff,0,PASS
+handoff_planner,0,PASS
+wide_planner,0,PASS
+mix_planner,0,PASS
+chain_planner,0,PASS

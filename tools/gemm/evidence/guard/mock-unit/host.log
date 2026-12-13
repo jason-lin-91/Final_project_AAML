@@ -1,0 +1,124 @@
+Apple clang version 17.0.0 (clang-1700.0.13.5)
+Target: arm64-apple-darwin24.5.0
+Thread model: posix
+InstalledDir: /Library/Developer/CommandLineTools/usr/bin
+Base flags -std=c++11 -Wall -Wextra -Werror -IPlatform/sw/app -isystem tflite-micro -isystem tflite-micro/third_party/gemmlowp -isystem tflite-micro/third_party/flatbuffers/include -isystem tflite-micro/third_party/ruy -DCFU_SOFTWARE_DEFINED
+eeccc8eb13a4d84286d658215d79800fb82b44fc72b11346b65787732474aa2e  tools/gemm/run_mock_tests.sh
+19b7ccc2b1d08ac8328dc8bd5a57d3366b821a0440327e529db5f140d1286d1c  tools/gemm/mock_test.cc
+af7183848d1218de0f169acbad638dcf7e078f3365a3161d3adfbf62ddc7aad6  tools/gemm/evidence/interface_examples.json
+05ffcb383369c7224d3ee87a3b466264ae7b1ed0471a8676ec4c1dd961c28529  Platform/sw/app/cfu.h
+9645f72b44732b934e1e1624f5e312a9c241e0381ddb5fc14648bda89e4deb2c  Platform/sw/app/gemm_mock.h
+4cd63e59b974509a7a05ba6021a8e9c90d333e808ad151a09b7ed85b317d7fe0  Platform/sw/app/gemm_mock.cc
+f131516b23569914f332e2188e479c83d48b64e8be6059ce6aaba70fb34dfd41  Platform/sw/app/software_cfu.cc
+Platform/sw/models/bert_medium_int8.tflite: OK
+Platform/sw/models/public_testbench.h: OK
+Platform/sw/models/bert_stream_fe_profile.cc: OK
+Platform/sw/app/tflm_runner.cc: OK
+PASS: default-off CFU
+Testing host with -DGEMM_MOCK=1 -O3
+PASS: original CFU, 32 strided/tail/zero-point cases x L1/L2/L3, counts
+PASS: TFLM signed rounding and L1 rd values -1, 0, 1
+PASS: CPU requantization bounds, shifts, zero point saturation and invalid parameters
+PASS: scratch persistence, tap, invalidate, staged FFN, resident weights
+PASS: panel active=1, 528 strided/tail L1/L2/L3 cases, rounding and overflow guards
+PASS: FFN1 SIMD=0, tails, sparse MACs, short slots, clamp thresholds
+PASS: FFN1 SIMD=1, tails, sparse MACs, short slots, clamp thresholds
+EXPECTED REJECTION: missing publish
+EXPECTED REJECTION: missing publish
+EXPECTED REJECTION: synchronization range capacity
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: invalid byte range
+EXPECTED REJECTION: scratch requires load/tap
+PASS: no tap into pending output, partial acquire boundaries and CPU destinations
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: load capacity
+EXPECTED REJECTION: scratch data missing
+EXPECTED REJECTION: scratch bounds
+EXPECTED REJECTION: scratch requires load/tap
+EXPECTED REJECTION: invalid byte range
+EXPECTED REJECTION: invalid scratch slot
+EXPECTED REJECTION: matrix dimensions
+EXPECTED REJECTION: matrix dimensions
+EXPECTED REJECTION: stride
+EXPECTED REJECTION: quantization parameters
+EXPECTED REJECTION: requant overflow
+EXPECTED REJECTION: in-place operand
+EXPECTED REJECTION: bad command descriptor
+EXPECTED REJECTION: opcode/level mismatch
+PASS: synchronization, capacity, range, parameter and protocol failures
+Testing scalar with -DGEMM_MOCK=1 -O3 -DGM_SCALAR_ONLY=1
+PASS: original CFU, 32 strided/tail/zero-point cases x L1/L2/L3, counts
+PASS: TFLM signed rounding and L1 rd values -1, 0, 1
+PASS: CPU requantization bounds, shifts, zero point saturation and invalid parameters
+PASS: scratch persistence, tap, invalidate, staged FFN, resident weights
+PASS: panel active=0, 528 strided/tail L1/L2/L3 cases, rounding and overflow guards
+PASS: FFN1 SIMD=0, tails, sparse MACs, short slots, clamp thresholds
+PASS: FFN1 SIMD=0, tails, sparse MACs, short slots, clamp thresholds
+EXPECTED REJECTION: missing publish
+EXPECTED REJECTION: missing publish
+EXPECTED REJECTION: synchronization range capacity
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: invalid byte range
+EXPECTED REJECTION: scratch requires load/tap
+PASS: no tap into pending output, partial acquire boundaries and CPU destinations
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: load capacity
+EXPECTED REJECTION: scratch data missing
+EXPECTED REJECTION: scratch bounds
+EXPECTED REJECTION: scratch requires load/tap
+EXPECTED REJECTION: invalid byte range
+EXPECTED REJECTION: invalid scratch slot
+EXPECTED REJECTION: matrix dimensions
+EXPECTED REJECTION: matrix dimensions
+EXPECTED REJECTION: stride
+EXPECTED REJECTION: quantization parameters
+EXPECTED REJECTION: requant overflow
+EXPECTED REJECTION: in-place operand
+EXPECTED REJECTION: bad command descriptor
+EXPECTED REJECTION: opcode/level mismatch
+PASS: synchronization, capacity, range, parameter and protocol failures
+Testing sanitized with -DGEMM_MOCK=1 -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+PASS: original CFU, 32 strided/tail/zero-point cases x L1/L2/L3, counts
+PASS: TFLM signed rounding and L1 rd values -1, 0, 1
+PASS: CPU requantization bounds, shifts, zero point saturation and invalid parameters
+PASS: scratch persistence, tap, invalidate, staged FFN, resident weights
+PASS: panel active=1, 528 strided/tail L1/L2/L3 cases, rounding and overflow guards
+PASS: FFN1 SIMD=0, tails, sparse MACs, short slots, clamp thresholds
+PASS: FFN1 SIMD=1, tails, sparse MACs, short slots, clamp thresholds
+EXPECTED REJECTION: missing publish
+EXPECTED REJECTION: missing publish
+EXPECTED REJECTION: synchronization range capacity
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: invalid byte range
+EXPECTED REJECTION: scratch requires load/tap
+PASS: no tap into pending output, partial acquire boundaries and CPU destinations
+EXPECTED REJECTION: missing acquire
+EXPECTED REJECTION: load capacity
+EXPECTED REJECTION: scratch data missing
+EXPECTED REJECTION: scratch bounds
+EXPECTED REJECTION: scratch requires load/tap
+EXPECTED REJECTION: invalid byte range
+EXPECTED REJECTION: invalid scratch slot
+EXPECTED REJECTION: matrix dimensions
+EXPECTED REJECTION: matrix dimensions
+EXPECTED REJECTION: stride
+EXPECTED REJECTION: quantization parameters
+EXPECTED REJECTION: requant overflow
+EXPECTED REJECTION: in-place operand
+EXPECTED REJECTION: bad command descriptor
+EXPECTED REJECTION: opcode/level mismatch
+PASS: synchronization, capacity, range, parameter and protocol failures
+PASS: FC input parameters, L1/L2 dot + L3 quantized output
+PASS: BMM_single_head input parameters, L1/L2 dot + L3 quantized output

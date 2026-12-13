@@ -1,0 +1,3 @@
+5 samples, min32 work 7723351858 vs dense 5242880000
+25 samples, min32 work 38547522617 vs dense 26214400000
+PASS independent counts, bit bounds, prior schedules, sanitizers

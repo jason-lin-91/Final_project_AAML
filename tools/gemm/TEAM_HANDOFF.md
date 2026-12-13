@@ -4,13 +4,21 @@
 
 原版和 [mock 測試向量](evidence/mock-unit/vectors.json)已對齊，完整模型的[逐 op 檢查](REPORT.md)也已在 PC 驗證。硬體指令、容量和分支仍待雙方確認。本次沒有合併。現行 [mock 合約](MOCK.md)的 stride 單位是元素，以下硬體提案用 bytes，轉接時 L2 的 int32 列距要乘 4。
 
-## 第三輪對接補充
+## 第一次對接用 handoff
 
-[FFN1 和 QKV 主機測試](FFN1.md)裡，wide 的 8×8 向量內圈只加速 Mac。與組員第一次合併沿用原本的完整 K 和 int32 回傳，先確認 125 列可以切成 64、61 兩塊，尾列不會多寫。接著才測 [reduce64 的可攜做法](FAST.md)，實際 tile 要按硬體容量調整。若後端只能固定時間跑滿每個 tile，先關閉 FFN1 的 center 和 skip。若能省掉零項週期，再以 op 256、298、340 對照普通矩陣與差額矩陣，從 CPU 準備輸入起算至拿到完整輸出為止。用相同的 int32 後處理與逐 byte 驗證，避免重複加上修正過的 bias。
+先用 [handoff 設定](board_suite.py)做軟體對照。A 是 M×K、B 是 N×K，硬體只回傳 int32 內積，CPU 加 bias、量化、寫出 int8。每個 tile 最大 64×64，完整跑完 K。不依賴預載命令、片上槽位或直接讀 K×N。這些是待確認的需求，[本機紀錄](evidence/guard/scalar/recheck.log)只驗到軟體。L2 一塊 64×64 輸出需要 16,384 bytes，實際可用容量和對齊請先與 RTL 端核對。
+
+注意 `handoff` 啟用了 bias folding。FC 在權重零點為 0 時可把輸入零點的補償移入 bias。硬體請用**命令內的 zA、zB 和實際 K** 做下方 D，別再扣模型裡的原始零點。若先用[兩個小向量](evidence/interface_examples.json)對答案，直接用向量的參數。正式模型的壓縮會改變送進去的矩陣，請先比每一命令的 D，再比還原後的 Y。
+
+少算表以原始列號查詢。每筆 50 個 FC、16 個 BMM 各 8 個 head，共 178 次決策。先比無 callback 與回傳 false 的 callback，命令數和乘加數應相同。之後才加部分列計畫，略過列的值須有正確來源，若無法保證就回傳 false。[介面和保存區壽命](../../Platform/sw/app/gemm_driver.h) · [測試結果](GUARD.md)
+
+## 進階選項
+
+[FFN1 和 QKV 主機測試](FFN1.md)裡，wide 的 8×8 向量內圈只加速 Mac。與組員第一次合併沿用原本的完整 K 和 int32 回傳，先確認 125 列可以切成 64、61 兩塊，尾列不會多寫。只有 RTL 能回 int8、直接讀 K×N 的 B 並支援預載與片上重用，才測 [reduce64](FAST.md)。實際 tile 要按硬體容量調整。若後端只能固定時間跑滿每個 tile，先關閉 FFN1 的 center 和 skip。若能省掉零項週期，再以 op 256、298、340 對照普通矩陣與差額矩陣，從 CPU 準備輸入起算至拿到完整輸出為止。用相同的 int32 後處理與逐 byte 驗證，避免重複加上修正過的 bias。
 
 ## 可以直接貼到群組
 
-> 我這邊接 50 個 FC 和 16 個 BMM 的 driver。第一版我給 A、B 的地址、尺寸、stride 和 zero point，硬體跑完整個 K，把 int32 內積寫回，bias 和轉 int8 先由我處理。先讓軟體跟 RTL 對同一份 2×3 輸出，然後測 125 的尾端和 K=2048。
+> 我這邊接 50 個 FC 和 16 個 BMM 的 driver。第一版先用 handoff，A 擺 M×K、B 擺 N×K。我給地址、尺寸、byte stride 和 zero point，硬體跑完整個 K，把 int32 內積寫回，bias 和轉 int8 先由我處理。先讓軟體跟 RTL 對同一份 2×3 輸出，然後測 125 的尾端和 K=2048。
 > 硬體端能先回覆你目前的 branch／commit、已有指令表、A/B/C 各能放幾 bytes、對齊限制、一次能算多大，以及 done 是否保證最後一筆寫回已完成嗎？有現成介面我來寫轉接。
 > 少算表這邊請先給我一份「全算」範例，約定 op 編號、哪些列有效、下游哪些值還會讀。先讓完整版過，再開少算。大家先別一起改同一份 kernel，合併用獨立整合分支，每次只接一個功能。
 
@@ -43,7 +51,7 @@ Y[i,j] = clamp(TFLM_MultiplyByQuantizedMultiplier(S[i,j], multiplier, shift) + z
 | 工作描述 | `version, mode, A, B, dst, M, N, K, strideA, strideB, strideDst, zA, zB`。位址與 stride 以 byte 表示。板上位址 32 bits，Mac mock 保留完整指標。數值及尺寸欄位用 32 bits，zero point 有號。 |
 | 擴充到 Y | 加 `bias_addr, has_bias, multiplier, shift, zY, lo, hi`，由 driver 帶入原版參數。未支援 Y 就回 D。 |
 | 命令與版本 | 優先沿用組員現有指令。若尚未定，建議一個查版本指令和一個同步執行指令，後者以 rs1 傳描述表位址、rs2 傳長度，rd 回狀態。雙方確認 funct3／funct7、欄位順序、位元寬、對齊和錯誤碼後，用同一份表產生 C 與 RTL 常數。不可覆蓋[原示範指令](../../Platform/sw/app/cfu.h#L8)。 |
-| 切塊 | M、N 可由軟體分塊，stride 保留原矩陣列距。優先由 NPU 在片內迴圈跑完 K。若 K 必須分次送，另約 `first / continue / last` 與累加緩衝識別碼。第一塊清零，末塊才寫出。不合法參數在發送前攔截。 |
+| 切塊 | M、N 可由軟體分塊，stride 依送入的實體緩衝。L2 的 D 暫存區每列緊密排列，列距為本塊有效欄數 × 4 bytes，CPU 後處理才寫回原 Y 的列距。優先由 NPU 在片內迴圈跑完 K。若 K 必須分次送，另約 `first / continue / last` 與累加緩衝識別碼。第一塊清零，末塊才寫出。不合法參數在發送前攔截。 |
 | 尾端與同步 | 越界 lane 禁止讀寫，若必須補值，原始 int8 要補各自的 z。C 輸出用獨占、整條 cache line 對齊的緩衝。CPU 先 clean 描述表、輸入和可能髒的目的區，再交給 NPU。完成需等所有 AXI 寫入回應、檢查錯誤，CPU invalidate 目的區後才讀。先用相鄰哨兵和連續兩次不同輸入驗證。 |
 | 錯誤與回退 | 版本不合、尺寸不支援等在送出前回原版並記次數。已發出的命令若失敗或逾時，停止該次驗證並保存 trace，不能讓 CPU 與仍在寫入的 NPU 共用輸出。CPU 等待 done 的期間需由 RTL 或模擬環境處理超時。 |
 

@@ -1,0 +1,12 @@
+3eec12fbd48322ea66bdcc862dd2531d9ffb0c9f20e4c14cf36fd2be734e559c  ../GEMM-review-dd8620a/probe.cc
+c2a2389c9b147756f98b76e00653458823eefb0ff9e02848b0b58c3f7de3a61b  ../GEMM-review-dd8620a/compare_probes.py
+test=1 level=1 exit=4 GEMM_ERROR driver sample=0 op=17 CPU requantization requant overflow
+test=1 level=2 exit=4 GEMM_ERROR driver sample=0 op=17 CPU requantization requant overflow
+test=1 level=3 exit=4 GEMM_ERROR driver sample=0 op=17 submit requant overflow
+test=2 level=1 exit=0 out=127
+test=2 level=2 exit=0 out=127
+test=2 level=3 exit=0 out=127
+test=3 level=1 exit=4 GEMM_ERROR driver sample=0 op=17 CPU requantization requant overflow
+test=3 level=2 exit=4 GEMM_ERROR driver sample=0 op=17 CPU requantization requant overflow
+test=3 level=3 exit=4 GEMM_ERROR driver sample=0 op=17 submit requant overflow
+test=4 level=3 exit=0 tap on unacquired y accepted=0 acquire=0 expected=24 actual=24 error=missing acquire

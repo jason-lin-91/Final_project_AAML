@@ -1,8 +1,14 @@
 # GEMM driver 驗證報告
 
+## 第四輪 · 2026-12-13
+
+**Mac GEMM 本輪實測 11.16×。第一次硬體對接改用 L2 的 handoff。** 原版 `5ace82f`，修正前 `dd8620a`，driver 與 mock `3f65893`，診斷派工檢查 `dabf313`，獨立計時複核 `a7ecb90`。五筆 FC+BMM 中位數從 1,054.97 ms 降到 94.54 ms。全算 planner 與未註冊 callback 的 wide 都做 11,096,170,880 次有效乘加。兩者逐輪互有勝負，不能認定查表零成本。[原始數據複核](evidence/guard/planner/recheck.log) · [本輪條件與限制](GUARD.md) · [第一次對接](TEAM_HANDOFF.md)
+
+[20 組 × 25 筆](evidence/guard/mock-pc/summary.csv)逐 op 對照、4 項故障、[10 組 sanitizer](evidence/guard/mock-san/summary.csv)、[9 組額外測資](evidence/guard/stress/summary.csv)、[離線韌體 handoff](evidence/guard/scalar/recheck.log)均通過。沒有合併或修改 RTL。真實少算表、RTL、RISC-V 與候選上板未做，板上倍率待量。下一步是獨立複審，之後再向組員確認介面與容量。
+
 ## 第三輪 · 2026-12-13
 
-**目前建議 Mac 用 wide，硬體先延續 reduce64 對接。** 工作分支實作 `21fa820`，原版參考 `5ace82f`。五筆 GEMM 的中位數從 pure 的 1,164.65 ms 降到 99.19 ms，為 **11.74×**。同批 fast64 為 124.84 ms，這次再快 **1.26×**，12 輪勝 11 輪。第一批七輪篩選看見的最高 15.01× 有順序與主機波動疑慮，主結果採[四組各位置平衡的 12 輪](evidence/ffn1/confirm/summary.csv)。[全部數據、兩種跳零與重跑](FFN1.md)
+**第三輪選用 wide。硬體對接請以第四輪為準。** 工作分支實作 `21fa820`，原版參考 `5ace82f`。五筆 GEMM 的中位數從 pure 的 1,164.65 ms 降到 99.19 ms，為 **11.74×**。同批 fast64 為 124.84 ms，這次再快 **1.26×**，12 輪勝 11 輪。第一批七輪篩選看見的最高 15.01× 有順序與主機波動疑慮，主結果採[四組各位置平衡的 12 輪](evidence/ffn1/confirm/summary.csv)。[全部數據、兩種跳零與重跑](FFN1.md)
 
 [15 種正常設定](evidence/ffn1/mock-pc/summary.csv)各 25 筆 × 358 個 op 逐 byte 比對、四項錯誤攔截、[五組 sanitizer](evidence/ffn1/mock-san/summary.csv)均通過。另跑[純 C++ 主機診斷](evidence/ffn1/scalar/build.log)，5/5 通過。兩個版本的 TFLM 均出現相同的格式警告，未修改。這輪只做 GEMM 軟體 mock，未連線、未上板、未動 NPU.v、未 merge 或 push。板上 GEMM 和 Invoke 倍率待量。下一步等硬體端確認可重用的槽位、回傳格式與是否真能跳零，再於整合分支用同一批測資測量。[分工方式](TEAM_HANDOFF.md)
 

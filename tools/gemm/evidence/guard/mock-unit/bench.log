@@ -1,0 +1,10 @@
+test_late_fallback_stops_before_publishing (__main__.BenchmarkTest) ... ok
+test_legacy_and_mismatched_builds_leave_results_untouched (__main__.BenchmarkTest) ... ok
+test_verified_snapshots_reproduce_confirmation (__main__.BenchmarkTest) ... ok
+test_all_recorded_suites (__main__.DispatchTest) ... ok
+test_single_bad_sample_with_correct_output (__main__.DispatchTest) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.495s
+
+OK

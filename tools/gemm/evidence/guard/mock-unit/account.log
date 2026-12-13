@@ -1,0 +1,8 @@
+test_accelerated_path (__main__.GuardTest) ... ok
+test_bound_work (__main__.GuardTest) ... ok
+test_noop_planner (__main__.GuardTest) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.036s
+
+OK

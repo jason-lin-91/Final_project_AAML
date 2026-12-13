@@ -1,5 +1,7 @@
 # AAML GEMM 開發與重跑
 
+**第四輪**　[審查修正、全算 planner 計時及驗證](GUARD.md)用 `bash tools/gemm/run_ffn1.sh Platform/build/gemm-guard --guard` 重跑。全部在本機執行。第一次與組員對接先看 [handoff](TEAM_HANDOFF.md)。測速需有 ARM dot product 支援，計時前會核對執行檔 SHA-256 與實際派工。早期建置紀錄沒有執行檔 SHA-256，請重新建置到新輸出目錄。
+
 **第三輪**　[FFN1 與 QKV 計時、跳零取捨及合併建議](FFN1.md)可用 `bash tools/gemm/run_ffn1.sh` 重跑。這是純本機驗證，含強制純 C++ 的暫存副本測試，結果預設存 `Platform/build/gemm-ffn1`。支援 AArch64 dot product 的主機才會啟用 8×8 內圈。
 
 **第二輪**　[fast64 與可攜版 reduce64](FAST.md) 的測試入口是 `bash tools/gemm/run_fast.sh`，以下保留第一輪方法與對照。
@@ -43,6 +45,7 @@ python3 tools/gemm/host_bench.py Platform/build/gemm-results
 | GEMM_PLAN | plan | 預設全算，接收外部逐 op、head 的表 |
 | GEMM_SPARSE | sparse | L3 縮回投影只保留這組列有非零值的 K |
 | GEMM_SPARSE_ROWS | group64、group32、group16 | 在 sprint 上分組壓縮，每組重新找零、打包 A 和 B |
+| 組合 | handoff | L2、64、fold、plan、sparse 64、unique、constant。B 為 N×K，CPU 量化 |
 | 組合 | balanced | L3、64、fold、reuse、weights、qkv、bmm、plan |
 | 組合 | sprint | balanced 再加 sparse，預設一次看完整 125 列 |
 | 組合 | all | L3、32、全部旗標。FFN 已在前一層消費中間值，優先於外部 sparse，實際 scans=0。plan 沒有外部表時仍全算 |
@@ -59,7 +62,7 @@ python3 tools/gemm/host_bench.py Platform/build/gemm-results
 
 FFN 只在已固定的相鄰兩個 FC 上串接。第一個 FC 完整量化後供第二個 FC 從 scratch 取用。驗證版每筆另讀回 2,048,000 bytes 確認第一個 op 的全部輸出。第二個 FC 先算到獨立 64,000 bytes 的空間，等原圖正式進入才複製至其輸出，避免提早破壞 arena 中仍有效的資料。這部分每筆讀加寫共 1,024,000 bytes。兩種額外成本均列帳。
 
-[Planner 介面](../../Platform/sw/app/gemm_driver.h)傳入當筆 sample、op、head 和連續列的起點與長度。count=0 跳過整個矩陣，first=0、count=1 只算第 0 列。協作者必須提供本次正確、和輸出不重疊的完整保存區，driver 只複製被略過的列。ID、範圍、大小、儲存區不合格時全算。無法從指標驗證保存內容的語意，提供端須保證來源與壽命。自訂表優先於 FFN 串接和多組壓縮。手寫表只接合成矩陣，模型驗收全程沒有讀取答案來省略工作。[測試](driver_test.cc)
+[Planner 介面](../../Platform/sw/app/gemm_driver.h)傳入當筆 sample、op、head 和連續列的起點與長度。count=0 跳過整個矩陣，first=0、count=1 只算第 0 列。協作者必須提供本次正確、和輸出不重疊的完整保存區，driver 只複製被略過的列。ID、範圍、大小、儲存區不合格時全算。無法從指標驗證保存內容的語意，提供端須保證來源與壽命。用原始列號每個 FC 或 BMM head 查一次。回傳 false 或要求全算會保留原排程。只有部分計畫或跳過才覆蓋相應矩陣及有相依的串接。FFN 串接可能在 FFN1 先查 FFN2，保存區要維持到 FFN2 消費完畢。手寫表只接合成矩陣，模型驗收全程沒有讀取答案來省略工作。[測試](driver_test.cc)
 
 ## 真實輸出元素的手算
 

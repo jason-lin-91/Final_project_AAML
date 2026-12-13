@@ -23,7 +23,9 @@
 - [software_cfu.cc](../../Platform/sw/app/software_cfu.cc) 只有在 `GEMM_MOCK=1` 才接手 funct3=7。funct7 1、2、3 對應三個模式，rs1 傳 Job 位址，rs2 傳 sizeof(Job)。funct7 4、5 分別載入 A、B，rs1 是來源位址，rs2 為 `(bytes << 1) | slot`。均同步完成，L1 用 `gm::error()` 區分錯誤與數值，其餘命令 rd=0 表示成功。這些編號僅供軟體測試。
 - 每筆樣本呼叫 `reset()`。每個工作群先 `begin()`，再用 `publish(ptr, bytes)` 宣告 CPU 寫好的 A、B、bias。單次 `submit` 最多 M=N=64、K=2048，L2/L3 預設在 mock 內沿 K 每 64 項累加，尾端只讀寫有效元素。L1 在主機合併連續段讀取。AArch64 支援時使用 signed dot 指令，另有純 C++ 計算路徑。
 - L2/L3 寫外部矩陣後，以 `acquire(job.y, ((m-1)*sy+n)*元素大小)` 交回 CPU，再以 `cpu_readable` 檢查。範圍涵蓋列間空隙。未交回就進下一個 `begin()` 會報錯。每側最多 16 段不相連的同步區間。`begin()` 會清除先前 publish 範圍，保留片內資料和計數。首次錯誤由 `error()` 保存到下一次 `reset()`。
-- scratch(0) 可放 64,000 bytes，scratch(1) 可放 32,768 bytes。這是模擬容量，實際片內空間待確認。指標只用來組 Job。讀取前須經 `load`、`load_weights` 或先前命令寫入。要分塊組新 Y 前先 `invalidate(slot)`。mock 逐 byte 記錄有效性。驗證時可用 `tap` 複製出中間值，下一個命令仍讀原槽位。
+- scratch(0) 可放 64,000 bytes，scratch(1) 可放 32,768 bytes。這是模擬容量，實際片內空間待確認。指標只用來組 Job。讀取前須經 `load`、`load_weights` 或先前命令寫入。要分塊組新 Y 前先 `invalidate(slot)`。mock 逐 byte 記錄有效性。驗證時可用 `tap` 複製出中間值，下一個命令仍讀原槽位。若 tap 目的區與尚待 acquire 的輸出重疊，會拒絕複製並保留原資料。[同步負例](mock_test.cc)
+
+[第四輪](GUARD.md)讓 L1/L2 的 CPU 後處理與 L3 共用量化核心，先用 int64 加 bias、判斷左移後是否仍在 int32 範圍內，超界就報錯。乘上量化倍率後，以較寬的型別加輸出零點，限制到合法範圍才轉回 int8。[邊界測試](evidence/guard/mock-unit/driver.log)
 
 [第三輪](FFN1.md)在同步執行的 Job 上加了預設關閉的軟體選項。若兩個矩陣已連續載入不同槽位、K=512、兩個輸入零點都為 0 且 B 為 N×K，`resident` 可以一次讀取整個 K。仍檢查每個 byte 並按原 64 項分段計算邏輯 `k_chunks`。`lanes` 是其 ARM 主機內圈。`zero_clamp` 只簡化符合條件的量化。當兩個輸入零點為 0，`skip_zero` 可啟用按 A 的零值逐項跳過乘加的模擬，此時不走整段讀取。上述選項不要求更動硬體介面。
 

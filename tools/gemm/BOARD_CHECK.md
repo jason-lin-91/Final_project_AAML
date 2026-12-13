@@ -4,11 +4,14 @@
 
 已在 Mac 跑過 [all 的純 C++ 計算路徑](evidence/mock-board-host/all/build.log)和 [sprint 的原生運算及單一輸出擷取](evidence/mock-board-host/sprint/build.log)。兩組的原版與候選均通過 5/5，每輪 1,790 筆輸出雜湊和 metadata 與 PC 基準均吻合。保留 [all 建置來源](evidence/mock-board-host/all/manifest.json)、[sprint 建置來源](evidence/mock-board-host/sprint/manifest.json)及相同目錄下的兩份原始輸出。另用紀錄副本做[七項合成負測](evidence/mock-board-host/negative.log)，包含更改 sample 0、op 0 的第 499 號 byte，以及兩輪相同但 PC 參考值遭改動的情形。七項均按預期回傳非零。
 
+第四輪增加 [handoff 純 C++ 診斷](evidence/guard/scalar/recheck.log)。建議比對時指定預期 `--config`。每筆須有一列完整派工，啟用時有 50 個 FC、16 個 BMM、有效工作量與相符的功能計數，off 時全為零。歷史版與新版的 planner 計數規則不同，舊設定兼容兩者，handoff 固定為 178。漏列、重複、偽裝成啟用、PC 參考不合等均拒絕，通過所有條件才輸出整體 PASS。[回歸測試](board_guard_test.py) · [結果](evidence/guard/mock-unit/board.log)
+
 ## 先在 Mac 驗證診斷程式
 
 在 repo 根目錄執行以下指令。預設讀取 [PC 參考值](evidence/mock-pc/reference.csv)，也可以用 `--pc 路徑` 指定另一份完整的公開五筆紀錄。
 
 ```sh
+python3 tools/gemm/board_smoke.py --config handoff --scalar --out Platform/build/host-handoff
 python3 tools/gemm/board_smoke.py --config all --scalar --out Platform/build/host-all
 python3 tools/gemm/board_smoke.py --config sprint --dump 0 0 --out Platform/build/host-sprint
 ```
@@ -25,14 +28,15 @@ python3 tools/gemm/board_suite.py stage --config sprint
 
 - `reference/` 用 `git archive` 取出原版 `5ace82fd26a976fe0d868329087c823f4afa19cc`，僅在暫存樹加診斷。baseline 的開關欄位以 0 表示未啟用，未編入 mock。
 - `candidate/` 以同一份來源為底，只疊入腳本 `OVERLAY` 列出的 GEMM 檔案。每份 manifest 記錄各檔 SHA-256、overlay HEAD、未提交狀態、編譯開關和同組識別碼。若有未提交修改，HEAD 不足以辨識實際輸入，須核對各檔 SHA-256。
-- 可選 `all`（預設）、`all8`、`balanced`、`sprint`、`sparse`、`reduce32`、`reduce64` 或 `off`。後續 [reduce64 的可攜版驗證](evidence/fast/scalar/build.log)已在 Mac 上以純 C++ 跑過，另有 [單工測試與額外開關](FAST.md)。每種設定均用 [build_config()](../../Platform/sw/app/gemm_driver.cc) 的編譯開關，於建立 interpreter 前套用。`off` 保留 mock 程式碼並停用派工。
+- 可選 `all`（預設）、`all8`、`balanced`、`sprint`、`sparse`、`reduce32`、`reduce64`、`portable`、`handoff` 或 `off`。後續 [reduce64 的可攜版驗證](evidence/fast/scalar/build.log)已在 Mac 上以純 C++ 跑過，另有 [單工測試與額外開關](FAST.md)。每種設定均用 [build_config()](../../Platform/sw/app/gemm_driver.cc) 的編譯開關，於建立 interpreter 前套用。`off` 保留 mock 程式碼並停用派工。
 
 ## 比較完整紀錄
 
 兩份板上紀錄都取得後，用同一組樹各跑一次完整五筆的 UART log 進行比較。若使用本機的兩份 smoke log，額外指定 `--host`。工具會拒絕把 host 紀錄當成 RISC-V 紀錄。
 
 ```sh
-python3 tools/gemm/board_suite.py compare reference.log candidate.log
+python3 tools/gemm/board_suite.py compare --config sprint reference.log candidate.log
+python3 tools/gemm/board_suite.py compare --config handoff --host Platform/build/host-handoff/reference.log Platform/build/host-handoff/candidate.log
 python3 tools/gemm/board_suite.py compare --host Platform/build/host-sprint/reference.log Platform/build/host-sprint/candidate.log
 ```
 

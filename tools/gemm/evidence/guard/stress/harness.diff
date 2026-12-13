@@ -1,0 +1,34 @@
+--- suite_main.cc
++++ stress/suite_main.cc
+@@ -26,7 +26,7 @@
+ alignas(16) uint8_t arena[8000000];
+ constexpr int kOps = 358;
+ constexpr int kTokens = 125;
+-constexpr uint32_t kSeed = 0x41414d4c;
++constexpr uint32_t kSeed = 0xDEC01326;
+ constexpr int kLengths[] = {1, 2, 3, 7, 8, 9, 15, 16, 17, 31,
+                             32, 33, 63, 64, 65, 95, 96, 123, 124, 125};
+ FILE *trace, *profile;
+@@ -178,10 +178,19 @@
+               std::memcmp(ids->data.raw, public_input_ids[sample], ids->bytes) == 0,
+               "public input mapping");
+     } else {
+-      const int length = kLengths[sample - 5];
++      const int f = sample-5;
++      int length = 0;
+       for (int j = 0; j < kTokens; ++j) {
+-        mask->data.i32[j] = j < length;
+-        ids->data.i32[j] = j < length ? 1u + next_token(&state) % (vocab - 1) : 0;
++        const unsigned z = next_token(&state);
++        bool keep = f < 5 ? true : f < 10 ? j >= kTokens-kLengths[f] :
++                    f < 15 ? (j+f) % (f-8) != 0 : j < kLengths[f];
++        length += keep;
++        mask->data.i32[j] = keep;
++        // Repeated IDs, alternating extremes, last token outlier,
++        // left padding, holes and masked positions with nonzero filler.
++        ids->data.i32[j] = f == 0 ? 0 : f == 1 ? vocab-1 : f == 2 ? 101 :
++            f == 3 ? (j % 2 ? vocab-1 : 0) : f == 4 ? (j==124 ? 102 : 101) :
++            !keep && f < 15 ? 0 : z%vocab;
+       }
+       std::printf("synthetic=%d valid_tokens=%d\n", sample - 5, length);
+     }
