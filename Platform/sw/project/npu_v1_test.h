@@ -1,0 +1,6 @@
+#ifndef PLATFORM_SW_PROJECT_NPU_V1_TEST_H_
+#define PLATFORM_SW_PROJECT_NPU_V1_TEST_H_
+
+void run_npu_v1_test(void);
+
+#endif  // PLATFORM_SW_PROJECT_NPU_V1_TEST_H_

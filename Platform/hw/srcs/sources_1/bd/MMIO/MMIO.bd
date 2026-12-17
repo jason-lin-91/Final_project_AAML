@@ -1741,6 +1741,22 @@
             "direction": "I",
             "left": "31",
             "right": "0"
+          },
+          "npu_cmo_req": {
+            "direction": "O"
+          },
+          "npu_cmo_op": {
+            "direction": "O",
+            "left": "1",
+            "right": "0"
+          },
+          "npu_cmo_addr": {
+            "direction": "O",
+            "left": "31",
+            "right": "0"
+          },
+          "npu_cmo_done": {
+            "direction": "I"
           }
         },
         "addressing": {
@@ -2090,6 +2106,22 @@
             "direction": "O",
             "left": "31",
             "right": "0"
+          },
+          "npu_cmo_req": {
+            "direction": "I"
+          },
+          "npu_cmo_op": {
+            "direction": "I",
+            "left": "1",
+            "right": "0"
+          },
+          "npu_cmo_addr": {
+            "direction": "I",
+            "left": "31",
+            "right": "0"
+          },
+          "npu_cmo_done": {
+            "direction": "O"
           }
         },
         "addressing": {
@@ -2281,6 +2313,12 @@
           "icache_axiBus_bridge_0/mem_addr"
         ]
       },
+      "CPU_0_npu_cmo_done": {
+        "ports": [
+          "CPU_0/npu_cmo_done",
+          "NPU_0/npu_cmo_done"
+        ]
+      },
       "CPU_0_npu_funct3": {
         "ports": [
           "CPU_0/npu_funct3",
@@ -2332,6 +2370,24 @@
         "ports": [
           "NPU_0/NPU_out",
           "CPU_0/npu_out"
+        ]
+      },
+      "NPU_0_npu_cmo_addr": {
+        "ports": [
+          "NPU_0/npu_cmo_addr",
+          "CPU_0/npu_cmo_addr"
+        ]
+      },
+      "NPU_0_npu_cmo_op": {
+        "ports": [
+          "NPU_0/npu_cmo_op",
+          "CPU_0/npu_cmo_op"
+        ]
+      },
+      "NPU_0_npu_cmo_req": {
+        "ports": [
+          "NPU_0/npu_cmo_req",
+          "CPU_0/npu_cmo_req"
         ]
       },
       "clk_in_1": {
