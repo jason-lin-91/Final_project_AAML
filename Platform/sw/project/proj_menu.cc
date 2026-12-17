@@ -1,5 +1,6 @@
 #include "proj_menu.h"
 
+#include "npu_v1_test.h"
 #include "platform_test.h"
 #include "menu.h"
 
@@ -7,6 +8,7 @@ namespace {
 
 const MenuItem kLabItems[] = {
     MENU_ITEM('a', "Basic platform tests", platform_test),
+    MENU_ITEM('g', "NPU v1 GEMM self-test (CPU vs NPU)", run_npu_v1_test),
     MENU_END,
 };
 

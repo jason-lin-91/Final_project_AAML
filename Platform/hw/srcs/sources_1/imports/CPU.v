@@ -60,7 +60,13 @@ module CPU(
     output        npu_start,
     input         npu_done,
     output [3:0]  npu_funct3,
-    output [31:0] npu_funct7
+    output [31:0] npu_funct7,
+
+    // NPU -> D-cache maintenance (hardware cache coherence)
+    input         npu_cmo_req,
+    input  [1:0]  npu_cmo_op,
+    input  [31:0] npu_cmo_addr,
+    output        npu_cmo_done
 );
 
     wire        cpu_req_inst;
@@ -172,7 +178,12 @@ module CPU(
         .NPU_start        (npu_start),
         .NPU_done         (npu_done),
         .funct3_o         (npu_funct3),
-        .funct7_o         (npu_funct7)
+        .funct7_o         (npu_funct7),
+
+        .npu_cmo_req      (npu_cmo_req),
+        .npu_cmo_op       (npu_cmo_op),
+        .npu_cmo_addr     (npu_cmo_addr),
+        .npu_cmo_done     (npu_cmo_done)
     );
 
     assign ibus_req_rm = fe_req_rm & ~cpu_ifetch_hold;

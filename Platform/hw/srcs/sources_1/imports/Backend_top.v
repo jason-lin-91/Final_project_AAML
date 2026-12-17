@@ -63,7 +63,13 @@ module Backend_top (
     output NPU_start, 
 	input NPU_done, 
 	output [ 3:0] funct3_o, 
-	output [31:0] funct7_o
+	output [31:0] funct7_o,
+
+    // NPU -> D-cache maintenance request (hardware cache coherence)
+    input         npu_cmo_req,
+    input  [ 1:0] npu_cmo_op,     // 01 writeback, 10 flush(writeback+invalidate), 11 invalidate
+    input  [31:0] npu_cmo_addr,
+    output        npu_cmo_done
 );
 
 wire EX_done, EX_pc_valid_out, EX_is_br_out, EX_is_j_out, br_taken, EX_fetch_invalid_out;
@@ -683,12 +689,40 @@ wire [4:0]  wb_rd         = MEM_rd;
 wire        wb_reg_wr_en  = mem_writeback_valid ? MEM_mem_rd_en : MEM_reg_wr_en;
 wire [31:0] wb_result     = mem_writeback_valid ? mem_writeback_value : MEM_result;
 
+// ---------------------------------------------------------------------------
+// NPU <-> D-cache coherence port (reuses Lab 5 arbitration)
+// All CMO requests are issued during blocking START (CPU stalled in EX).
+// ---------------------------------------------------------------------------
+wire        dcache_rdy;
+wire        dcache_vld_raw;
+reg         npu_cmo_busy;
+wire        npu_cmo_take = npu_cmo_req & ~npu_cmo_busy & ~mem_busy & dcache_rdy;
+
+always @(posedge clk or negedge rst_n) begin
+    if (!rst_n)
+        npu_cmo_busy <= 1'b0;
+    else if (npu_cmo_take)
+        npu_cmo_busy <= 1'b1;
+    else if (npu_cmo_busy && dcache_vld_raw)
+        npu_cmo_busy <= 1'b0;
+end
+
+assign npu_cmo_done      = npu_cmo_busy & dcache_vld_raw;
+assign dcache_in_valid_i = dcache_vld_raw & ~npu_cmo_busy;
+
+wire [31:0] dc_addr  = npu_cmo_take ? npu_cmo_addr : mem_dcache_daddr;
+wire        dc_rd    = npu_cmo_take ? 1'b0         : mem_dcache_req_rd;
+wire        dc_wr    = npu_cmo_take ? 1'b0         : mem_dcache_req_wr;
+wire        dc_wb    = npu_cmo_take ? (npu_cmo_op == 2'b01) : mem_dcache_writeback;
+wire        dc_fl    = npu_cmo_take ? (npu_cmo_op == 2'b10) : mem_dcache_flush;
+wire        dc_inv   = npu_cmo_take ? (npu_cmo_op == 2'b11) : mem_dcache_invalidate;
+
 dcache_pro m_dcache (
-    .clk               (clk), .rst_n             (rst_n), .cpu_daddr_i       (mem_dcache_daddr),
-    .cpu_data_i        (mem_dcache_data), .mask_i            (mem_dcache_mask), .cpu_req_wr        (mem_dcache_req_wr),
-    .cpu_req_rd        (mem_dcache_req_rd), .cpu_data_o        (dcache_in_value_i), .dcache_rdy_o      (),
-    .dcache_data_vld_o (dcache_in_valid_i), .d_exception       (), .hit_o             (dcache_hit_o), .invalidate_i      (mem_dcache_invalidate),
-    .flush_i           (mem_dcache_flush), .writeback_i       (mem_dcache_writeback), .mem_addr          (dbus_rm_addr),
+    .clk               (clk), .rst_n             (rst_n), .cpu_daddr_i       (dc_addr),
+    .cpu_data_i        (mem_dcache_data), .mask_i            (mem_dcache_mask), .cpu_req_wr        (dc_wr),
+    .cpu_req_rd        (dc_rd), .cpu_data_o        (dcache_in_value_i), .dcache_rdy_o      (dcache_rdy),
+    .dcache_data_vld_o (dcache_vld_raw), .d_exception       (), .hit_o             (dcache_hit_o), .invalidate_i      (dc_inv),
+    .flush_i           (dc_fl), .writeback_i       (dc_wb), .mem_addr          (dbus_rm_addr),
     .clean_all_i       (mem_dcache_clean_all), .clean_done_o      (dcache_clean_done),
     .rm_rdy            (dbus_rm_rdy), .rm_data           (dbus_rm_data), .rm_success        (dbus_rm_success),
     .rm_complete       (dbus_rm_complete), .rm_vld            (dbus_rm_vld), .wm_rdy            (dbus_wm_rdy),
