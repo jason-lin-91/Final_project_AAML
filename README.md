@@ -8,4 +8,6 @@
 
 五個功能預設關閉。啟用後，註冊算子時會核對模型大小與 CRC32。Prepare 會用原有量化參數檢查固定分數、取得乘法參數，用原版 Softmax 建立計數表，並用原始算子建立正規化所需的整數查表。此階段只處理模型常數與合成資料，沒有讀取測資。每筆遮罩在 Invoke 內檢查。
 
-參閱[本輪實測與重跑說明](tools/attention/EXPERIMENTS.md)和[前三項的推導](tools/attention/README.md)。精簡模型只在獨立 Mac 程式的記憶體中測試。正式流程仍載入原模型，本分支 FPGA 成績待量。
+正規化在 Prepare 依原模型每欄的 int8 縮放係數分組。Invoke 仍以當列平均與變異數，為每組計算一次縮放及中心項。資料本身的乘法與偏移仍逐欄處理。新排列路徑每次等 NPU 完成後立刻查錯，異常時回傳推論失敗。
+
+參閱[本次修正與驗證](tools/attention/V3.md)、[前一版的實測](tools/attention/EXPERIMENTS.md)和[前三項的推導](tools/attention/README.md)。精簡模型只在獨立 Mac 程式的記憶體中測試。正式流程仍載入原模型。

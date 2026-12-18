@@ -19,7 +19,7 @@ void menu_run(const Menu*) {}
 namespace {
 using Kernel = TfLiteStatus (*)(TfLiteContext*, TfLiteNode*);
 Kernel prep[tflite::BuiltinOperator_MAX + 1], eval[tflite::BuiltinOperator_MAX + 1];
-int tested;
+int tested, group_counts[16];
 
 void require(bool ok, int op, int i = 0) {
   if (ok) return;
@@ -107,6 +107,22 @@ template<int code> TfLiteStatus prepare(TfLiteContext* ctx, TfLiteNode* node) {
   if (status != kTfLiteOk) return status;
   const int op = node->outputs->data[0] - 150;
   attention::norm_prepare(ctx, node, op);
+  if (op >= 41 && op <= 348 && ((op-41)%42 == 0 || (op-41)%42 == 13)) {
+    const int index = 2*((op-41)/42) + ((op-41)%42 == 13);
+    const auto& c = attention::chains[index];
+    auto* m = tflite::GetMicroContext(ctx);
+    auto* t = m->AllocateTempInputTensor(node, 1);
+    require(t && t->bytes == 512 && c.groups > 0 && c.groups <= 256, op);
+    bool seen[256] = {};
+    for (int i = 0; i < 512; ++i) {
+      const int id = c.group[i];
+      require(id < c.groups && c.gamma[id] == t->data.int8[i], op, i);
+      seen[t->data.int8[i] + 128] = true;
+    }
+    require(std::count(seen, seen + 256, true) == c.groups, op);
+    group_counts[index] = c.groups;
+    m->DeallocateTempTfLiteTensor(t);
+  }
   check_node(op, *node, eval[code]);
   return kTfLiteOk;
 }
@@ -132,6 +148,21 @@ int main(int argc, char** argv) {
   attach<tflite::BuiltinOperator_MAX>(resolver);
   tflite::MicroInterpreter interpreter(tflite::GetModel(g_model), resolver, arena, sizeof arena);
   require(interpreter.AllocateTensors() == kTfLiteOk && tested == 16 * 11, -1);
+  int classes = 0;
+  for (int i = 0; i < 14; ++i) classes += group_counts[i];
+  require(classes == 553 && classes + group_counts[14] + group_counts[15] == 646, -3);
+  attention::Chain synthetic{};
+  int8_t values[512];
+  for (int count : {1, 256, 2, 255}) {
+    for (int i = 0; i < 512; ++i) values[i] = i % count - 128;
+    synthetic.group_gamma(values);
+    require(synthetic.groups == count, -4);
+    for (int i = 0; i < 512; ++i)
+      require(synthetic.gamma[synthetic.group[i]] == values[i], -5, i);
+  }
+  std::printf("GAMMA_TEST chains=16 classes=646 active_with_tail=%d "
+              "products_per_sample=%d synthetic=1,256,2,255 PASS\n",
+              classes, 2 * classes * 125);
   // This model uses scaled means. Cover same-scale truncating division too.
   attention::Mean same{};
   tflite::OpDataReduce d{};

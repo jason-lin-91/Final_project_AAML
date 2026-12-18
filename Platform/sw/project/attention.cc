@@ -258,8 +258,9 @@ TfLiteStatus execute(TfLiteContext* ctx, TfLiteNode* node, Kernel original) {
       auto status = original(ctx, node);
       if (status != kTfLiteOk) return status;
       const Pool& p = pools[layer];
-      layout_context(ctx->GetEvalTensor(ctx, id)->data.int8,
-                     p.v_zero, p.out_zero, p.multiplier, p.shift);
+      if (!layout_context(ctx->GetEvalTensor(ctx, id)->data.int8,
+                          p.v_zero, p.out_zero, p.multiplier, p.shift))
+        return kTfLiteError;
     } else if (local == 33) {
       VISIT(MergeHeads);
       layout_finish(ctx->GetEvalTensor(ctx, id)->data.int8);

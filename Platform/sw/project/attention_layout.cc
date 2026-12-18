@@ -44,7 +44,7 @@ void layout_scores(int layer, const int8_t* scores) {
   }
 }
 
-void layout_context(const int8_t* v, int v_zero, int out_zero,
+bool layout_context(const int8_t* v, int v_zero, int out_zero,
                     int32_t multiplier, int shift) {
   for (int h = 0; h < kHeads; ++h) {
     // One pass combines splitting heads, transposing V and padding.
@@ -57,9 +57,21 @@ void layout_context(const int8_t* v, int v_zero, int out_zero,
     const int8_t* a = Weights(h);
     int8_t* c = Result(h);
 #if USE_NPU
-    npu_gemm(a, kPitch, packed_v, kPitch, c, kCols, nullptr,
-             rows, kCols, kTokens, 128, -v_zero, multiplier, shift,
-             out_zero, -128, 127, NPU_CTRL_BMM);
+    // v1 stores A in blocks of 8 rows, rounding K to whole words. The
+    // usual 64 KiB fits a whole head. Keep each WAIT visible even with a
+    // smaller CAP because another START can clear the previous error.
+    static_assert(kTokens <= 128 && kPitch == (kTokens + 3) / 4 * 4,
+                  "v1 command and A buffer dimensions");
+    const int chunk = (npu_cap() / (8 * kPitch)) * 8;
+    if (!chunk) return false;
+    for (int r = 0; r < rows; r += chunk) {
+      npu_gemm_chunk(a + r * kPitch, kPitch, packed_v, kPitch,
+                     c + r * kCols, kCols, nullptr, std::min(chunk, rows - r),
+                     kCols, kTokens, 128, -v_zero, multiplier, shift,
+                     out_zero, -128, 127, NPU_CTRL_BMM);
+      // WAIT returns cycles. STATUS gives busy[0], align/dim/AXI[8:10].
+      if (npu_status() & 0x701u) return false;
+    }
 #else
     for (int r = 0; r < rows; ++r) {
       for (int j = 0; j < kCols; ++j) {
@@ -73,6 +85,7 @@ void layout_context(const int8_t* v, int v_zero, int out_zero,
     }
 #endif
   }
+  return true;
 }
 
 void layout_finish(int8_t* output) {

@@ -75,8 +75,8 @@ void Run(Scenario scenario) {
     Check(!std::memcmp(row, weights + i * 125, 125), "padded weights");
   }
   std::memset(weights, 0x53, sizeof weights);  // op23 lifetime ends
-  attention::layout_context(v, v_zero, p.output_offset, p.output_multiplier,
-                            p.output_shift);
+  Check(attention::layout_context(v, v_zero, p.output_offset, p.output_multiplier,
+                                  p.output_shift), "software context");
   std::memset(v, 0x42, sizeof v);  // op28 may be recycled before op33
   std::memset(actual, 0x35, sizeof actual);
   attention::layout_finish(actual + 1);

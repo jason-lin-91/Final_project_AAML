@@ -1,4 +1,10 @@
-# Mac 實驗完成，板上成績待量
+# 54d4695 審查後的改版
+
+2026-12-18，使用者授權修正三項問題並實作正規化係數共用。先在 Mac 驗證，再於 labpc2 新目錄使用原版模型、v1 硬體和五項合開跑一次五筆。只做本機 commit，不 push、不改 main、不合併。原輸入 SHA 通過，原版 runner 兩輪各 5/5。SSH 沙箱第一次連線回 Operation not permitted，授權後成功，初查 210319BE75FD 未被占用。尚未上板。Mac 暫存位置為 Platform/build/attention/v3。
+
+Mac 已通過 24 組、兩輪五筆、額外混編與故障檢查，詳見 [V3](V3.md)。下一步在 labpc2 的 ~/aaml/gemm-v3-20261218-1315 啟動一次，tmux 同名。以 started、sent、exit.code 與 board.log 核對進度，sent 存在就不可重送。若失敗先取回原始紀錄。
+
+## 54d4695 的結果
 
 2026-12-18，在 codex/gemm-attention-v1 從 a108e49 繼續，加入逐列正規化與動態排列重用。兩項預設關閉。維持原模型、硬體、runner 和驗證器。僅本機，不 push、不合併、不上板。
 

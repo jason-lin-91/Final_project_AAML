@@ -1,6 +1,6 @@
 # 三項 GEMM 與 Attention 實驗
 
-此頁是 a108e49 的三項基準。新增的兩個開關、精簡計算圖和目前的驗證指令見[本輪實驗](EXPERIMENTS.md)。本頁的 evidence/sources.sha256 僅對應 a108e49。
+此頁是 a108e49 的三項基準。兩個新開關與精簡計算圖見 [54d4695 的實驗](EXPERIMENTS.md)。最新指令與係數分組見 [V3.md](V3.md)。本頁的 evidence/sources.sha256 僅對應 a108e49。
 
 從遠端 main 的 [4453172](https://github.com/jason-lin-91/Final_project_AAML/commit/4453172a9523486f8947a4e70e9d01ea8afe4dd2) 分出。這個版本沿用 v1 的軟硬體入口。Mac 以 USE_NPU=0 驗證純軟體路徑，先確認哪些矩陣及 CPU 工作能安全省略。沒有接回舊 mock，也沒有更換模型。板上速度、記憶體、編譯與正確性均待驗。
 

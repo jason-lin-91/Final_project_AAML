@@ -1,0 +1,9 @@
+test_missing_files_and_probe_rows (__main__.EvidenceTest) ... ok
+test_raw_records (__main__.EvidenceTest) ... ok
+test_required_summary (__main__.EvidenceTest) ... ok
+test_versions (__main__.EvidenceTest) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.789s
+
+OK

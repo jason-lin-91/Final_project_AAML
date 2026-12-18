@@ -85,7 +85,10 @@ struct Mean {
     // quantization is unchanged. 512 signed bytes sum safely in int32.
     if (same) return total / kWidth;
     const float mean = static_cast<float>(total) / kWidth;
-    const float y = tflite::TfLiteRound(mean * scale + bias) + zero;
+    // The course reference rounds the product to float before adding bias.
+    // Enforce this even if only this file is compiled with FMA contraction.
+    const volatile float scaled = mean * scale;
+    const float y = tflite::TfLiteRound(scaled + bias) + zero;
     return std::min(127.f, std::max(-128.f, y));
   }
 };
@@ -135,7 +138,23 @@ struct Chain {
   Sum residual, sub, add;
   Mean mean, variance;
   const tflite::OpDataMul* mul[3];
-  int8_t gamma[kWidth], beta[kWidth];
+  int8_t gamma[256], beta[kWidth];
+  uint8_t group[kWidth];
+  int groups;  // int8 has 256 possible values, including both endpoints.
+
+  void group_gamma(const int8_t* weights) {
+    int16_t ids[256];
+    std::fill_n(ids, 256, int16_t{-1});
+    groups = 0;
+    for (int i = 0; i < kWidth; ++i) {
+      int16_t& id = ids[weights[i] + 128];
+      if (id < 0) {
+        id = groups;
+        gamma[groups++] = weights[i];
+      }
+      group[i] = static_cast<uint8_t>(id);
+    }
+  }
   // Most adjacent mean bytes collapse after the original rescaling.
   // Bound the storage and fall back on any layer that exceeds it.
   uint16_t square_row[256];
@@ -206,7 +225,10 @@ struct Chain {
           if (!t) return false;
           const bool ok = t->type == kTfLiteInt8 && t->bytes == kWidth &&
                           t->data.int8 && t->allocation_type == kTfLiteMmapRo;
-          if (ok) std::memcpy(step == 6 ? gamma : beta, t->data.int8, kWidth);
+          if (ok) {
+            if (step == 6) group_gamma(t->data.int8);
+            else std::memcpy(beta, t->data.int8, kWidth);
+          }
           m->DeallocateTempTfLiteTensor(t);
           if (!ok) return false;
         }
@@ -289,10 +311,19 @@ void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared) {
     SAVE(4, row, eps);
     SAVE(5, row, inv);
 
+    // inv and mu are common to a row. Only the gamma byte can distinguish
+    // these two requantized products. The signal and beta remain per column.
+    struct Products { int8_t gain, center; };
+    Products table[256];
+    for (int g = 0; g < c.groups; ++g) {
+      table[g].gain = multiply(*c.mul[0], inv, c.gamma[g]);
+      table[g].center = multiply(*c.mul[2], mu, table[g].gain);
+    }
     for (int i = 0; i < kWidth; ++i) {
-      const int8_t gain = multiply(*c.mul[0], inv, c.gamma[i]);
+      const auto pair = table[c.group[i]];
+      const int8_t gain = pair.gain;
       const int8_t signal = multiply(*c.mul[1], x[i], gain);
-      const int8_t center = multiply(*c.mul[2], mu, gain);
+      const int8_t center = pair.center;
       const int8_t offset = c.sub(c.beta[i], center);
       x[i] = c.add(signal, offset);
       SAVE(6, base + i, gain);

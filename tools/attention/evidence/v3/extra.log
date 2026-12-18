@@ -1,0 +1,5 @@
+$ Platform/build/attention/v2/closure Platform/sw/models/bert_medium_int8.tflite
+PASS 16 residual/norm chains, 176 nodes, 160 internal lifetimes, input order, constants, axis and shape
+$ Platform/build/attention/v2/norm_test Platform/sw/models/bert_medium_int8.tflite
+GAMMA_TEST chains=16 classes=646 active_with_tail=553 products_per_sample=138250 synthetic=1,256,2,255 PASS
+NORM_TEST chains=16 steps=176 pairs_per_binary=65536 rsqrt_per_chain=256 sums_per_mean=130561 same_scale=PASS square_rows=325 release_static_bytes=291332 PASS

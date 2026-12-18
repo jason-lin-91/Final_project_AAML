@@ -1,0 +1,17 @@
+$ /Library/Developer/CommandLineTools/usr/bin/python3 -B tools/attention/proof.py
+Stock v1 host kernels USE_NPU=0. Synthetic inputs only.
+Model SHA256 8cf3d6968b5d58fb2cef9fc25cbcfbf30cf7bbd950e1e7ceb0860980d204d07a
+CUSTOM_MODEL_CANDIDATE unique Q/K weight_bytes=3145728 bias_bytes=24576 payload=3170304 (unchanged file)
+GRAPH all 8 layers op17..34+42L consumers closed, permutation=0,2,1,3
+TAIL op328..352 users closed to slice353, all row-local, CPU outputs removed=889824
+MASK op0..4 both input bits 0,1 -> signed byte 127
+L=0 op=24 MUL[all 256] mul=1161046045 shift=-16 runs=[-128..127]=127 ADD1=[127..127] ADD2=[127..127] p=-126 L=0 BMM2=31 za=-128 zb=-13 zy=-14 multiplier=1804214531 shift=-7 exact_sums=31876
+L=1 op=66 MUL[all 256] mul=1129622657 shift=-14 runs=[-128..-54]=125 [-53..69]=126 [70..127]=127 ADD1=[125..127] ADD2=[125..127]  L=1 BMM2=73 za=-128 zb=4 zy=23 multiplier=1443500273 shift=-7 exact_sums=0
+L=2 op=108 MUL[all 256] mul=1133882932 shift=-16 runs=[-128..127]=127 ADD1=[127..127] ADD2=[127..127] p=-126 L=2 BMM2=115 za=-128 zb=19 zy=37 multiplier=1916280665 shift=-7 exact_sums=31876
+L=3 op=150 MUL[all 256] mul=1164088775 shift=-16 runs=[-128..127]=127 ADD1=[127..127] ADD2=[127..127] p=-126 L=3 BMM2=157 za=-128 zb=-4 zy=-25 multiplier=2111919624 shift=-7 exact_sums=31876
+L=4 op=192 MUL[all 256] mul=1614116719 shift=-16 runs=[-128..-125]=126 [-124..127]=127 ADD1=[126..127] ADD2=[126..127]  L=4 BMM2=199 za=-128 zb=-14 zy=-3 multiplier=1328061720 shift=-6 exact_sums=0
+L=5 op=234 MUL[all 256] mul=1299217311 shift=-16 runs=[-128..127]=127 ADD1=[127..127] ADD2=[127..127] p=-126 L=5 BMM2=241 za=-128 zb=30 zy=1 multiplier=1487727553 shift=-5 exact_sums=31876
+L=6 op=276 MUL[all 256] mul=2129956845 shift=-17 runs=[-128..127]=127 ADD1=[127..127] ADD2=[127..127] p=-126 L=6 BMM2=283 za=-128 zb=9 zy=3 multiplier=1156589196 shift=-4 exact_sums=31876
+L=7 op=318 MUL[all 256] mul=1835194679 shift=-17 runs=[-128..127]=127 ADD1=[127..127] ADD2=[127..127] p=-126 L=7 BMM2=325 za=-128 zb=2 zy=-6 multiplier=1705712829 shift=-6 exact_sums=31876
+SLICE op353 source indices 0..511 only
+PASS graph + 8x256 score inputs + 6x31876 V sums + first-row closure

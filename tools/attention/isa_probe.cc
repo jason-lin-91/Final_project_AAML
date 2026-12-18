@@ -7,6 +7,7 @@
 #endif
 #include <cassert>
 #include <cstdio>
+#include <cstdlib>
 #include <algorithm>
 #include "tensorflow/lite/kernels/internal/common.h"
 #undef USE_NPU
@@ -20,10 +21,15 @@ struct Command {
 };
 Command job;
 int phase, calls, single;
+// ATTENTION_ISA_FAULT=1:0x400 drops the first command's writes and
+// reports an AXI error on STATUS. Commands are numbered from one.
+int fault_command;
+unsigned fault_status;
+bool injected;
 const uint32_t sequence[] = {
   NPU_OP_CAP, NPU_OP_SET_DIM, NPU_OP_SET_A, NPU_OP_SET_B, NPU_OP_SET_C,
   NPU_OP_SET_BIAS, NPU_OP_SET_OFFSET, NPU_OP_SET_QMUL, NPU_OP_SET_QOUT,
-  NPU_OP_SET_CTRL, NPU_OP_START, NPU_OP_WAIT
+  NPU_OP_SET_CTRL, NPU_OP_START, NPU_OP_WAIT, NPU_OP_STATUS
 };
 uint32_t address(const int8_t* p) {
   assert(!(reinterpret_cast<uintptr_t>(p) & 31));
@@ -32,13 +38,22 @@ uint32_t address(const int8_t* p) {
 }  // namespace
 
 uint32_t software_cfu_raw(uint32_t fn, uint32_t op, CfuWord a, CfuWord b) {
-  assert(fn == 6 && op == sequence[phase++]);
+  assert(!injected && fn == 6 && op == sequence[phase++]);
   const int h = calls % 8;
   const int8_t* x = attention::Weights(h);
   const int8_t* y = attention::packed_v;
   int8_t* z = attention::Result(h);
   switch (op) {
-    case NPU_OP_CAP: return 65536;
+    case NPU_OP_CAP:
+      if (!calls) {
+        if (const char* fault = std::getenv("ATTENTION_ISA_FAULT")) {
+          char trailing;
+          assert(std::sscanf(fault, "%d:%x%c", &fault_command,
+                             &fault_status, &trailing) == 2);
+          assert(fault_command > 0 && fault_status && !(fault_status & ~0x701u));
+        }
+      }
+      return 65536;
     case NPU_OP_SET_DIM: {
       job.m = a & 0xffff;
       job.n = a >> 16;
@@ -72,6 +87,8 @@ uint32_t software_cfu_raw(uint32_t fn, uint32_t op, CfuWord a, CfuWord b) {
       break;
     }
     case NPU_OP_WAIT:
+      assert(!a && !b);
+      if (calls + 1 == fault_command) return 3511;
       for (uint32_t i = 0; i < job.m; ++i)
         for (uint32_t j = 0; j < job.n; ++j) {
           int acc = 0;
@@ -81,8 +98,17 @@ uint32_t software_cfu_raw(uint32_t fn, uint32_t op, CfuWord a, CfuWord b) {
               acc, job.mul, job.shift) + job.offset;
           z[i*64+j] = std::min(127, std::max(-128, raw));
         }
+      return 3511;  // Nonzero cycles also on success, never a status word.
+    case NPU_OP_STATUS:
+      assert(!a && !b);
       ++calls;
       phase = 0;
+      if (calls == fault_command) {
+        injected = true;
+        std::fprintf(stderr, "ISA_FAULT command=%d status=0x%x rows=%u\n",
+                     calls, fault_status, job.m);
+        return fault_status;
+      }
       if (!(calls % 16))
         std::printf("ISA_PROBE cumulative=%d single=%d dense=%d\n",
                     calls, single, calls-single);
