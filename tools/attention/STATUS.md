@@ -1,10 +1,10 @@
 # 54d4695 審查後的改版
 
-2026-12-18。使用者本輪授權實作、Mac 驗證後上板一次。codex/gemm-attention-v1，校驗並傳輸 f04f46b，使用原模型與組員 v1 硬體，五個開關合開。只做本機 commit，不 push、不合併、不改 main。Mac 24 組各 25 筆、兩輪五筆、混編、注錯及八輪配對已通過，詳見 [V3](V3.md)。
+2026-12-18 已完成。codex/gemm-attention-v1，韌體 a96905b，沿用原模型與組員 NPU v1，五項功能全開。Mac 回歸 24 組各 25 筆、原 runner 兩輪 5/5、混編、注錯及配對完成。labpc2 唯一一次五筆 5/5，2,761,801,488 cycles ÷ 65 MHz = 42.489254 秒。相較組員 v1 的歷史數據快 6.45 倍，單一功能在板上的速度未拆測。[逐筆結果、限制與重驗方式](V3.md)。
 
-labpc2 的 ~/aaml/gemm-v3-20261218-1315，tmux -L gemm-v3-20261218-1315 同名 session，執行 bash tools/attention/board/once.sh f04f46bd5fa5185212321a96374709a19cd6c3b7。核對 started、sent、exit.code、board.log。sent 表示已要求送出 t，禁止重送。先前 SSH 沙箱回 Operation not permitted，授權後連線成功。
+遠端 ~/aaml/gemm-v3-20261218-1315。第一次燒錄失敗、同一份 bitstream 重試成功。接著修正 RV32 整數型別，在原硬體上完成 make run。13:57:37 僅送一次 t，13:58:41 正常結束，exit.code=0。本輪實板額度已用完，禁止再送 t 或重跑。已釋放本次測試的服務、裝置與鎖。
 
-13:39，65 MHz 佈線時序 WNS +0.162 ns、WHS +0.011 ns。第一次寫入 [Labtools 27-3165] End of startup status: LOW，未送 t。相同 bitstream 再 make prog 成功，JTAG 確認已載入。第一次 make run 板端編譯 attention_norm.cc:66 因 std::min 的 int/long 型別差異停止，尚未上傳或送 t。改用 int32_t，Mac 新舊物件 SHA 一致，全開 2×5 與 25×358 複驗通過，完整回歸在 session 45092。封存前兩份紀錄於 attempt-1 和 attempt-2 後只接續 make run，使用已驗證的 bitstream。
+保留兩次中斷與最終完整紀錄於 [evidence/v3/board](evidence/v3/board) 以及本機 ../GEMM-board-a96905b/board-complete.log。從封存解開後重驗 15 個檔案 SHA-256、五筆分數、總 cycles 和時脈均通過。Mac 結果在 [evidence/v3/rv32](evidence/v3/rv32)。只在本機 commit，沒有 push、合併或更動 main。下一步若整合要帶入 README 指定的五項開關與編譯旗標，維持原模型並與 CPU 組員確認正規化分工。
 
 ## 54d4695 的結果
 

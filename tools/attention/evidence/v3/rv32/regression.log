@@ -1,0 +1,949 @@
+1:0x400 rc 2 SETUP_US 102544
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=1 status=0x400 rows=125
+Node FULLY_CONNECTED (number 70) failed to invoke with status 1
+ERROR sample=0 op=70 invoke
+
+2:0x100 rc 2 SETUP_US 96537
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=2 status=0x100 rows=1
+Node FULLY_CONNECTED (number 70) failed to invoke with status 1
+ERROR sample=0 op=70 invoke
+
+3:0x200 rc 2 SETUP_US 95929
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=3 status=0x200 rows=1
+Node FULLY_CONNECTED (number 70) failed to invoke with status 1
+ERROR sample=0 op=70 invoke
+
+4:0x1 rc 2 SETUP_US 95046
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=4 status=0x1 rows=1
+Node FULLY_CONNECTED (number 70) failed to invoke with status 1
+ERROR sample=0 op=70 invoke
+
+5:0x400 rc 2 SETUP_US 93765
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=5 status=0x400 rows=125
+Node FULLY_CONNECTED (number 70) failed to invoke with status 1
+ERROR sample=0 op=70 invoke
+
+6:0x100 rc 2 SETUP_US 92847
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=6 status=0x100 rows=1
+Node FULLY_CONNECTED (number 70) failed to invoke with status 1
+ERROR sample=0 op=70 invoke
+
+7:0x200 rc 2 SETUP_US 92529
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=7 status=0x200 rows=1
+Node FULLY_CONNECTED (number 70) failed to invoke with status 1
+ERROR sample=0 op=70 invoke
+
+8:0x1 rc 2 SETUP_US 92565
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=8 status=0x1 rows=1
+Node FULLY_CONNECTED (number 70) failed to invoke with status 1
+ERROR sample=0 op=70 invoke
+
+9:0x400 rc 2 SETUP_US 92871
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=9 status=0x400 rows=1
+Node FULLY_CONNECTED (number 196) failed to invoke with status 1
+ERROR sample=0 op=196 invoke
+
+10:0x100 rc 2 SETUP_US 93336
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=10 status=0x100 rows=1
+Node FULLY_CONNECTED (number 196) failed to invoke with status 1
+ERROR sample=0 op=196 invoke
+
+11:0x200 rc 2 SETUP_US 92491
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=11 status=0x200 rows=125
+Node FULLY_CONNECTED (number 196) failed to invoke with status 1
+ERROR sample=0 op=196 invoke
+
+12:0x1 rc 2 SETUP_US 92721
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=12 status=0x1 rows=1
+Node FULLY_CONNECTED (number 196) failed to invoke with status 1
+ERROR sample=0 op=196 invoke
+
+13:0x400 rc 2 SETUP_US 92769
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=13 status=0x400 rows=1
+Node FULLY_CONNECTED (number 196) failed to invoke with status 1
+ERROR sample=0 op=196 invoke
+
+14:0x100 rc 2 SETUP_US 92823
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=14 status=0x100 rows=1
+Node FULLY_CONNECTED (number 196) failed to invoke with status 1
+ERROR sample=0 op=196 invoke
+
+15:0x200 rc 2 SETUP_US 92355
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=15 status=0x200 rows=1
+Node FULLY_CONNECTED (number 196) failed to invoke with status 1
+ERROR sample=0 op=196 invoke
+
+16:0x1 rc 2 SETUP_US 92934
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+ISA_FAULT command=16 status=0x1 rows=125
+Node FULLY_CONNECTED (number 196) failed to invoke with status 1
+ERROR sample=0 op=196 invoke
+
+PASS 16 status errors, stopped at the corresponding projection
+Mixed TU regression ['Clang default']
+SETUP_US 118436
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+INTERNAL sample=0 bytes=5633000 shared_heads=12
+TRACE_OK sample=0 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+INTERNAL sample=1 bytes=5633000 shared_heads=12
+TRACE_OK sample=1 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+INTERNAL sample=2 bytes=5633000 shared_heads=13
+TRACE_OK sample=2 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+INTERNAL sample=3 bytes=5633000 shared_heads=12
+TRACE_OK sample=3 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+INTERNAL sample=4 bytes=5633000 shared_heads=12
+TRACE_OK sample=4 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=5 bytes=5633000 shared_heads=13
+TRACE_OK sample=5 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=6 bytes=5633000 shared_heads=13
+TRACE_OK sample=6 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=7 bytes=5633000 shared_heads=13
+TRACE_OK sample=7 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=8 bytes=5633000 shared_heads=13
+TRACE_OK sample=8 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=9 bytes=5633000 shared_heads=13
+TRACE_OK sample=9 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=10 bytes=5633000 shared_heads=13
+TRACE_OK sample=10 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=11 bytes=5633000 shared_heads=13
+TRACE_OK sample=11 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=12 bytes=5633000 shared_heads=13
+TRACE_OK sample=12 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=13 bytes=5633000 shared_heads=13
+TRACE_OK sample=13 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=14 bytes=5633000 shared_heads=13
+TRACE_OK sample=14 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=15 bytes=5633000 shared_heads=13
+TRACE_OK sample=15 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=16 bytes=5633000 shared_heads=13
+TRACE_OK sample=16 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=17 bytes=5633000 shared_heads=13
+TRACE_OK sample=17 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=18 bytes=5633000 shared_heads=13
+TRACE_OK sample=18 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=19 bytes=5633000 shared_heads=13
+TRACE_OK sample=19 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=20 bytes=5633000 shared_heads=13
+TRACE_OK sample=20 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=21 bytes=5633000 shared_heads=13
+TRACE_OK sample=21 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=22 bytes=5633000 shared_heads=13
+TRACE_OK sample=22 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=23 bytes=5633000 shared_heads=12
+TRACE_OK sample=23 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=24 bytes=5633000 shared_heads=13
+TRACE_OK sample=24 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUNDED_FLOAT_BYTE_MATCH 0/5 (separate diagnostic)
+
+Mixed TU regression ['-ffp-contract=fast']
+SETUP_US 106478
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+INTERNAL sample=0 bytes=5633000 shared_heads=12
+TRACE_OK sample=0 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+INTERNAL sample=1 bytes=5633000 shared_heads=12
+TRACE_OK sample=1 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+INTERNAL sample=2 bytes=5633000 shared_heads=13
+TRACE_OK sample=2 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+INTERNAL sample=3 bytes=5633000 shared_heads=12
+TRACE_OK sample=3 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+INTERNAL sample=4 bytes=5633000 shared_heads=12
+TRACE_OK sample=4 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=5 bytes=5633000 shared_heads=13
+TRACE_OK sample=5 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=6 bytes=5633000 shared_heads=13
+TRACE_OK sample=6 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=7 bytes=5633000 shared_heads=13
+TRACE_OK sample=7 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=8 bytes=5633000 shared_heads=13
+TRACE_OK sample=8 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=9 bytes=5633000 shared_heads=13
+TRACE_OK sample=9 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=10 bytes=5633000 shared_heads=13
+TRACE_OK sample=10 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=11 bytes=5633000 shared_heads=13
+TRACE_OK sample=11 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=12 bytes=5633000 shared_heads=13
+TRACE_OK sample=12 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=13 bytes=5633000 shared_heads=13
+TRACE_OK sample=13 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=14 bytes=5633000 shared_heads=13
+TRACE_OK sample=14 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=15 bytes=5633000 shared_heads=13
+TRACE_OK sample=15 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=16 bytes=5633000 shared_heads=13
+TRACE_OK sample=16 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=17 bytes=5633000 shared_heads=13
+TRACE_OK sample=17 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=18 bytes=5633000 shared_heads=13
+TRACE_OK sample=18 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=19 bytes=5633000 shared_heads=13
+TRACE_OK sample=19 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=20 bytes=5633000 shared_heads=13
+TRACE_OK sample=20 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=21 bytes=5633000 shared_heads=13
+TRACE_OK sample=21 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=22 bytes=5633000 shared_heads=13
+TRACE_OK sample=22 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=23 bytes=5633000 shared_heads=12
+TRACE_OK sample=23 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+INTERNAL sample=24 bytes=5633000 shared_heads=13
+TRACE_OK sample=24 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUNDED_FLOAT_BYTE_MATCH 0/5 (separate diagnostic)
+
+PASS default and fast contraction, both against uncontracted v1, 25 samples
+BASE 54d4695fe79dbc2d9a72e29148e9fa5596f9ebaf old ad9cbb12da0d14b5167618ad16c6cad0ef9656bdbef455ed1b6b96c2abecec15 new 5c8b6c075da28a42ccc411e09fbfcc419d511e2cacf908ea92f2e6aa86f8386f
+ROUND 0 old SETUP_US 103518
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 160231
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 161870
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 163105
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 165473
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 171039
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+ROUND 0 new SETUP_US 98427
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 165390
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 167645
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 172989
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 172784
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 173932
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+ROUND 1 new SETUP_US 103498
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 172612
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 173544
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 171997
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 179927
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 180533
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+ROUND 1 old SETUP_US 104837
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 177054
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 177090
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 183968
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 184614
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 182948
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+ROUND 2 old SETUP_US 103100
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 177261
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 177156
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 176707
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 176782
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 177211
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+ROUND 2 new SETUP_US 103350
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 172503
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 172283
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 172680
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 172327
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 172493
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+ROUND 3 new SETUP_US 103187
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 173030
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 172725
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 174870
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 185030
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 181073
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+ROUND 3 old SETUP_US 107471
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 177099
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 176622
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 178828
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 178070
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 183176
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+ROUND 4 old SETUP_US 108911
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 185101
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 184766
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 181189
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 178103
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 181928
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+ROUND 4 new SETUP_US 106403
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 174168
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 175486
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 179496
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 179926
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 180594
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+ROUND 5 new SETUP_US 104147
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 172902
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 172378
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 172542
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 172304
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 172401
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+ROUND 5 old SETUP_US 103951
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 177121
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 176643
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 177247
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 176826
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 177164
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+ROUND 6 old SETUP_US 103579
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 177470
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 177070
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 177027
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 176770
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 177239
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+ROUND 6 new SETUP_US 101861
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 170936
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 172761
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 172307
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 172493
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 172411
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+ROUND 7 new SETUP_US 100737
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 166047
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 166552
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 169646
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 173925
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 172437
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+ROUND 7 old SETUP_US 100783
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 171154
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 170614
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 175024
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 175016
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 175603
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+
+PAIRED savings_pct [-3.7752610993065705, 2.9879404730620562, 2.5794330015127986, 0.7906734765801948, 2.350708549238434, 2.539432158833721, 2.785531676558539, 2.167830474826815] median 2.445070354036077 wins 7
+PASS v3 Mac tests
