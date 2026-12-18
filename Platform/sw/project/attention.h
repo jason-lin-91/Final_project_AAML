@@ -12,13 +12,23 @@
 #ifndef ATTENTION_TAIL
 #define ATTENTION_TAIL 0
 #endif
+#ifndef ATTENTION_LAYOUT
+#define ATTENTION_LAYOUT 0
+#endif
+#ifndef ATTENTION_NORM
+#define ATTENTION_NORM 0
+#endif
+#if ATTENTION_LAYOUT && !ATTENTION_LUT
+#error "ATTENTION_LAYOUT requires ATTENTION_LUT=1"
+#endif
 
 namespace attention {
 // Install only for the course runner's single, immutable model.
 void install(ProjectOpResolver* resolver);
 #if ATTENTION_AUDIT
 // Host observer only. The fast paths never consume diagnostic state.
-enum Path { Original, Removed, ReduceV, FirstRow, Broadcast, Lookup, CopyWeights };
+enum Path { Original, Removed, ReduceV, FirstRow, Broadcast, Lookup, CopyWeights,
+            PackedWeights, MixV, MergeHeads, NormStep, NormEnd };
 Path observed(int op);
 bool installed();
 #endif

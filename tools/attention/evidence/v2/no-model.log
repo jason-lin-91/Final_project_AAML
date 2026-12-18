@@ -1,0 +1,1 @@
+$ c++ -std=c++11 -fno-rtti -fno-exceptions -DATTENTION_FIXED=1 -DATTENTION_LUT=1 -DATTENTION_TAIL=1 -DATTENTION_LAYOUT=1 -DATTENTION_NORM=1 -fsyntax-only Platform/sw/project/attention.cc Platform/sw/project/attention_layout.cc Platform/sw/project/attention_lut.cc Platform/sw/project/attention_norm.cc

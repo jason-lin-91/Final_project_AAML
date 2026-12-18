@@ -1,5 +1,7 @@
 # 三項 GEMM 與 Attention 實驗
 
+此頁是 a108e49 的三項基準。新增的兩個開關、精簡計算圖和目前的驗證指令見[本輪實驗](EXPERIMENTS.md)。本頁的 evidence/sources.sha256 僅對應 a108e49。
+
 從遠端 main 的 [4453172](https://github.com/jason-lin-91/Final_project_AAML/commit/4453172a9523486f8947a4e70e9d01ea8afe4dd2) 分出。這個版本沿用 v1 的軟硬體入口。Mac 以 USE_NPU=0 驗證純軟體路徑，先確認哪些矩陣及 CPU 工作能安全省略。沒有接回舊 mock，也沒有更換模型。板上速度、記憶體、編譯與正確性均待驗。
 
 ## Mac 實測結果
@@ -59,7 +61,7 @@ Apple M4、arm64、Apple Clang 17.0.0、-O3、-ffp-contract=off。每個設定�
 
 ## 在 Mac 複驗
 
-從 repo 根目錄執行。需要 Python 3、Git、Apple Clang。全部產物寫到 Platform/build/attention，不需連板。
+在 a108e49 的 repo 根目錄執行。需要 Python 3、Git、Apple Clang。全部產物寫到 Platform/build/attention，不需連板。
 
 ```sh
 python3 -B tools/attention/verify.py

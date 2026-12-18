@@ -1,0 +1,2 @@
+$ Platform/build/attention/v2/layout_test
+LAYOUT_TEST shared=8,7,7,4,0,8 last_byte=ok permutation=ok weights=750000 context=384000 PASS

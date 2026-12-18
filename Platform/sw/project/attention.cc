@@ -4,7 +4,7 @@
 #if TFLM_MODEL_ENABLED
 #include "attention.h"
 
-#if ATTENTION_FIXED || ATTENTION_LUT || ATTENTION_TAIL
+#if ATTENTION_FIXED || ATTENTION_LUT || ATTENTION_TAIL || ATTENTION_NORM
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
@@ -19,7 +19,7 @@ extern const int g_model_len;
 #include "model_data.h"
 #endif
 #include "attention_tail.h"
-#if ATTENTION_FIXED
+#if ATTENTION_FIXED || ATTENTION_LAYOUT
 #include "tensorflow/lite/kernels/internal/common.h"
 #include "tensorflow/lite/kernels/internal/quantization_util.h"
 #include "tensorflow/lite/kernels/internal/reference/softmax.h"
@@ -29,6 +29,12 @@ extern const int g_model_len;
 #endif
 #if ATTENTION_LUT
 #include "attention_lut.h"
+#endif
+#if ATTENTION_LAYOUT
+#include "attention_layout.h"
+#endif
+#if ATTENTION_NORM
+#include "attention_norm.h"
 #endif
 
 namespace attention {
@@ -65,13 +71,15 @@ bool pinned() {
 bool mask_ok;  // refreshed by the actual mask producer on every Invoke
 #endif
 
-#if ATTENTION_FIXED
+#if ATTENTION_FIXED || ATTENTION_LAYOUT
 struct Pool {
   bool ready;
   int v_zero, out_zero, factor, shift;
   int32_t multiplier;
 };
 Pool pools[8];
+bool uniform_layer(int layer) { return layer != 1 && layer != 4; }
+#if ATTENTION_FIXED
 // Owned storage across kernels. The arena can recycle V as soon as its
 // original consumers finish, even if those consumers have become no-ops.
 int8_t pooled[kWidth];
@@ -88,13 +96,21 @@ bool constant_score(const tflite::OpDataMul& d) {
   }
   return true;
 }
+#endif
 
 void prepare_pool(TfLiteContext* ctx, TfLiteNode* node, int op) {
   if (op < 17 || op > 352) return;
   const int layer = (op - 17) / 42, local = op - 42 * layer;
-  if (layer == 1 || layer == 4) return;
   Pool& p = pools[layer];
-  if (local == 24) {
+  if (!uniform_layer(layer)) {
+#if ATTENTION_LAYOUT
+    if (local == 31) p.ready = lut_ready(layer);
+#else
+    return;
+#endif
+  }
+#if ATTENTION_FIXED
+  else if (local == 24) {
     p.ready = node->user_data && constant_score(
         *static_cast<const tflite::OpDataMul*>(node->user_data));
   } else if (local == 27 && p.ready) {
@@ -106,7 +122,9 @@ void prepare_pool(TfLiteContext* ctx, TfLiteNode* node, int op) {
         *static_cast<const tflite::SoftmaxParams*>(node->user_data),
         shape, in, shape, out);
     for (int8_t x : out) p.ready &= x == -126;
-  } else if (local == 31 && p.ready) {
+  }
+#endif
+  if (local == 31 && p.ready) {
     // Recreate BMM2's exact multiplier (including the float product)
     // through the same TFLM helpers. No private OpData layout dependency.
     auto* m = tflite::GetMicroContext(ctx);
@@ -128,6 +146,7 @@ void prepare_pool(TfLiteContext* ctx, TfLiteNode* node, int op) {
   }
 }
 
+#if ATTENTION_FIXED
 void reduce_v(const int8_t* v, const Pool& p) {
   // All heads have the same 125 coefficients, each equal to 2 after
   // subtracting the probability zero point. Keep V's original rounding.
@@ -141,8 +160,9 @@ void reduce_v(const int8_t* v, const Pool& p) {
   }
 }
 #endif
+#endif
 
-#if ATTENTION_LUT
+#if ATTENTION_LUT && !ATTENTION_LAYOUT
 // Op 23's lifetime ends at op 24. Retain computed weights outside the
 // interpreter arena until op 27 owns its output. The two layers share it.
 int8_t weights[8 * kTokens * kTokens];
@@ -158,6 +178,28 @@ TfLiteStatus execute(TfLiteContext* ctx, TfLiteNode* node, Kernel original) {
     return first_row(ctx, node, original);
   }
 #endif
+#if ATTENTION_NORM
+  // The projection and residual are both live at the first ADD. Keep
+  // intermediate values private until the final ADD owns its output.
+  if (op >= 35 && op <= 352 && norm_ready(op)) {
+    const int l = (op - 17) / 42, offset = op - 42 * l;
+    const int step = offset - (offset < 48 ? 35 : 48);
+    if (step == 10) {
+      VISIT(NormEnd);
+      norm_finish(ctx->GetEvalTensor(ctx, id)->data.int8);
+    } else {
+      VISIT(NormStep);
+      if (step == 0) {
+        bool shared = false;
+#if ATTENTION_FIXED
+        shared = offset == 35 && mask_ok && uniform_layer(l) && pools[l].ready;
+#endif
+        norm_start(ctx, node, op, shared);
+      }
+    }
+    return kTfLiteOk;
+  }
+#endif
 #if ATTENTION_FIXED || ATTENTION_LUT
   if (op == 4) {
     const auto status = original(ctx, node);
@@ -170,7 +212,7 @@ TfLiteStatus execute(TfLiteContext* ctx, TfLiteNode* node, Kernel original) {
   if (!mask_ok || op < 17 || op > 352) return original(ctx, node);
   const int layer = (op - 17) / 42, local = op - 42 * layer;
 #if ATTENTION_FIXED
-  if (pools[layer].ready) {
+  if (uniform_layer(layer) && pools[layer].ready) {
     if ((local >= 17 && local <= 27) || (local >= 29 && local <= 32)) {
       VISIT(Removed);
       return kTfLiteOk;
@@ -188,6 +230,12 @@ TfLiteStatus execute(TfLiteContext* ctx, TfLiteNode* node, Kernel original) {
       return kTfLiteOk;
     }
     if (local == 34) {
+#if ATTENTION_NORM
+      if (norm_ready(op + 1)) {
+        VISIT(FirstRow);
+        return first_row(ctx, node, original);
+      }
+#endif
       VISIT(Broadcast);
       auto status = first_row(ctx, node, original);
       if (status != kTfLiteOk) return status;
@@ -198,7 +246,29 @@ TfLiteStatus execute(TfLiteContext* ctx, TfLiteNode* node, Kernel original) {
     }
   }
 #endif
-#if ATTENTION_LUT
+#if ATTENTION_LAYOUT
+  if (!uniform_layer(layer) && pools[layer].ready && local >= 24 && local <= 33) {
+    if (local == 24) {
+      VISIT(Lookup);
+      layout_scores(layer, ctx->GetEvalTensor(ctx, node->inputs->data[0])->data.int8);
+    } else if (local == 27) {
+      VISIT(PackedWeights);
+    } else if (local == 28) {
+      VISIT(MixV);
+      auto status = original(ctx, node);
+      if (status != kTfLiteOk) return status;
+      const Pool& p = pools[layer];
+      layout_context(ctx->GetEvalTensor(ctx, id)->data.int8,
+                     p.v_zero, p.out_zero, p.multiplier, p.shift);
+    } else if (local == 33) {
+      VISIT(MergeHeads);
+      layout_finish(ctx->GetEvalTensor(ctx, id)->data.int8);
+    } else {
+      VISIT(Removed);
+    }
+    return kTfLiteOk;
+  }
+#elif ATTENTION_LUT
   if (local >= 24 && local <= 27 && lut_ready(layer)) {
     if (local == 24) {
       VISIT(Lookup);
@@ -226,10 +296,13 @@ struct Adapter {
   static TfLiteStatus setup(TfLiteContext* ctx, TfLiteNode* node) {
     auto status = prepare ? prepare(ctx, node) : kTfLiteOk;
     if (status != kTfLiteOk) return status;
-#if ATTENTION_FIXED || ATTENTION_LUT
+#if ATTENTION_FIXED || ATTENTION_LUT || ATTENTION_NORM
     const int op = node->outputs->data[0] - kFirstTensor;
 #endif
-#if ATTENTION_FIXED
+#if ATTENTION_NORM
+    norm_prepare(ctx, node, op);
+#endif
+#if ATTENTION_FIXED || ATTENTION_LAYOUT
     prepare_pool(ctx, node, op);
 #endif
 #if ATTENTION_LUT
@@ -245,7 +318,7 @@ struct Adapter {
     auto* entry = const_cast<TfLiteRegistration*>(r->FindOp(Code));
     prepare = entry->prepare;
     invoke = entry->invoke;
-#if ATTENTION_FIXED || ATTENTION_LUT
+#if ATTENTION_FIXED || ATTENTION_LUT || ATTENTION_NORM
     entry->prepare = setup;
 #endif
     entry->invoke = call;
@@ -266,7 +339,7 @@ void install(ProjectOpResolver* resolver) {
 #if ATTENTION_FIXED || ATTENTION_LUT
   mask_ok = false;
 #endif
-#if ATTENTION_FIXED
+#if ATTENTION_FIXED || ATTENTION_LAYOUT
   std::fill_n(pools, 8, Pool{});
 #endif
   Adapter<tflite::BuiltinOperator_FULLY_CONNECTED>::attach(resolver);

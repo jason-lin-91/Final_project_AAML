@@ -8,6 +8,12 @@
 #include <vector>
 
 #include "attention.h"
+#if ATTENTION_LAYOUT
+#include "attention_layout.h"
+#endif
+#if ATTENTION_NORM
+#include "attention_norm.h"
+#endif
 #include "menu.h"
 #include "model_data.h"
 #include "model_io.h"
@@ -28,12 +34,14 @@ using namespace attention;
 alignas(16) uint8_t arena[TENSOR_ARENA_SIZE];
 constexpr int lengths[] = {1, 2, 3, 7, 8, 9, 15, 16, 17, 31,
                            32, 33, 63, 64, 65, 95, 96, 123, 124, 125};
-constexpr bool enabled = ATTENTION_FIXED || ATTENTION_LUT || ATTENTION_TAIL;
+constexpr bool enabled = ATTENTION_FIXED || ATTENTION_LUT || ATTENTION_TAIL || ATTENTION_NORM;
 Kernel original[tflite::BuiltinOperator_MAX + 1];
 FILE* trace;
 int sample, op, ignored, partial, poison;
 bool record, drift;
 size_t checked, total;
+size_t internal;
+int shared_heads;
 
 void require(bool ok, const char* msg) {
   if (ok) return;
@@ -63,20 +71,34 @@ void check(const void* ptr, size_t bytes, size_t keep, const char* field) {
 Path expected(int i) {
   if (drift) return Original;
   if (ATTENTION_TAIL && i >= 328 && i <= 352) return FirstRow;
+  if (ATTENTION_NORM) {
+    for (int j = 0; j < 8; ++j) {
+      for (int base : {35,48}) {
+        const int step = i - 42*j - base;
+        if (step >= 0 && step < 10) return NormStep;
+        if (step == 10) return NormEnd;
+      }
+    }
+  }
   if (ATTENTION_FIXED) {
     for (int start : {17, 101, 143, 227, 269, 311}) {
       int k = i - start;
       if ((k >= 0 && k <= 10) || (k >= 12 && k <= 15)) return Removed;
       if (k == 11) return ReduceV;
       if (k == 16) return FirstRow;
-      if (k == 17) return Broadcast;
+      if (k == 17) return ATTENTION_NORM ? FirstRow : Broadcast;
     }
   }
   if (ATTENTION_LUT) {
     for (int start : {66, 192}) {
       if (i == start) return Lookup;
       if (i == start + 1 || i == start + 2) return Removed;
-      if (i == start + 3) return CopyWeights;
+      if (i == start + 3) return ATTENTION_LAYOUT ? PackedWeights : CopyWeights;
+      if (ATTENTION_LAYOUT) {
+        if (i == start + 4) return MixV;
+        if (i >= start + 5 && i <= start + 8) return Removed;
+        if (i == start + 9) return MergeHeads;
+      }
     }
   }
   return Original;
@@ -94,7 +116,8 @@ TfLiteStatus inspect(TfLiteContext* ctx, TfLiteNode* node) {
           && bytes && bytes <= sizeof arena, "tensor");
   const Path path = expected(op);
   size_t keep = bytes;
-  if (path == Removed || path == Lookup) keep = 0;
+  if (path == Removed || path == Lookup || path == NormStep || path == PackedWeights)
+    keep = 0;
   if (path == FirstRow) {
     require(bytes % 125 == 0 && t->type == kTfLiteInt8, "row size");
     keep = bytes / 125;
@@ -113,7 +136,29 @@ TfLiteStatus inspect(TfLiteContext* ctx, TfLiteNode* node) {
   const int32_t meta[] = {sample, op, id, int(t->type), dims->size, int(bytes)};
   check(meta, sizeof meta, sizeof meta, "metadata");
   check(dims->data, dims->size * sizeof(int), dims->size * sizeof(int), "shape");
-  check(t->data.raw, bytes, keep, "output");
+  const void* source = t->data.raw;
+#if ATTENTION_LAYOUT
+  static int8_t probabilities[125000];
+  if (path == PackedWeights) {
+    require(bytes == sizeof probabilities, "packed weights size");
+    for (int i = 0; i < 1000; ++i)
+      std::memcpy(probabilities + 125*i, layout_weights(i / 125, i % 125), 125);
+    source = probabilities;
+    shared_heads += layout_shared_heads();
+  }
+#endif
+#if ATTENTION_NORM
+  if (path == NormStep) {
+    const int step = (op - 35) % 42;
+    source = norm_observe(step < 11 ? step : step - 13);
+    require(source != nullptr, "missing normalizer intermediate");
+  }
+#endif
+  if (path == NormStep || path == PackedWeights) {
+    internal += bytes;
+    keep = bytes;  // compare the fused intermediate, never a dead arena slot
+  }
+  check(source, bytes, keep, "output");
   ignored += keep == 0;
   partial += keep && keep < bytes;
   checked += keep;
@@ -179,7 +224,8 @@ int main(int argc, char** argv) {
   int exact = 0;
   for (sample = 0; sample < cases; ++sample) {
     op = partial = ignored = 0;
-    checked = total = 0;
+    checked = total = internal = 0;
+    shared_heads = 0;
     if (sample < 5) {
       model_io_prepare_input(mask, sample);
       model_io_prepare_input(ids, sample);
@@ -197,6 +243,9 @@ int main(int argc, char** argv) {
       exact += !std::memcmp(output->data.raw, public_golden_output[sample], 8);
     }
     require(op == 358, "coverage");
+    if (internal)
+      std::printf("INTERNAL sample=%d bytes=%zu shared_heads=%d\n",
+                  sample, internal, shared_heads);
     std::printf("TRACE_OK sample=%d ops=358 ignored=%d partial=%d live=%zu "
                 "total=%zu poison=%d\n", sample, ignored, partial, checked, total, poison);
   }

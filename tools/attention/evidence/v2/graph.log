@@ -1,0 +1,315 @@
+Host-only stock v1 kernels USE_NPU=0. RAM graph only. No model output.
+Model SHA256 8cf3d6968b5d58fb2cef9fc25cbcfbf30cf7bbd950e1e7ceb0860980d204d07a
+Trace SHA256 82d7797ec4a8b870e708a16613cdd0d00d26972ae7a45db8930d221e1591dcc6
+Host Darwin arm64 Apple clang version 17.0.0 (clang-1700.0.13.5)
+Flags -O3 -ffp-contract=off -DUSE_NPU=0 -DCFU_SOFTWARE_DEFINED -DTFLM_MODEL_ENABLED=1 -DTENSOR_ARENA_SIZE=8000000
+GRAPH operators=358->292 tensors=508->424 parameters_removed=3151872 weight_bytes=3145728 bias_bytes=24576 shared_bytes=125000 net_payload_removed=3045304
+SERIALIZED original=42311176 repack_only=42309776 pruned=39097744 net_saved=3213432 bytes
+GRAPH arena_used_bytes=950048
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+GRAPH_COMPARE sample=0 ops=292 constants=6 bytes=15853421
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+GRAPH_COMPARE sample=1 ops=292 constants=6 bytes=15853421
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+GRAPH_COMPARE sample=2 ops=292 constants=6 bytes=15853421
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+GRAPH_COMPARE sample=3 ops=292 constants=6 bytes=15853421
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+GRAPH_COMPARE sample=4 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=5 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=6 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=7 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=8 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=9 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=10 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=11 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=12 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=13 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=14 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=15 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=16 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=17 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=18 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=19 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=20 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=21 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=22 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=23 ops=292 constants=6 bytes=15853421
+GRAPH_COMPARE sample=24 ops=292 constants=6 bytes=15853421
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+TIME graph=original arena_used_bytes=961312
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+TIME graph=original round=0 sample=0 invoke_us=269946
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+TIME graph=original round=0 sample=1 invoke_us=272247
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+TIME graph=original round=0 sample=2 invoke_us=278818
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+TIME graph=original round=0 sample=3 invoke_us=271752
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+TIME graph=original round=0 sample=4 invoke_us=270039
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+TIME graph=original round=0 invoke_sum_us=1362802
+TIME graph=pruned arena_used_bytes=950048
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+TIME graph=pruned round=0 sample=0 invoke_us=218182
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+TIME graph=pruned round=0 sample=1 invoke_us=218223
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+TIME graph=pruned round=0 sample=2 invoke_us=217472
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+TIME graph=pruned round=0 sample=3 invoke_us=217378
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+TIME graph=pruned round=0 sample=4 invoke_us=218230
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+TIME graph=pruned round=0 invoke_sum_us=1089485
+TIME graph=pruned arena_used_bytes=950048
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+TIME graph=pruned round=1 sample=0 invoke_us=218212
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+TIME graph=pruned round=1 sample=1 invoke_us=218241
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+TIME graph=pruned round=1 sample=2 invoke_us=218372
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+TIME graph=pruned round=1 sample=3 invoke_us=218240
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+TIME graph=pruned round=1 sample=4 invoke_us=218106
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+TIME graph=pruned round=1 invoke_sum_us=1091171
+TIME graph=original arena_used_bytes=961312
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+TIME graph=original round=1 sample=0 invoke_us=270210
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+TIME graph=original round=1 sample=1 invoke_us=270380
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+TIME graph=original round=1 sample=2 invoke_us=270570
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+TIME graph=original round=1 sample=3 invoke_us=271730
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+TIME graph=original round=1 sample=4 invoke_us=272041
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+TIME graph=original round=1 invoke_sum_us=1354931
+TIME graph=original arena_used_bytes=961312
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+TIME graph=original round=2 sample=0 invoke_us=270264
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+TIME graph=original round=2 sample=1 invoke_us=273602
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+TIME graph=original round=2 sample=2 invoke_us=270683
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+TIME graph=original round=2 sample=3 invoke_us=270508
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+TIME graph=original round=2 sample=4 invoke_us=269971
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+TIME graph=original round=2 invoke_sum_us=1355028
+TIME graph=pruned arena_used_bytes=950048
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+TIME graph=pruned round=2 sample=0 invoke_us=222748
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+TIME graph=pruned round=2 sample=1 invoke_us=218155
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+TIME graph=pruned round=2 sample=2 invoke_us=218389
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+TIME graph=pruned round=2 sample=3 invoke_us=218368
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+TIME graph=pruned round=2 sample=4 invoke_us=218624
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+TIME graph=pruned round=2 invoke_sum_us=1096284
+Mac Invoke only, medians of five-call sums in us: 1355028 1091171 ratio=1.2418x
+PASS v1 vs RAM graph, 25 x 292 retained outputs and 25 x 6 replacement constants

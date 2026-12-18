@@ -1,0 +1,2 @@
+$ Platform/build/attention/v2/closure Platform/sw/models/bert_medium_int8.tflite
+PASS 16 residual/norm chains, 176 nodes, 160 internal lifetimes, input order, constants, axis and shape

@@ -88,7 +88,7 @@ def kernels(jobs):
     return objects
 
 
-def link(objects, config, mode, log, exhaustive=False, sanitize=False):
+def link(objects, config, mode, log, exhaustive=False, sanitize=False, probe=False):
     flags = [f'-DMODEL_SIZE={MODEL.stat().st_size}']
     flags += [f'-DATTENTION_{name}=1' for name in config]
     flags += [f'-DATTENTION_AUDIT={int(mode == "audit")}']
@@ -96,10 +96,20 @@ def link(objects, config, mode, log, exhaustive=False, sanitize=False):
         flags += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all']
     files = [SW/'project/tflm_ops.cc', SW/'project/attention.cc',
              SW/'project/attention_lut.cc', HERE/(mode + '.cc')]
+    if 'NORM' in config:
+        files.append(SW/'project/attention_norm.cc')
+    if probe:
+        check('LAYOUT' in config and mode == 'audit', 'probe requires layout audit')
+        objects = [p for p in objects if not p.name.endswith('-software_cfu.o')]
+        files.append(HERE/'isa_probe.cc')
+    elif 'LAYOUT' in config:
+        files.append(SW/'project/attention_layout.cc')
     if exhaustive:
         flags += ['-DATTENTION_LUT_TEST=1']
         files += [HERE/'lut_test.cc']
     binary = BUILD/(mode + '-' + ('-'.join(config) or 'v1') + ('-san' if sanitize else ''))
+    if probe:
+        binary = binary.with_name(binary.name + '-probe')
     run([*CXX, *FLAGS, *flags, *files, *objects, '-o', binary], log)
     return binary
 
