@@ -1,5 +1,7 @@
 # GEMM attention experiments on v1
 
+For the user-authorized profiling pass based on baf9cfa, keep all software probes in a disposable copy produced by tools/attention/profile. Use the verified 65 MHz bitstream to keep the comparison meaningful. Count hardware busy as overlapping WAIT, print only after the five timed calls and keep raw logs. The user allows NPU.v experiments for this investigation. Preserve failed diagnostics and use a fresh directory for recovery. Stop after one valid five-input profile. No push or merge.
+
 Work on codex/gemm-attention-v1 based on origin/main 4453172. Commit locally unless the user authorizes a branch push. No merge or edits to main, RTL, AXI, official Makefiles, runner, MicroGraph, tflite-micro, checker, test cases or models. Keep the v1 kernels and official evaluation flow intact. No per-test answers or trace-fed inference. CPU work within the exact attention or final first-row regions is in scope.
 
 Keep Platform/sw/project.mk tracked. A clean checkout must select the original BERT, the 8,000,000-byte arena, hardware NPU v1, all five attention options and separate rounding with the official make prog && make run from Platform. Verify the default build against the a96905b board log. Keep host feature combinations independent of these board defaults.

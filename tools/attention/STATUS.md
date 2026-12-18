@@ -1,3 +1,13 @@
+## 實板分項計時
+
+2026-12-18。基底 baf9cfa（乾淨 clone 已驗 5/5，2,759,873,780 cycles ÷ 65 MHz = 42.459597 秒）。本輪授權 labpc2 一次五筆 profiling，可研究 NPU.v 但為可比性沿用同一份 v1 bitstream，禁止 push、merge 或修改 main。計時只加入獨立副本，不改官方 runner、MicroGraph、模型、checker 或預設韌體。
+
+labpc2 ~/aaml/gemm-profile-20261218-1607，本機 ../GEMM-profile-20261218-1607。檢查 started、sent、exit.code 和 board.log，sent 一旦存在不可重送。
+
+16:13:54 已完成唯一一份有效分項，官方 checker 5/5，2,721,489,697 cycles ÷ 65 MHz = 41.869072 秒。每筆 358 個節點、91 道命令。十個 PASS 旗標可讀，Actual/Golden 小數含 NUL，無法用此次文字比對數值。清單 16 個檔案已收回並驗證雜湊，已確認裝置和鎖釋放。五筆 25.65 秒在分支的正規化，5.78 秒在 NPU 命令。見[結果與限制](profile/README.md)。未改 NPU.v、未推送、未合併。停止板測，後續優化尚未實作。
+
+首次診斷 ../GEMM-profile-20261218-1550（遠端 ~/aaml/gemm-profile-20261218-1550）五筆輸出通過，分項無效。PROFILE_BEGIN nodes=2 jobs=2097152 errors=2244，已中斷越界列印（exit 130）、收回原始失敗 log、釋放裝置。符號位置顯示四個計數欄位在 __bss_end 外。已改成集中狀態、明確清零和檢查列印上限。第二份獨立副本只替換 probe.cc，Mac 模擬 5/5、1,790 個節點、455 道命令和最終十一項負測試通過。
+
 ## 助教預設建置
 
 2026-12-18。使用者已授權修正預設、推送 codex/gemm-attention-v1，並在 labpc2 從乾淨 clone 依[課程繳交流程](https://nycu-caslab.github.io/AAML2026/project/final_project.html#submission)執行一次 make prog && make run 和五筆。禁止合併或修改 main。官方 Makefile、runner、模型和硬體保持不變。a3186f1 的乾淨副本缺 project.mk，TFLM_MODEL_ENABLED=0。改用受版本控制的設定檔對齊 a96905b 實測參數。
