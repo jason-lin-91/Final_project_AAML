@@ -1,0 +1,241 @@
+{
+  "base": "4453172a9523486f8947a4e70e9d01ea8afe4dd2",
+  "host": "Darwin arm64",
+  "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+  "flags": [
+    "-O3",
+    "-ffp-contract=off",
+    "-DUSE_NPU=0",
+    "-DCFU_SOFTWARE_DEFINED",
+    "-DTFLM_MODEL_ENABLED=1",
+    "-DTENSOR_ARENA_SIZE=8000000"
+  ],
+  "configs": {
+    "v1": {
+      "ignored": 0,
+      "partial": 0,
+      "live": 21907421,
+      "samples": 25
+    },
+    "fixed-lut-tail": {
+      "ignored": 96,
+      "partial": 31,
+      "live": 11915741,
+      "samples": 25
+    },
+    "fixed": {
+      "ignored": 90,
+      "partial": 6,
+      "live": 13936493,
+      "samples": 25
+    },
+    "lut": {
+      "ignored": 6,
+      "partial": 0,
+      "live": 21157421,
+      "samples": 25
+    },
+    "tail": {
+      "ignored": 0,
+      "partial": 25,
+      "live": 20636669,
+      "samples": 25
+    },
+    "fixed-lut": {
+      "ignored": 96,
+      "partial": 6,
+      "live": 13186493,
+      "samples": 25
+    },
+    "fixed-tail": {
+      "ignored": 90,
+      "partial": 31,
+      "live": 12665741,
+      "samples": 25
+    },
+    "lut-tail": {
+      "ignored": 6,
+      "partial": 25,
+      "live": 19886669,
+      "samples": 25
+    }
+  },
+  "trace_sha256": "82d7797ec4a8b870e708a16613cdd0d00d26972ae7a45db8930d221e1591dcc6",
+  "mac_only": {
+    "v1": [
+      {
+        "setup_us": 1257,
+        "invoke_us": [
+          275711,
+          268940,
+          269112,
+          268884,
+          268809
+        ],
+        "sum_us": 1351456
+      },
+      {
+        "setup_us": 644,
+        "invoke_us": [
+          271965,
+          269684,
+          269146,
+          268991,
+          269283
+        ],
+        "sum_us": 1349069
+      },
+      {
+        "setup_us": 643,
+        "invoke_us": [
+          269896,
+          268941,
+          268920,
+          269014,
+          268698
+        ],
+        "sum_us": 1345469
+      }
+    ],
+    "fixed-lut-tail": [
+      {
+        "setup_us": 107973,
+        "invoke_us": [
+          174137,
+          174874,
+          174650,
+          174594,
+          174527
+        ],
+        "sum_us": 872782
+      },
+      {
+        "setup_us": 87403,
+        "invoke_us": [
+          174357,
+          174155,
+          173750,
+          173965,
+          173789
+        ],
+        "sum_us": 870016
+      },
+      {
+        "setup_us": 87248,
+        "invoke_us": [
+          174641,
+          174125,
+          174015,
+          173693,
+          173901
+        ],
+        "sum_us": 870375
+      }
+    ],
+    "fixed": [
+      {
+        "setup_us": 100040,
+        "invoke_us": [
+          200848,
+          200852,
+          200742,
+          201785,
+          202961
+        ],
+        "sum_us": 1007188
+      },
+      {
+        "setup_us": 79903,
+        "invoke_us": [
+          201126,
+          201074,
+          200982,
+          200936,
+          200571
+        ],
+        "sum_us": 1004689
+      },
+      {
+        "setup_us": 79678,
+        "invoke_us": [
+          200941,
+          200703,
+          200692,
+          200800,
+          200860
+        ],
+        "sum_us": 1003996
+      }
+    ],
+    "lut": [
+      {
+        "setup_us": 107984,
+        "invoke_us": [
+          262812,
+          263807,
+          264575,
+          264486,
+          263689
+        ],
+        "sum_us": 1319369
+      },
+      {
+        "setup_us": 87008,
+        "invoke_us": [
+          263432,
+          263039,
+          263180,
+          263168,
+          262927
+        ],
+        "sum_us": 1315746
+      },
+      {
+        "setup_us": 87215,
+        "invoke_us": [
+          263032,
+          263190,
+          262851,
+          262923,
+          262885
+        ],
+        "sum_us": 1314881
+      }
+    ],
+    "tail": [
+      {
+        "setup_us": 100370,
+        "invoke_us": [
+          248030,
+          247831,
+          247898,
+          249819,
+          247710
+        ],
+        "sum_us": 1241288
+      },
+      {
+        "setup_us": 80074,
+        "invoke_us": [
+          248165,
+          248008,
+          248451,
+          248385,
+          248107
+        ],
+        "sum_us": 1241116
+      },
+      {
+        "setup_us": 79720,
+        "invoke_us": [
+          248551,
+          248101,
+          248393,
+          255926,
+          247957
+        ],
+        "sum_us": 1248928
+      }
+    ]
+  }
+}

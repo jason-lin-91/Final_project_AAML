@@ -1,4 +1,5 @@
 #include "tflm_ops.h"
+#include "attention.h"
 
 void tflm_register_project_ops(ProjectOpResolver* resolver) {
     resolver->AddAdd();
@@ -19,4 +20,7 @@ void tflm_register_project_ops(ProjectOpResolver* resolver) {
     resolver->AddTanh();
     resolver->AddTranspose();
     resolver->AddRelu();
+#if ATTENTION_FIXED || ATTENTION_LUT || ATTENTION_TAIL
+    attention::install(resolver);
+#endif
 }
