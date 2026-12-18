@@ -1,3 +1,11 @@
+## 助教預設建置
+
+2026-12-18。使用者已授權修正預設、推送 codex/gemm-attention-v1，並在 labpc2 從乾淨 clone 依[課程繳交流程](https://nycu-caslab.github.io/AAML2026/project/final_project.html#submission)執行一次 make prog && make run 和五筆。禁止合併或修改 main。官方 Makefile、runner、模型和硬體保持不變。a3186f1 的乾淨副本缺 project.mk，TFLM_MODEL_ENABLED=0。改用受版本控制的設定檔對齊 a96905b 實測參數。
+
+預設建置提交時的檢查。Mac 從 git 暫存樹完整匯出，先驗證模型、測資、profile 與 runner SHA-256，再執行 make -C Platform/sw prepare-src 和 make -n -C Platform run。與停用 project.mk 並帶入 a96905b 實測參數的對照組相比，171 個編譯指令、連結與 objcopy 完全相同。另比對實測 log 中的正規化、算子註冊、reduce_common 與 fully_connected 旗標，均吻合。這一步只檢查編譯設定。
+
+本輪目錄為 labpc2 的 ~/aaml/gemm-default-20261218-1421 與本機 ../GEMM-default-20261218-1421。labpc2 直接連線 GitHub 缺 repo 憑證，以 Mac 代接指定 repo 的唯讀 git-upload-pack，git clone 在 labpc2 執行。不向板端傳送本機私鑰或工作目錄。查看進度請先查 sent、exit.code、board.log。sent 一旦存在，禁止重送 t。
+
 # 54d4695 審查後的改版
 
 2026-12-18 已完成。codex/gemm-attention-v1，韌體 a96905b，沿用原模型與組員 NPU v1，五項功能全開。Mac 回歸 24 組各 25 筆、原 runner 兩輪 5/5、混編、注錯及配對完成。labpc2 唯一一次五筆 5/5，2,761,801,488 cycles ÷ 65 MHz = 42.489254 秒。相較組員 v1 的歷史數據快 6.45 倍，單一功能在板上的速度未拆測。[逐筆結果、限制與重驗方式](V3.md)。
