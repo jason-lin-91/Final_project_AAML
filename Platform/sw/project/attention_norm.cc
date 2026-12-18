@@ -2,6 +2,12 @@
 // All original int8 rounding boundaries remain, including the two means.
 #if TFLM_MODEL_ENABLED && ATTENTION_NORM
 #include "attention_norm.h"
+#if ATTENTION_CFU
+#if !ATTENTION_TABLE
+#error "The packed path requires ATTENTION_TABLE"
+#endif
+#include "attention_packed.h"
+#endif
 
 #include <algorithm>
 #include <cstring>
@@ -30,6 +36,7 @@ int square_count;
 alignas(32) int8_t staged[kItems];  // output isn't live in the arena at step 0
 
 #if ATTENTION_AUDIT
+unsigned path_count[3];
 int8_t observed_rows[10][kItems];
 #define SAVE(step, index, byte) observed_rows[step][index] = (byte)
 #else
@@ -144,6 +151,61 @@ struct Chain {
   int8_t gamma[256], beta[kWidth];
   uint8_t group[kWidth];
   int groups;  // int8 has 256 possible values, including both endpoints.
+
+#if ATTENTION_TABLE
+  // Build once per interpreter, only from quantization parameters and
+  // constant coefficients. The packed variant needs no large binary tables.
+  int8_t gains[256][256];
+#if ATTENTION_CFU
+  bool packed_ok;
+
+  static bool supported(const Sum& s) {
+    return s.lo == -128 && s.hi == 127 && s.zero >= -128 && s.zero <= 127 &&
+           s.shift >= -31 && s.shift <= 0;
+  }
+  static void load_sum(unsigned mode, const Sum& s) {
+    packed::issue<1>(mode, s.multiplier);
+    packed::issue<2>(packed::bytes(s.shift, s.zero, 0, 0), 0);
+    for (int i = 0; i < 256; ++i) packed::issue<3>(s.a[i], s.b[i]);
+  }
+  void load_params() const {
+    const auto& d = *mul[1];
+    load_sum(0, residual);
+    packed::issue<1>(1, d.output_multiplier);
+    packed::issue<2>(packed::bytes(d.output_shift, d.output_zero_point,
+                                   d.input1_zero_point, d.input2_zero_point), 0);
+    load_sum(2, sub);
+    load_sum(3, add);
+  }
+#else
+  int8_t plus[256][256], signal[256][256], offset[256][256], finish[256][256];
+#endif
+  void build_tables() {
+    for (int i = 0; i < 256; ++i)
+      for (int j = 0; j < groups; ++j)
+        gains[i][j] = multiply(*mul[0], i - 128, gamma[j]);
+#if ATTENTION_CFU
+    const auto& d = *mul[1];
+    packed_ok = supported(residual) && supported(sub) && supported(add) &&
+        d.output_activation_min == -128 && d.output_activation_max == 127 &&
+        d.output_shift >= -31 && d.output_shift <= 15 &&
+        d.input1_zero_point == int8_t(d.input1_zero_point) &&
+        d.input2_zero_point == int8_t(d.input2_zero_point) &&
+        d.output_zero_point == int8_t(d.output_zero_point) &&
+        packed::issue<0>(0,0) == 0x4e340001u;
+#else
+    for (int i = 0; i < 256; ++i) {
+      for (int j = 0; j < 256; ++j) {
+        const int8_t x = i - 128, y = j - 128;
+        plus[i][j] = residual(x, y);
+        signal[j][i] = multiply(*mul[1], x, y);
+        offset[j][i] = sub(x, y);
+        finish[i][j] = add(x, y);
+      }
+    }
+#endif
+  }
+#endif
 
   void group_gamma(const int8_t* weights) {
     int16_t ids[256];
@@ -274,6 +336,9 @@ void norm_prepare(TfLiteContext* ctx, TfLiteNode* node, int op) {
     return;
   }
   ++c.next;
+#if ATTENTION_TABLE
+  if (c.next == 11) c.build_tables();
+#endif
 }
 
 bool norm_ready(int op) {
@@ -285,14 +350,40 @@ bool norm_ready(int op) {
 void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared) {
   int step;
   const Chain& c = chains[locate(op, step)];
+#if ATTENTION_CFU
+  if (c.packed_ok) c.load_params();
+#endif
+#if ATTENTION_AUDIT && ATTENTION_TABLE
+#if ATTENTION_CFU
+  ++path_count[c.packed_ok ? 2 : 0];
+#else
+  ++path_count[1];
+#endif
+#endif
   const auto* lhs = ctx->GetEvalTensor(ctx, node->inputs->data[0])->data.int8;
   const auto* rhs = ctx->GetEvalTensor(ctx, node->inputs->data[1])->data.int8;
   for (int row = 0; row < kRows; ++row) {
     const int base = row * kWidth;
     auto* x = staged + base;
     int sum = 0;
+#if ATTENTION_CFU
+    if (c.packed_ok) {
+      for (int i = 0; i < kWidth; i += 4) {
+        const uint32_t w = packed::issue<8>(packed::load(lhs+i), packed::load(rhs+base+i));
+        packed::store(x+i, w);
+        sum += int8_t(w) + int8_t(w>>8) + int8_t(w>>16) + int8_t(w>>24);
+#if ATTENTION_AUDIT
+        packed::store(observed_rows[0]+base+i, w);
+#endif
+      }
+    } else
+#endif
     for (int i = 0; i < kWidth; ++i) {
+#if ATTENTION_TABLE && !ATTENTION_CFU
+      x[i] = c.plus[lhs[i]+128][rhs[base+i]+128];
+#else
       x[i] = c.residual(lhs[i], rhs[base + i]);
+#endif
       sum += x[i];
       SAVE(0, base + i, x[i]);
     }
@@ -319,16 +410,46 @@ void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared) {
     struct Products { int8_t gain, center; };
     Products table[256];
     for (int g = 0; g < c.groups; ++g) {
+#if ATTENTION_TABLE
+      table[g].gain = c.gains[inv + 128][g];
+#else
       table[g].gain = multiply(*c.mul[0], inv, c.gamma[g]);
+#endif
       table[g].center = multiply(*c.mul[2], mu, table[g].gain);
     }
+#if ATTENTION_CFU
+    if (c.packed_ok) {
+      for (int i = 0; i < kWidth; i += 4) {
+        const auto a = table[c.group[i]], b = table[c.group[i+1]];
+        const auto d = table[c.group[i+2]], e = table[c.group[i+3]];
+        const uint32_t gains = packed::bytes(a.gain,b.gain,d.gain,e.gain);
+        const uint32_t centers = packed::bytes(a.center,b.center,d.center,e.center);
+        const auto signal = packed::issue<9>(packed::load(x+i),gains);
+        const auto offset = packed::issue<10>(packed::load(c.beta+i),centers);
+        packed::store(x+i, packed::issue<11>(signal,offset));
+#if ATTENTION_AUDIT
+        packed::store(observed_rows[6]+base+i, gains);
+        packed::store(observed_rows[7]+base+i, signal);
+        packed::store(observed_rows[8]+base+i, centers);
+        packed::store(observed_rows[9]+base+i, offset);
+#endif
+      }
+      continue;
+    }
+#endif
     for (int i = 0; i < kWidth; ++i) {
       const auto pair = table[c.group[i]];
       const int8_t gain = pair.gain;
-      const int8_t signal = multiply(*c.mul[1], x[i], gain);
       const int8_t center = pair.center;
+#if ATTENTION_TABLE && !ATTENTION_CFU
+      const int8_t signal = c.signal[gain+128][x[i]+128];
+      const int8_t offset = c.offset[center+128][c.beta[i]+128];
+      x[i] = c.finish[signal+128][offset+128];
+#else
+      const int8_t signal = multiply(*c.mul[1], x[i], gain);
       const int8_t offset = c.sub(c.beta[i], center);
       x[i] = c.add(signal, offset);
+#endif
       SAVE(6, base + i, gain);
       SAVE(7, base + i, signal);
       SAVE(8, base + i, center);
@@ -340,6 +461,7 @@ void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared) {
 void norm_finish(int8_t* out) { std::memcpy(out, staged, sizeof staged); }
 
 #if ATTENTION_AUDIT
+unsigned norm_path_calls(int path) { return path_count[path]; }
 const int8_t* norm_observe(int step) {
   return step == 10 ? staged : observed_rows[step];
 }

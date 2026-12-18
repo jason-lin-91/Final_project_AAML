@@ -356,6 +356,11 @@ module npu_gemm_v1 #(
     reg [8:0]  dma_burst_len;   // 1..256
     reg [A_ADDR_W-1:0] dma_a_row_base; // (dma_row_idx >> 3) * job_K_words
 
+    // K counters are unsigned, at most 512 words. Resize by assignment:
+    // a direct [A_ADDR_W-1:0] slice reads past bit 10 on 128/256 KiB A.
+    wire [A_ADDR_W-1:0] a_word_offset = dma_word_idx;
+    wire [A_ADDR_W-1:0] a_row_words   = job_K_words;
+
     // Compute & drain counters
     reg [12:0] comp_cyc;
     reg [12:0] comp_last;       // job_K + 13
@@ -818,7 +823,7 @@ module npu_gemm_v1 #(
                         if (dma_target == 2'd0) begin
                             // Write to A bank (dma_row_idx[2:0])
                             a_we    <= (8'd1 << dma_row_idx[2:0]);
-                            a_waddr <= dma_a_row_base + dma_word_idx[A_ADDR_W-1:0];
+                            a_waddr <= dma_a_row_base + a_word_offset;
                             a_wdata <= M_AXI_RDATA;
                         end else if (dma_target == 2'd1) begin
                             // Write to Bias register file
@@ -858,7 +863,7 @@ module npu_gemm_v1 #(
                                 dma_rem_words     <= job_K_words;
                                 dma_word_idx      <= 11'd0;
                                 if ((dma_target == 2'd0) && (dma_row_idx[2:0] == 3'd7)) begin
-                                    dma_a_row_base <= dma_a_row_base + job_K_words[A_ADDR_W-1:0];
+                                    dma_a_row_base <= dma_a_row_base + a_row_words;
                                 end
                                 g_state           <= G_DMA_RD_INIT;
                             end else if (dma_target == 2'd0) begin
@@ -1076,7 +1081,7 @@ module npu_gemm_v1 #(
                             // Finished current (mb, nb) tile
                             cur_mb        <= cur_mb + 5'd1;
                             cur_m_base    <= cur_m_base + 8'd8;
-                            cur_a_mb_base <= cur_a_mb_base + job_K_words[A_ADDR_W-1:0];
+                            cur_a_mb_base <= cur_a_mb_base + a_row_words;
                             g_state       <= G_MB_INIT;
                         end
                     end

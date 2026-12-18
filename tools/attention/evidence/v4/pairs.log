@@ -1,0 +1,31 @@
+chain=0 gains=32 all binary pairs OK
+chain=1 gains=55 all binary pairs OK
+chain=2 gains=34 all binary pairs OK
+chain=3 gains=54 all binary pairs OK
+chain=4 gains=37 all binary pairs OK
+chain=5 gains=47 all binary pairs OK
+chain=6 gains=35 all binary pairs OK
+chain=7 gains=51 all binary pairs OK
+chain=8 gains=44 all binary pairs OK
+chain=9 gains=41 all binary pairs OK
+chain=10 gains=32 all binary pairs OK
+chain=11 gains=38 all binary pairs OK
+chain=12 gains=20 all binary pairs OK
+chain=13 gains=33 all binary pairs OK
+PASS CFU=1 14x4x65536 pairs checked against scalar and original kernels
+chain=0 gains=32 all binary pairs OK
+chain=1 gains=55 all binary pairs OK
+chain=2 gains=34 all binary pairs OK
+chain=3 gains=54 all binary pairs OK
+chain=4 gains=37 all binary pairs OK
+chain=5 gains=47 all binary pairs OK
+chain=6 gains=35 all binary pairs OK
+chain=7 gains=51 all binary pairs OK
+chain=8 gains=44 all binary pairs OK
+chain=9 gains=41 all binary pairs OK
+chain=10 gains=32 all binary pairs OK
+chain=11 gains=38 all binary pairs OK
+chain=12 gains=20 all binary pairs OK
+chain=13 gains=33 all binary pairs OK
+PASS CFU=0 14x4x65536 pairs checked against scalar and original kernels
+vectors 39313 783075fff0875c6c9b21550d31fdd97a2619b5a3fc7aec40793a67d929d0eabc

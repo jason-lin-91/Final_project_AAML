@@ -1,0 +1,3 @@
+PASS cap=65536 M=125 N=13 K=2048 jobs=4 B_bytes=106496 output_bytes=1625 guard_bytes=375
+PASS cap=262144 M=125 N=13 K=2048 jobs=1 B_bytes=26624 output_bytes=1625 guard_bytes=375
+PASS cap=131072 M=125 N=13 K=2048 jobs=2 B_bytes=53248 output_bytes=1625 guard_bytes=375

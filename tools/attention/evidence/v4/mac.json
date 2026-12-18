@@ -1,0 +1,175 @@
+{
+  "project_base": "3e32491202170a810f4503caf7e7bfd4fbf3a792",
+  "trace_sha256": "82d7797ec4a8b870e708a16613cdd0d00d26972ae7a45db8930d221e1591dcc6",
+  "host": "Darwin arm64",
+  "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+  "flags": [
+    "-O3",
+    "-ffp-contract=off",
+    "-DUSE_NPU=0",
+    "-DCFU_SOFTWARE_DEFINED",
+    "-DTFLM_MODEL_ENABLED=1",
+    "-DTENSOR_ARENA_SIZE=8000000"
+  ],
+  "results": {
+    "stock": {
+      "options": [],
+      "rounds": 2,
+      "audit": {
+        "cases": 25,
+        "removed": 0,
+        "partial": 0,
+        "internal": 0,
+        "live": 21907421,
+        "shared": []
+      }
+    },
+    "old": {
+      "options": [
+        "FIXED",
+        "LUT",
+        "TAIL",
+        "LAYOUT",
+        "NORM"
+      ],
+      "rounds": 2,
+      "audit": {
+        "cases": 25,
+        "removed": 104,
+        "partial": 36,
+        "internal": 5633000,
+        "live": 11086301,
+        "shared": [
+          12,
+          12,
+          13,
+          12,
+          12,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          12,
+          13
+        ]
+      }
+    },
+    "table": {
+      "options": [
+        "FIXED",
+        "LUT",
+        "TAIL",
+        "LAYOUT",
+        "NORM",
+        "TABLE"
+      ],
+      "rounds": 2,
+      "audit": {
+        "cases": 25,
+        "removed": 104,
+        "partial": 36,
+        "internal": 5633000,
+        "live": 11086301,
+        "shared": [
+          12,
+          12,
+          13,
+          12,
+          12,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          12,
+          13
+        ]
+      },
+      "poison_25": [
+        51,
+        204
+      ],
+      "drift_cases": 5,
+      "project_asan_ubsan_cases": 5
+    },
+    "cfu": {
+      "options": [
+        "FIXED",
+        "LUT",
+        "TAIL",
+        "LAYOUT",
+        "NORM",
+        "TABLE",
+        "CFU"
+      ],
+      "rounds": 2,
+      "audit": {
+        "cases": 25,
+        "removed": 104,
+        "partial": 36,
+        "internal": 5633000,
+        "live": 11086301,
+        "shared": [
+          12,
+          12,
+          13,
+          12,
+          12,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          12,
+          13
+        ]
+      },
+      "poison_25": [
+        51,
+        204
+      ],
+      "drift_cases": 5,
+      "project_asan_ubsan_cases": 5
+    }
+  }
+}

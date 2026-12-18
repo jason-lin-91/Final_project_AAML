@@ -2,7 +2,8 @@
 // ============================================================================
 // NPU.v — Final Project BERT-Medium Accelerator Top (v1)
 //   - funct3 == 3'd0: template scalar add (rs1 + rs2 + funct7)
-//   - funct3 == 3'd6: npu_gemm_v1 (8x8 OS systolic array, 64KB A buffer,
+//   - funct3 == 3'd5: four packed int8 operations
+//   - funct3 == 3'd6: npu_gemm_v1 (8x8 OS systolic array, 256 KiB A buffer,
 //                     bit-exact gemmlowp requant, AXI4 burst DMA, HW CMO)
 // ============================================================================
 module NPU (
@@ -71,6 +72,7 @@ module NPU (
     localparam [1:0] S_IDLE      = 2'd0;
     localparam [1:0] S_WAIT_GEMM = 2'd1;
     localparam [1:0] S_SCALAR    = 2'd2;
+    localparam [1:0] S_WAIT_NORM = 2'd3;
 
     reg [1:0]  top_st;
     reg [31:0] scalar_res;
@@ -78,9 +80,17 @@ module NPU (
     wire        gemm_cmd_valid = (top_st == S_IDLE) && NPU_start && (funct3_i[2:0] == 3'd6);
     wire        gemm_cmd_done;
     wire [31:0] gemm_cmd_out;
+    wire norm_done;
+    wire [31:0] norm_out;
+    npu_norm4 u_norm (
+        .clk(clk), .rst_n(rst_n),
+        .valid((top_st == S_IDLE) && NPU_start && (funct3_i[2:0] == 3'd5)),
+        .op(funct7_i[6:0]), .lhs(rs1_i), .rhs(rs2_i),
+        .done(norm_done), .result(norm_out)
+    );
 
     npu_gemm_v1 #(
-        .A_CAP_BYTES(65536)
+        .A_CAP_BYTES(262144)
     ) u_gemm (
         .clk          (clk),
         .rst_n        (rst_n),
@@ -131,7 +141,7 @@ module NPU (
         .M_AXI_RREADY (M_AXI_RREADY)
     );
 
-    // Simple CFU response mux (funct3==6 -> u_gemm, funct3==0 -> scalar add, others -> 0)
+    // Single outstanding CPU instruction. GEMM keeps its DMA interface.
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             top_st     <= S_IDLE;
@@ -150,6 +160,8 @@ module NPU (
                             end else begin
                                 top_st <= S_WAIT_GEMM;
                             end
+                        end else if (funct3_i[2:0] == 3'd5) begin
+                            top_st <= S_WAIT_NORM;
                         end else if (funct3_i[2:0] == 3'd0) begin
                             scalar_res <= rs1_i + rs2_i + funct7_i;
                             top_st     <= S_SCALAR;
@@ -163,6 +175,14 @@ module NPU (
                 S_WAIT_GEMM: begin
                     if (gemm_cmd_done) begin
                         NPU_out  <= gemm_cmd_out;
+                        NPU_done <= 1'b1;
+                        top_st   <= S_IDLE;
+                    end
+                end
+
+                S_WAIT_NORM: begin
+                    if (norm_done) begin
+                        NPU_out  <= norm_out;
                         NPU_done <= 1'b1;
                         top_st   <= S_IDLE;
                     end

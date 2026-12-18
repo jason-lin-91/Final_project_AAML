@@ -1,3 +1,9 @@
+## 30 秒目標
+
+2026-12-18，從 3e32491 的 42.459597 秒正式基準出發，實作正規化查表、NPU 逐元素指令、256 KiB 暫存。使用者授權先在 Mac 測，再到 labpc2 以原流程量五筆。只留在 codex/gemm-attention-v1 本機，禁止 push 或 merge。
+
+Mac 已完成。stock、3e32491、TABLE、TABLE+CFU 都通過公開兩輪 5/5、25×358 逐節點活資料核對。兩個新版本另驗污染、漂移、sanitizer、14×4×65536 組 int8，硬體通過 39313 筆指令與三種容量測試。證據在 evidence/v4、v4/cap 和 v4/packed。 下一步從本機提交匯出乾淨來源，核對 labpc2 板子狀況再開始建置。
+
 ## 實板分項計時
 
 2026-12-18。基底 baf9cfa（乾淨 clone 已驗 5/5，2,759,873,780 cycles ÷ 65 MHz = 42.459597 秒）。本輪授權 labpc2 一次五筆 profiling，可研究 NPU.v 但為可比性沿用同一份 v1 bitstream，禁止 push、merge 或修改 main。計時只加入獨立副本，不改官方 runner、MicroGraph、模型、checker 或預設韌體。
