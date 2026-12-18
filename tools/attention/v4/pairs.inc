@@ -32,7 +32,7 @@
         for(int l=0;l<4;++l) expected[l] |= uint32_t(uint8_t(wanted[l])) << (8*k);
       }
 #if ATTENTION_CFU
-      record = ((i/4)==(j%64) || j==0 || j==127 || j==128 || j==255);
+      record = FULL_VECTOR_SET || ((i/4)==(j%64) || j==0 || j==127 || j==128 || j==255);
       const uint32_t a=packed::load(xs), b=packed::load(ys);
       const uint32_t result[]={packed::issue<8>(a,b),packed::issue<9>(a,b),
                                packed::issue<10>(a,b),packed::issue<11>(a,b)};

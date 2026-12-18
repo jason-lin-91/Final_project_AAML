@@ -1,10 +1,13 @@
 """After verify.kernels(3) on Mac, run from the repository root."""
-import sys, subprocess, hashlib
+import sys, subprocess, hashlib, argparse
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import verify as v
+parser=argparse.ArgumentParser()
+parser.add_argument('--all',action='store_true',help='emit every tested pair for RTL simulation')
+full=parser.parse_args().all
 v.check_inputs()
-d=v.BUILD/'v4'
+d=v.BUILD/('v4-all' if full else 'v4')
 d.mkdir(exist_ok=True)
 objects=sorted((v.BUILD/'common').glob('*.o'))
 assert objects
@@ -18,7 +21,8 @@ for cfu in (1,0):
     exe=d/f'pairs{cfu}'
     subprocess.run([*v.CXX,*v.FLAGS,f'-DMODEL_SIZE={v.MODEL.stat().st_size}',
                     '-DATTENTION_TABLE=1',f'-DATTENTION_CFU={cfu}',
-                    '-DATTENTION_VECTOR_TEST=1','-I'+str(Path(__file__).resolve().parent),
+                    '-DATTENTION_VECTOR_TEST=1',f'-DFULL_VECTOR_SET={int(full)}',
+                    '-I'+str(Path(__file__).resolve().parent),
                     v.SW/'project/tflm_ops.cc',source,*objects,'-o',exe],check=True)
     vec=d/'vectors.txt'
     subprocess.run([exe,v.MODEL],cwd=d,check=True)

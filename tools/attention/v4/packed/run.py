@@ -27,11 +27,12 @@ def read_vectors(path, output):
             fout.write(line)
     print('SHA256', h.hexdigest(), 'vectors.txt', flush=True)
     print('Op counts', sorted(counts.items()), flush=True)
-    if path.resolve() == VECTOR:
+    full = path.resolve() == ROOT/'Platform/build/attention/v4-all/vectors.txt'
+    if full or path.resolve() == VECTOR:
         # pairs.inc picks one block per RHS and all 64 blocks for four
         # boundary RHS bytes. Each of the 14 chains loads four modes.
         expected = {0: 1, 1: 14*4, 2: 14*4, 3: 14*3*256}
-        expected.update({op: 14*(256+4*63) for op in range(8, 12)})
+        expected.update({op: 14*(16384 if full else 256+4*63) for op in range(8, 12)})
         if dict(counts) != expected:
             raise ValueError('truncated or unexpected pairs.inc instruction coverage')
     return sum(counts.values())

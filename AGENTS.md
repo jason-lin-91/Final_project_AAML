@@ -1,12 +1,12 @@
 # GEMM attention experiments on v1
 
-The new post-profile task (base 3e32491) authorizes exact normalization lookup, an NPU packed instruction and A-buffer capacity changes, including NPU RTL. Leave AXI and official evaluation code unchanged. Test software and simulate the modified hardware on Mac before board validation. Use a fresh labpc2 directory and measure five public Invoke calls via make prog and make run. This authorization supersedes the historical profiling stop and v1-only scope below. Commit locally only, do not push or merge.
+Work on codex/gemm-attention-v1 based on origin/main 4453172. The post-profile task (base 3e32491) authorizes exact normalization lookup, a packed NPU instruction and A-buffer capacity changes, including the corresponding NPU RTL. Commit locally only. No push or merge. Leave main, AXI, official Makefiles, runner, MicroGraph, tflite-micro, checker, test cases and models unchanged. Do not use per-test answers or trace-fed inference.
+
+Keep Platform/sw/project.mk tracked. The measured default is 729ca0c with the course BERT, 8,000,000-byte arena, hardware GEMM with 256 KiB A storage, all five earlier attention options, ATTENTION_TABLE=1, ATTENTION_CFU=1, separate rounding. Use a fresh build for any flag changes. Validate on Mac before board runs. Measure the five public Invoke calls using make prog and make run, with no in-Invoke instrumentation in the ranked binary. The older experiment instructions below describe their own snapshots.
 
 For the user-authorized profiling pass based on baf9cfa, keep all software probes in a disposable copy produced by tools/attention/profile. Use the verified 65 MHz bitstream to keep the comparison meaningful. Count hardware busy as overlapping WAIT, print only after the five timed calls and keep raw logs. The user allows NPU.v experiments for this investigation. Preserve failed diagnostics and use a fresh directory for recovery. Stop after one valid five-input profile. No push or merge.
 
-Work on codex/gemm-attention-v1 based on origin/main 4453172. Commit locally unless the user authorizes a branch push. No merge or edits to main, RTL, AXI, official Makefiles, runner, MicroGraph, tflite-micro, checker, test cases or models. Keep the v1 kernels and official evaluation flow intact. No per-test answers or trace-fed inference. CPU work within the exact attention or final first-row regions is in scope.
-
-Keep Platform/sw/project.mk tracked. A clean checkout must select the original BERT, the 8,000,000-byte arena, hardware NPU v1, all five attention options and separate rounding with the official make prog && make run from Platform. Verify the default build against the a96905b board log. Keep host feature combinations independent of these board defaults.
+The earlier baf9cfa default used unmodified NPU v1 and five attention options. Its comparison used the a96905b board log. Keep host feature combinations independent of board defaults.
 
 Verify input hashes and original five public samples first. Validate all live bytes and metadata against reference, with explicit scope for removed intermediates and provably unused rows. Check two consecutive rounds of five and extra generated inputs. Document guards, setup, raw results and failures under tools/attention. Keep checkpoints in tools/attention/STATUS.md.
 
