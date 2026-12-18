@@ -42,8 +42,18 @@ PY
 }
 check_idle
 make -C Platform/sw check-env "${opts[@]}"
-echo 'STAGE make prog'
-make -C Platform prog
+if [[ -n "${2:-}" ]]; then
+  # Resume only after verified programming and a software build failure.
+  test ! -e attempt-2/sent
+  grep -Fq 'is programmed with a design that has 1 JTAG AXI core' attempt-2/jtag_server.log
+  grep -Fq 'attention_norm.o] Error' attempt-2/board.log
+  grep -Fq "$2  Platform/build/out.bit" attempt-2/board.log
+  echo "$2  Platform/build/out.bit" | sha256sum -c -
+  echo 'STAGE resuming after make prog, no UART input issued'
+else
+  echo 'STAGE make prog'
+  make -C Platform prog
+fi
 sha256sum Platform/build/out.bit
 check_idle
 echo 'STAGE make run'

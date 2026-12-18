@@ -40,7 +40,10 @@ int8_t observed_rows[10][kItems];
 // combining them. Cache both contributions, preserving the final requant.
 struct Sum {
   int32_t a[256], b[256], multiplier;
-  int shift, zero, lo, hi;
+  int shift;
+  // RV32 GCC defines int32_t as long. Match the kernel accumulator type
+  // so std::min/max use the same type on the Mac and the board.
+  int32_t zero, lo, hi;
 
   template<class Data>
   void prepare(const Data& d, int sign = 1) {
