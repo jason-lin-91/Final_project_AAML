@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include <stdio.h>
+#include <new>
 
 #include "model_data.h"
 #include "model_io.h"
@@ -10,6 +11,11 @@
 #include "tensorflow/lite/micro/micro_interpreter.h"
 #include "tensorflow/lite/schema/schema_generated.h"
 #include "tflm_ops.h"
+
+#if defined(OP_PROFILE) && OP_PROFILE
+#include "op_profiler.h"
+#define OP_PROFILE_ON 1
+#endif
 
 extern void reset_profile_state();
 extern void print_profile_summary();
@@ -53,8 +59,19 @@ void tflm_run_inference(void) {
   ProjectOpResolver resolver;
   tflm_register_project_ops(&resolver);
 
+#ifdef OP_PROFILE_ON
+  // Placement-new: a static object would need __dso_handle (absent in this
+  // bare-metal runtime) to register its destructor.
+  alignas(OpProfiler) static uint8_t op_profiler_buf[sizeof(OpProfiler)];
+  OpProfiler& op_profiler = *new (op_profiler_buf) OpProfiler();
+  op_profiler.ResetAll();
+  tflite::MicroInterpreter interpreter(model, resolver, tensor_arena,
+                                       sizeof(tensor_arena), nullptr,
+                                       &op_profiler);
+#else
   tflite::MicroInterpreter interpreter(model, resolver, tensor_arena,
                                        sizeof(tensor_arena));
+#endif
   if (interpreter.AllocateTensors() != kTfLiteOk) {
     printf("AllocateTensors failed.\n");
     return;
@@ -79,6 +96,9 @@ void tflm_run_inference(void) {
     model_io_prepare_input(input_1, sample_index);
 
     printf("Running inference...\n");
+#ifdef OP_PROFILE_ON
+    op_profiler.ResetInvoke();
+#endif
     uint64_t start_cycles = perf_get_mcycle64();
     TfLiteStatus status = interpreter.Invoke();
     uint64_t cycles = perf_get_mcycle64() - start_cycles;
@@ -99,6 +119,9 @@ void tflm_run_inference(void) {
     print_duration(cycles);
   }
 
+#ifdef OP_PROFILE_ON
+  op_profiler.Print((uint32_t)sample_count);
+#endif
   print_profile_summary();
   if (sample_count > 1) {
     printf("\nTotal for %u samples:\n", (unsigned)sample_count);
