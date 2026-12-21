@@ -17,11 +17,12 @@ Please specify any additional comment you want the TAs to know when grading your
 |---|---|---|
 | Operator profiling | ✅ 完成（已上板實測） | 取得 358 個 op 的逐 op cycles |
 | 瓶頸分析 | ✅ 完成 | Non-GEMM 佔 95.9%，且集中在 6 類 op |
-| 軟體優化（Softmax / Add / Mul / LayerNorm） | ⏳ **尚未實作** | 目前**沒有任何 cycles 改善**，推論仍約 55 s |
+| 軟體優化 ① Softmax（bit-exact LUT） | ✅ 完成（已上板實測） | 14.78 s → 1.34 s，單筆推論 **55.05 s → 41.59 s（−24.4%）**，5/5 PASS |
+| 軟體優化 ② Add / Mul / Sub / SquaredDiff（broadcast fast path） | ⏳ 尚未實作 | 目前佔 79.6 s 中的 37.9 s（約 91% 的剩餘 Non-GEMM） |
+| 軟體優化 ③ Mean（reduce） | ⏳ 尚未實作 | 6.15 s |
 | CFU（Non-GEMM 硬體） | ⏳ 未開始 | 視軟體優化後的 profile 再決定 |
 
-**誠實說明：到目前為止，本 branch 的改動只有「量測工具」，推論時間與 NPU v1 baseline 相同（約 55 s／筆）。
-下方第 4 節的優化項目是依實測數據排出的待辦，改善欄位在完成並實測後才會填入。**
+**說明：目前只完成 Softmax 一項優化（單筆 55.05 s → 41.59 s）。其餘項目是依實測數據排出的待辦，改善欄位在完成並實測後才會填入，未實測的一律標「待測」。**
 
 ## 2. 已完成的改動
 
@@ -29,7 +30,14 @@ Please specify any additional comment you want the TAs to know when grading your
 |---|---|---|---|---|
 | 1 | 新增 per-op cycle profiler（`-DOP_PROFILE=1` 才啟用） | `Platform/sw/app/op_profiler.h`（新）、`Platform/sw/app/tflm_runner.cc` | 以 TFLM `MicroProfilerInterface` 量測每個 op 的 cycles，輸出依類型彙總與逐 op index 兩份表 | 未定義旗標時行為與原本完全相同；開啟時每個 op 多 2 次 `mcycle` 讀取，量測到的總時間 55.05 s 與未開 profiler 的 54.8 s 相符，開銷可忽略 |
 | 2 | 修正 profiler 輸出的 32-bit 溢位 | `Platform/sw/app/op_profiler.h` | 彙總表 cycles 欄位超過 2^32 會溢位（首次上板時發現） | 只影響輸出格式；已重新編譯通過，**修正後的版本尚未再上板**（本節數字取自逐 op 的 64-bit 行重新彙總） |
-| 3 | 實測數據存檔 | `docs/profile_baseline_npu_v1.txt` | 保留 baseline 以便之後比較 | — |
+| 3 | 實測數據存檔 | `docs/profile_baseline_npu_v1.txt`、`docs/profile_softmax_lut.txt` | 保留 baseline 與每次優化後的逐 op 數據 | — |
+| 4 | **Softmax（int8）bit-exact LUT** | `Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/softmax.h`（新，覆蓋 TFLM 原檔） | 原實作對每個元素呼叫兩次 gemmlowp `exp_on_negative_values`（sum 一次、output 一次）。int8 輸入下 `x − row_max` 只有 256 種值（−255…0），因此每次呼叫先建 256 項表（exp 原始值與累加用的 Rescale 值），逐元素改查表；加總改為純 int32 加法（與 `FixedPointAccum` 的 `+` 等價）。其餘（倒數、乘法、捨入、飽和）完全沿用原程式 | **每筆 55.05 s → 41.59 s；Softmax 14.78 s → 1.34 s（約 11×；每次呼叫 120.1 → 10.9 Mcycles）**。輸出與原版逐位元相同（見下）；板上 5/5 PASS |
+| 5 | runner 在每筆 inference 前後 `fflush` | `Platform/sw/app/tflm_runner.cc` | stdout 為全緩衝，卡住時看不到進度 | 僅影響輸出時機 |
+
+**Softmax 正確性驗證（host，bit-exact）：** 以原版與 patch 版 `reference_ops::Softmax<int8_t,int8_t>` 對同一批輸入逐位元比對：
+6 組輸入 scale（0.02–0.9，經 `PreprocessSoftmaxScaling` 產生參數）× depth {125, 64, 7, 2, 1, 16} × 4 種輸入分佈（隨機、小範圍、全最小值、含極大值）× 每組 20 列，
+輸出共 103,200 bytes，`cmp` 完全一致。板上 5 筆 public test 皆 PASS（golden tolerance 1e-4）。
+限制：host 測試未涵蓋 int16 輸出與 depth ≥ 512 且全部相等的退化輸入（原版在該情況下自己就會 assert 失敗）；本模型僅用 int8→int8，depth 最大 125。
 
 使用方式：
 
@@ -84,9 +92,9 @@ Softmax 120.6（125,000 元素 → 約 960 cycles/元素）；attention 的 `MUL
 
 ## 4. 待辦優化（依實測佔比排序；改善欄位尚未量測）
 
-| 優先 | 目標 | 現況耗時 | 做法 | 預期方向 | 實測改善 |
+| 優先 | 目標 | 優化前耗時 | 做法 | 預期方向 | 實測改善 |
 |---|---|---:|---|---|---|
-| 1 | Softmax（INT8） | 14.78 s | 以 256-entry LUT 取代 gemmlowp 定點 exp（輸入僅 int8），整數倒數；host 端先驗證 bit-exact／tolerance | 單次 960 cycles/元素大幅下降 | 待測 |
+| 1 | Softmax（INT8） | 14.78 s | 256-entry LUT（bit-exact） | ✅ 已完成 | **1.34 s（−13.44 s）** |
 | 2 | Attention scale/mask/scalar-add（MUL、ADD 的 broadcast 路徑） | 約 10.5 s | 為 scalar 與 `[1,1,1,N]` broadcast 寫專用迴圈，requant 參數提到迴圈外 | 省去 `NdArrayDesc` 逐元素偏移 + 雙重 requant | 待測 |
 | 3 | LayerNorm 周邊逐元素 op（Add/Mul/Sub/SquaredDiff） | 約 22 s | 同上：同 shape 與 broadcast fast path、迴圈展開 | 同上 | 待測 |
 | 4 | Mean（reduce） | 6.17 s | 最後一軸連續累加的專用路徑，避免逐元素算 index | 待測 | 待測 |
@@ -98,8 +106,21 @@ Softmax 120.6（125,000 元素 → 約 960 cycles/元素）；attention 的 `MUL
 
 ## 5. 目前整體數據（優化前後對照，隨進度更新）
 
-| 項目 | 單筆推論 | 5 筆合計 | 相對純軟體 (809.8 s) | 備註 |
-|---|---:|---:|---:|---|
-| 純軟體 baseline | 約 162 s | 809.8 s | 1.0× | 隊友先前量測 |
-| NPU v1（本次實測） | 55.05 s | 275.3 s | 約 2.9×（單筆 162→55） | 5/5 PASS |
-| Non-GEMM 優化後 | — | — | — | **尚未實作** |
+| 項目 | 單筆推論 | 5 筆合計 | 相對純軟體 (809.8 s) | 相對 NPU v1 | 備註 |
+|---|---:|---:|---:|---:|---|
+| 純軟體 baseline | 約 162 s | 809.8 s | 1.0× | — | 隊友先前量測 |
+| NPU v1（實測） | 55.05 s | 275.3 s | 2.9× | 1.00× | 5/5 PASS |
+| + Softmax LUT（實測） | **41.59 s** | **208.0 s** | **3.9×** | **1.32×** | 5/5 PASS（13.52 G cycles） |
+| + Add/Mul/Sub/SqDiff fast path | — | — | — | — | 尚未實作 |
+| + Mean fast path | — | — | — | — | 尚未實作 |
+
+**目前剩餘瓶頸（Softmax 優化後，每筆 41.59 s）：** Add 13.24 s（31.8%）、Mul 8.81 s（21.2%）、Mean 6.15 s（14.8%）、
+Sub 4.53 s（10.9%）、SquaredDifference 4.52 s（10.9%）；FC+BMM（NPU）合計 2.29 s（5.5%）。
+這五類逐元素／reduce op 合計 37.25 s，佔 89.6%，是下一步的目標。
+
+## 6. 實測注意事項
+
+- 若上傳後 UART 只出現亂碼或沒有選單／輸出，先只重新燒錄現有 bitstream
+  （`vivado -mode batch -source hw/program.tcl -tclargs build/out.bit`，不必重新合成）再重跑 `make run`；本次曾遇到一次，重燒後即恢復。
+- `make run` 的 `upload.py` 需要 tty 才能把鍵盤輸入轉給板子；在無 tty 的環境需用 pty 包起來，並在出現 `main>` 後送出 `t`。
+- 預設 stdout 為全緩衝，只在重畫選單時 flush；逐筆進度需靠 `fflush`（已加入 runner）。

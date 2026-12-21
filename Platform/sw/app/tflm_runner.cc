@@ -96,6 +96,7 @@ void tflm_run_inference(void) {
     model_io_prepare_input(input_1, sample_index);
 
     printf("Running inference...\n");
+    fflush(stdout);
 #ifdef OP_PROFILE_ON
     op_profiler.ResetInvoke();
 #endif
@@ -112,6 +113,7 @@ void tflm_run_inference(void) {
     }
 
     printf("Inference complete.\n");
+    fflush(stdout);
     printf("Output type: %d\n", (int)output->type);
     printf("Output bytes: %u\n", (unsigned)output->bytes);
         
