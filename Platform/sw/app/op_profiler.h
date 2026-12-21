@@ -55,16 +55,16 @@ class OpProfiler : public tflite::MicroProfilerInterface {
     printf("\n===== Per-op profile (%u invocations, total op cycles ",
            (unsigned)invocations);
     perf_print_cycles(total);
-    printf(") =====\n%-22s %6s %12s %6s\n", "op", "calls", "cycles", "%");
+    printf(") =====\nop calls cycles(sum over invocations) percent\n");
     bool done[kMaxNames] = {false};
     for (int r = 0; r < num_names_; ++r) {
       int best = -1;
       for (int i = 0; i < num_names_; ++i)
         if (!done[i] && (best < 0 || cycles_[i] > cycles_[best])) best = i;
       done[best] = true;
-      printf("%-22s %6u ", names_[best], (unsigned)calls_[best]);
-      char buf[16];
-      printf("%12s ", Fmt(cycles_[best], buf));
+      printf("%s %u ", names_[best], (unsigned)calls_[best]);
+      perf_print_cycles(cycles_[best]);  // 64-bit safe
+      printf(" ");
       uint32_t permille = total ? (uint32_t)((cycles_[best] * 1000) / total) : 0;
       printf("%3u.%u\n", (unsigned)(permille / 10), (unsigned)(permille % 10));
     }
@@ -78,10 +78,6 @@ class OpProfiler : public tflite::MicroProfilerInterface {
   }
 
  private:
-  static const char* Fmt(uint64_t v, char* buf) {
-    snprintf(buf, 16, "%u", (unsigned)v);  // per-op totals fit in 32 bits
-    return buf;
-  }
   int FindOrAdd(const char* tag) {
     for (int i = 0; i < num_names_; ++i)
       if (names_[i] == tag || strcmp(names_[i], tag) == 0) return i;
