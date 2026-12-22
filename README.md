@@ -21,9 +21,11 @@ Please specify any additional comment you want the TAs to know when grading your
 | 軟體優化 ② Add / Mul（LUT + broadcast fast path） | ✅ 完成（已上板實測） | Add 13.24 s → 5.41 s、Mul 8.81 s → 4.55 s，單筆 **41.59 s → 29.37 s（−29.4%）**，5/5 PASS |
 | 軟體優化 ②b Sub / SquaredDiff（同類 fast path） | ✅ 完成（已上板實測） | Sub 4.53 s → 1.58 s、SquaredDiff 4.52 s → 1.50 s |
 | 軟體優化 ③ Mean（最後一軸連續累加） | ✅ 完成（已上板實測） | 6.02 s → 0.48 s（約 12.5×） |
-| CFU（Non-GEMM 硬體） | ⏳ 未開始 | 視軟體優化後的 profile 再決定 |
+| 軟體優化 ④ 第二輪：requant 內聯、緊湊內層迴圈、Mul 乘積表、Softmax 輸出階段 | ✅ 完成（已上板實測） | 單筆 **17.88 s → 10.80 s**，5/5 PASS（Add 5.43→2.91 s、Mul 4.56→1.78 s、Sub 1.58→0.81 s、SquaredDiff 1.50→0.74 s、Softmax 1.34→1.15 s） |
+| 嘗試後放棄：Add/Sub/SqDiff 的 256×256 結果表 | ❌ 實測更慢，已移除 | Add 3.39 → 3.73 s（見 §2 #10） |
+| CFU（Non-GEMM 硬體） | ⏳ 未開始 | 軟體已到 10.80 s，是否值得做 CFU 見 §5「下一步」 |
 
-**說明：已完成 Softmax、Add/Mul、Sub/SquaredDiff、Mean 四組軟體優化（單筆 55.05 s → 41.59 s → 29.37 s → **17.88 s**，累計 −67.5%，相對 NPU v1 3.08×）。其餘項目是依實測數據排出的待辦，改善欄位在完成並實測後才會填入，未實測的一律標「待測」。**
+**說明：已完成 Softmax、Add/Mul、Sub/SquaredDiff、Mean 四組軟體優化，以及第二輪的內層迴圈／乘積表優化（單筆 55.05 s → 41.59 s → 29.37 s → 17.88 s → **10.80 s**，累計 −80.4%，相對 NPU v1 **5.10×**，相對純軟體 15.0×）。其餘項目是依實測數據排出的待辦，改善欄位在完成並實測後才會填入，未實測的一律標「待測」。**
 
 ## 2. 已完成的改動
 
@@ -36,6 +38,10 @@ Please specify any additional comment you want the TAs to know when grading your
 | 6 | **Add / Mul（int8）bit-exact fast path** | `Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/integer_ops/{add.h,mul.h,fast_broadcast.h}`（覆蓋／新增 TFLM 檔） | 原實作每個元素：(a) `BroadcastAdd4DSlow` 逐元素重算兩個輸入的 broadcast 偏移（`SubscriptToIndex`，各 4 次乘法）；(b) Add 每個元素做 3 次 requantize。改為：① `ForEachBroadcast4D` 把偏移提到最內層迴圈外，只走 stride；② Add 的兩個輸入因為是 int8，先各建一張 256 項「輸入縮放值」表，每元素只剩 1 次輸出 requant；③ 其中一個輸入是 scalar 時（attention 的 scale 與 scalar add），直接建 256 項「最終 int8 輸出」表，每元素一次查表；④ 小於 512 元素的 tensor 走原路徑（建表不划算） | **每筆 41.59 s → 29.37 s**。attention 的 `MUL`(scale) 18.7 → 2.3 Mcycles、`ADD`(mask) 30.7 → 10.4、`ADD`(scalar) 35.6 → 2.7；LayerNorm 的 broadcast `MUL` 約 9.5 → 5.2–6.3；殘差 `ADD` 9.8 → 7.3。Add 合計 13.24 → 5.41 s、Mul 8.81 → 4.55 s。輸出與原版逐位元相同；板上 5/5 PASS |
 | 7 | **Sub / SquaredDifference（int8）bit-exact fast path** | `.../reference/sub.h`（新增 int8 overload）、`.../micro/kernels/squared_difference.cc`、`.../reference/integer_ops/fast_sqdiff.h`（新） | 兩者原本都走 `BroadcastQuantSubSlow`／`BroadcastBinaryFunction4DSlow` + 函式指標，每元素 3 次 requant。改法與 Add 相同：輸入縮放 256 項表、hoist broadcast stride、scalar 輸出表 | **Sub 4.53 → 1.58 s（每次 16.4 → 5.7 Mcycles）；SquaredDiff 4.52 → 1.50 s（17.3 → 5.8 Mcycles）**。逐位元相同 |
 | 8 | **Mean（最後一軸）連續累加** | `.../reference/reduce.h`（`ReduceSumImpl` 加 fast path） | 原本 `Reduce<>` 對每個輸入元素都做 `NextIndex`＋`ReducedOutputOffset`（約 184 cycles/元素）。當只沿最後一軸 reduce（LayerNorm 的 Mean）時，輸出元素 r 就是輸入第 r 列之和，直接連續累加 int32；其他軸組合走原路徑。整數加法與順序無關，結果相同 | **Mean 6.02 → 0.48 s（每次 11.5 → 0.91 Mcycles，約 12.5×）**。逐位元相同 |
+| 9 | **requant 內聯＋內層迴圈特化**（Add／Sub／SquaredDiff／Mul） | `.../integer_ops/fast_broadcast.h`（新增 `RqOut`、`BroadcastApply4D`）、`add.h`、`sub.h`、`fast_sqdiff.h`、`mul.h` | 第一輪之後 Add/Mul 仍約 70–85 cycles/元素。看編譯後組語發現內層迴圈約 45 個指令，其中約 14 個是每個元素都重新從記憶體載入的迴圈不變量（`int8_t` 即 `char` 型別的寫入可能 alias 任何物件，編譯器不敢把 requant 參數留在暫存器），另有 `MultiplyByQuantizedMultiplier` 的多重分支被內聯進來。改為：① `RqOut` 把 multiplier／exp／mask／offset／clamp 預先算好，`SaturatingRoundingDoublingHighMul` 化簡為 `(x*M + 2^30) >> 31`（M>0 時與原實作逐位元相同：負數的 nudge＋截斷除法等於 floor）；② `BroadcastApply4D` 依最內層 stride（0／1）特化成四種純迴圈；③ lambda 以值捕獲、迴圈內複製一份，使不變量留在暫存器（內層迴圈降到約 27 個指令、無額外 load）。shift>0 或 M≤0 時退回原函式 | Add 5.43 → **2.91 s**、Sub 1.58 → **0.81 s**、SquaredDiff 1.50 → **0.74 s**（Mul 的改善見 #11），輸出與原版逐位元相同 |
+| 10 | **（已放棄）Add/Sub/SqDiff 256×256 結果表** | 曾實作於 `fast_table2d.h`，**已從 branch 移除** | 想法：輸出對 `s1[a]+s2[b]` 單調，只有 ≤256 個輸出階層，用門檻值＋指標走訪填滿 64 KB 表，之後每元素只剩一次查表。host 上對 400 組隨機參數 × 65,536 格 × 3 種運算全部與原函式一致（bad=0） | **實測更慢**：Add 3.39 → 3.73 s、Sub 1.34 → 1.24 s（小進步）、SquaredDiff 無變化。原因：64 KB 的表大於 32 KB dcache，查表變成 cache miss，抵消了省下的 requant。因此整個移除，保留上一版（run11）的做法 |
+| 11 | **Mul 乘積表**（int8×int8 → 輸出） | `.../integer_ops/mul.h`（新增 `BuildProductTable`、int8 同 shape `Mul` overload） | Mul 的 `(off1+a)*(off2+b)` 最多約 13 萬種值，且輸出對乘積單調。用真實 requant 以二分搜尋找出每段「輸出相同」的區間（約 255 段 × 17 次），整段填入表，之後每元素只是一次乘法＋一次查表。≥16,384 個輸出元素才使用，否則走 `RqOut`；表太大或 shift>0 退回原路徑。同 shape 的 `Mul`（LayerNorm 的 `[1,125,512]×[1,125,512]`，原本完全沒優化）也納入 | Mul 4.56 → **1.78 s**；輸出與原版逐位元相同 |
+| 12 | **Softmax 輸出階段** | `.../reference/softmax.h` | 輸出迴圈每個元素用 gemmlowp 的通用 `SaturatingRoundingDoublingHighMul`＋`RoundingDivideByPOT`（含 `out_shift` 的變數處理）。因兩個運算元皆非負，改為與 #9 相同的化簡，並把每列常數（`shifted_scale`、mask、half）提到迴圈外；`out_shift` 不在 [0,31] 時退回原迴圈 | Softmax 1.34 → **1.15 s**；輸出與原版逐位元相同 |
 | 5 | runner 在每筆 inference 前後 `fflush` | `Platform/sw/app/tflm_runner.cc` | stdout 為全緩衝，卡住時看不到進度 | 僅影響輸出時機 |
 
 **Add/Mul 正確性驗證（host，bit-exact）：** 以原版與 patch 版的 `Add`、`BroadcastAdd4DSlow`、`BroadcastMul4DSlow` 逐位元比對，
@@ -47,6 +53,12 @@ Please specify any additional comment you want the TAs to know when grading your
 Sub／SquaredDiff：9 種 shape 組合（`[1,125,512]`＋`[1,125,1]`／`[512]`／scalar／同 shape、`[1,1,1,125]` 同 shape、`[2,3,5,7]`＋`[2,1,5,1]`、`[1,8,125,125]`＋`[1,1,1,125]`，含 scalar 在左／在右）×12 組隨機量化參數與 clamp。
 Mean：整數 `Mean<int8,int32>` 與量化 `QuantizedMeanOrSum`（scale、zero point 不同）各 6 組輸入（含全 127、全 −128），
 8 種軸組合（最後一軸 keep/不 keep、軸 `-1`、中間軸、多軸、`[2,3,5,7]` 的 axis 3 與 {2,3}、`{0,2}` 等）；非最後一軸的組合會走原路徑，同樣比對一致。
+
+**第二輪（#9–#12）正確性驗證（host，bit-exact）：** 沿用同一組測試並擴充——輸出 shift 隨機取 0…−31（含邊界與走 fallback 的值）、
+新增 3 種 shape（`[1,64,16,8]`＋`[1,64,1,8]`、`[1,16,500]` 同 shape、`[1,2,7,1000]`＋`[1,2,1,1]`，用來覆蓋 512…16,383 元素的非乘積表路徑），迭代數加倍。
+Add／Mul：81,662,592 bytes；Sub／SquaredDiff／Mean：22,458,432 bytes；Softmax：103,200 bytes，原版 vs patch 版 `cmp` 全部相同。
+另外，被放棄的 2D 表在實驗期間也做過獨立驗證（400 組隨機參數 × 65,536 格 × Add／Sub／SqDiff，與直接 requant 比對全相同）；
+其中 SquaredDiff 的 `d*d` 在 `left_shift=20` 時會溢位 int32（原實作同樣 wrap），這是測試參數造成的，模型實際用 `left_shift=7` 不會發生。
 
 **Softmax 正確性驗證（host，bit-exact）：** 以原版與 patch 版 `reference_ops::Softmax<int8_t,int8_t>` 對同一批輸入逐位元比對：
 6 組輸入 scale（0.02–0.9，經 `PreprocessSoftmaxScaling` 產生參數）× depth {125, 64, 7, 2, 1, 16} × 4 種輸入分佈（隨機、小範圍、全最小值、含極大值）× 每組 20 列，
@@ -113,7 +125,7 @@ Softmax 120.6（125,000 元素 → 約 960 cycles/元素）；attention 的 `MUL
 | 3a | LayerNorm 周邊 Add / Mul | 約 14 s | 同上 | ✅ 已完成 | 合計 Add/Mul 由 22.05 s → 9.96 s |
 | 3b | LayerNorm 周邊 Sub / SquaredDiff | 9.05 s | 同 Add/Mul 的做法 | ✅ 已完成 | 合計 3.08 s（−5.97 s） |
 | 4 | Mean（reduce） | 6.17 s | 最後一軸連續累加 | ✅ 已完成 | 0.48 s（−5.54 s） |
-| 5 | Transpose | 0.49 s | tiling | 影響小 | 待測 |
+| 5 | Transpose | 0.49 s | 每個元素約 16 cycles，主要是 cache miss（輸入／輸出各 32 B line）；memcpy 化預期效果有限 | 影響小 | 未做 |
 | 6 | CFU（如 requant multiply-shift-clamp 融合指令） | — | 僅在 1–4 完成後仍為瓶頸時才做 | — | 未開始 |
 
 說明：「把 MUL→ADD→ADD 融合成單一 kernel」在 TFLM 內做不到（每個 op 是獨立 kernel，需改寫 .tflite graph），
@@ -127,20 +139,33 @@ Softmax 120.6（125,000 元素 → 約 960 cycles/元素）；attention 的 `MUL
 | NPU v1（實測） | 55.05 s | 275.3 s | 2.9× | 1.00× | 5/5 PASS |
 | + Softmax LUT（實測） | 41.59 s | 208.0 s | 3.9× | 1.32× | 5/5 PASS |
 | + Add/Mul fast path（實測） | 29.37 s | 146.9 s | 5.5× | 1.87× | 5/5 PASS |
-| **+ Sub/SqDiff fast path + Mean（實測）** | **17.88 s** | **89.4 s** | **9.1×** | **3.08×** | **5/5 PASS**（5.81 G cycles） |
+| + Sub/SqDiff fast path + Mean（實測） | 17.88 s | 89.4 s | 9.1× | 3.08× | 5/5 PASS（5.81 G cycles） |
+| + requant 內聯（實測，中間版本） | 16.25 s | 81.3 s | 10.0× | 3.39× | 5/5 PASS |
+| + 緊湊內層迴圈＋Mul 乘積表（實測，中間版本） | 12.56 s | 62.8 s | 12.9× | 4.38× | 5/5 PASS |
+| （嘗試）+ 2D 結果表（實測，已放棄） | 12.82 s | 64.1 s | 12.6× | 4.29× | 5/5 PASS，比上一列慢 |
+| + 迴圈不變量留在暫存器（實測，中間版本） | 11.00 s | 55.0 s | 14.7× | 5.00× | 5/5 PASS |
+| **+ Softmax 輸出階段（實測，目前版本）** | **10.80 s** | **54.04 s** | **15.0×** | **5.10×** | **5/5 PASS**（3.51 G cycles） |
 
-逐項貢獻（每筆）：Softmax −13.44 s；Add −7.81 s；Mul −4.25 s；Mean −5.54 s；Sub −2.95 s；SquaredDiff −3.02 s；合計 −37.17 s。
-原先設定的第一階段目標「單筆 < 10 s」**尚未達成**（目前 17.88 s）。
+逐項貢獻（每筆，NPU v1 baseline → 目前）：Softmax 14.78 → 1.15 s（−13.63）；Add 13.23 → 2.91 s（−10.32）；Mul 8.89 → 1.78 s（−7.11）；
+Mean 6.17 → 0.42 s（−5.75）；Sub 4.54 → 0.81 s（−3.73）；SquaredDiff 4.45 → 0.74 s（−3.71）；合計約 −44.3 s（FC／BMM 等 GEMM 側不變）。
+原先設定的第一階段目標「單筆 < 10 s」**尚未達成**（目前 10.80 s，差 0.8 s；它是開發目標，不是已驗證的預測）。
 
-**目前剩餘分布（每筆 17.88 s）：** Add 5.43 s（30.4%）、Mul 4.56 s（25.5%）、Sub 1.58 s、SquaredDiff 1.50 s、
-FC（NPU）1.50 s、Softmax 1.34 s、BMM（NPU）0.79 s、Transpose 0.49 s、Mean 0.48 s。
-GEMM（FC+BMM）佔 12.8%；Non-GEMM 仍 15.6 s（87.2%）。
+**目前剩餘分布（每筆 10.80 s，來源 `docs/profile_final_nongemm.txt`）：** Add 2.91 s（26.9%）、Mul 1.78 s（16.5%）、FC（NPU）1.50 s、
+Softmax 1.15 s、Sub 0.81 s、BMM（NPU）0.79 s、SquaredDiff 0.74 s、Transpose 0.49 s、Mean 0.42 s。
+GEMM（FC＋BMM）2.29 s，約 21%；Non-GEMM 仍約 8.5 s。
+
+**為什麼不再往下壓的判斷依據（實測）：**
+- 連「只查一次 256 項表」的最簡單迴圈（attention 的 scalar `MUL`、`ADD`），每元素也要 18–21 cycles，這是記憶體（DDR 經 32 KB dcache、32 B line）的下限。
+  所以 Add 現在約 45 cycles/元素（2.91 s ÷ 4.18 M 元素 × 65 MHz），其中約 20 可歸因於記憶體（以上述最簡單迴圈估計）、其餘是約 27 個指令的 requant 運算。
+- 想用更大的表換掉 requant（2D 表）會被 dcache 容量吃掉，已實測證明更慢（§2 #10）。
+- 乘法器是單週期 DSP（`DSP_Multiplier.v`），所以瓶頸不是 `mul`，而是指令數與記憶體。
 
 **下一步候選（尚未實作）：**
-- Add 與 Mul 合計仍 9.99 s，主因是 LayerNorm 內同 shape 的殘差 `Add`（每次 7.3 Mcycles，約 114 cycles/元素，輸出 requant 為主）
-  與 broadcast `Mul`（5–6 Mcycles）。可考慮把輸出 requant 改成「已知 multiplier 的 64-bit 乘加＋移位」的內聯版本、或 CFU 實作 multiply-shift-clamp。
-- 屬於 CFU 範疇的候選：requant（`SaturatingRoundingDoublingHighMul`＋`RoundingDivideByPOT`）融合指令，Add／Mul／Sub／SquaredDiff／Softmax 共用。
-  需與 NPU v2 的 funct3/funct7 配置協調，並重新合成（WHS 目前僅 +0.011 ns）。
+- 要再 −0.8 s 達標，剩下的路是把 Add／Sub／SquaredDiff 的 requant（約 25 個指令）縮短，或降低記憶體流量
+  （例如 LayerNorm 的 Sub→SquaredDiff→Mean→…→Mul→Add 融合以減少中間 tensor 寫回 DDR，但這需要改寫 .tflite graph）。
+- CFU 範疇：requant（multiply-shift-clamp）融合指令，Add／Mul／Sub／SquaredDiff／Softmax 共用。
+  需與 NPU v2 的 funct3/funct7 配置協調並重新合成（WHS 目前僅 +0.011 ns）。因為軟體剩餘的 Add 成本中有相當比例（依上面的估計約一半）是記憶體而非運算，CFU 能省的有限，
+  是否值得投入需要先評估。
 
 ## 6. 實測注意事項
 

@@ -137,6 +137,31 @@ inline void Softmax(const SoftmaxParams& params,
         GetReciprocal(sum_raw, kAccumulationIntegerBits, &num_bits_over_unit));
     const int out_shift = num_bits_over_unit + 31 - (sizeof(OutputT) * 8);
 
+    if (out_shift >= 0 && out_shift <= 31) {
+      // Same arithmetic as below with the row constants held in registers:
+      // both operands of the doubling-high-mul are non-negative, so it is
+      // exactly (a*b + 2^30) >> 31, and the rounding shift needs no sign term.
+      const int32_t sc = shifted_scale.raw();
+      const int32_t mask = static_cast<int32_t>((1u << out_shift) - 1u);
+      const int32_t half = mask >> 1;
+      const int32_t omin = static_cast<int32_t>(std::numeric_limits<OutputT>::min());
+      const int32_t omax = static_cast<int32_t>(std::numeric_limits<OutputT>::max());
+      const int32_t* lut = exp_raw_lut;
+      for (int c = 0; c < depth; ++c) {
+        const int32_t input_diff = static_cast<int32_t>(in_row[c]) - max_in_row;
+        if (input_diff >= diff_min) {
+          const int64_t ab = static_cast<int64_t>(sc) * lut[-input_diff] + (1ll << 30);
+          const int32_t hi = static_cast<int32_t>(ab >> 31);
+          int32_t r = (hi >> out_shift) + (((hi & mask) > half) ? 1 : 0) + omin;
+          r = r > omax ? omax : r;
+          r = r < omin ? omin : r;
+          out_row[c] = static_cast<OutputT>(r);
+        } else {
+          out_row[c] = std::numeric_limits<OutputT>::min();
+        }
+      }
+      continue;
+    }
     for (int c = 0; c < depth; ++c) {
       const int32_t input_diff = static_cast<int32_t>(in_row[c]) - max_in_row;
       if (input_diff >= diff_min) {

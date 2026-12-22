@@ -17,8 +17,8 @@ inline int8_t SquaredDiffFromScaled(int32_t scaled1, int32_t scaled2,
   // Max of this is 255^2 * (1 << 14), so won't overflow 32 bits.
   const int32_t squared_raw_diff = raw_diff * raw_diff;
   const int32_t raw_output =
-      MultiplyByQuantizedMultiplierSmallerThanOneExp(
-          squared_raw_diff, params.output_multiplier, params.output_shift) +
+      RequantOut(squared_raw_diff, params.output_multiplier,
+                 params.output_shift) +
       params.output_offset;
   const int32_t clamped_output =
       std::min(params.quantized_activation_max,
@@ -43,6 +43,23 @@ inline bool SquaredDifferenceInt8Fast(
                    params.input1_shift, lut1);
   BuildAddInputLut(params.input2_offset, params, params.input2_multiplier,
                    params.input2_shift, lut2);
+  const RqOut rq(params);
+  if (rq.ok) {
+    const int32_t* l1 = lut1 + 128;
+    const int32_t* l2 = lut2 + 128;
+    auto op = [l1, l2, rq](int8_t a, int8_t b) {
+      const int32_t d = l1[a] - l2[b];
+      return rq(d * d);
+    };
+    if (input1_shape == input2_shape) {
+      for (int i = 0; i < out_size; ++i)
+        output_data[i] = op(input1_data[i], input2_data[i]);
+    } else {
+      BroadcastApply4D(input1_shape, input2_shape, output_shape, input1_data,
+                       input2_data, output_data, op);
+    }
+    return true;
+  }
   if (input1_shape == input2_shape) {
     for (int i = 0; i < out_size; ++i) {
       output_data[i] = SquaredDiffFromScaled(lut1[input1_data[i] + 128],

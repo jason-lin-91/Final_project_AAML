@@ -131,11 +131,77 @@ inline void BroadcastMul4DSlow(
 
 // ---- [Non-GEMM opt] bit-exact int8 BroadcastMul fast path ------------------
 // Non-template overload: preferred over the generic template for int8 data.
+// The int8 product (offset1 + x) * (offset2 + y) spans at most ~131k values and
+// the output stage is monotone in it, so for big tensors the whole requantised
+// result is tabulated (bit-exact): runs of equal output are found by binary
+// search with the real requant, then filled.
+constexpr int kProductTableMax = 131200;
+constexpr int kProductTableMinElements = 16384;
+inline int8_t* ProductTable() {
+  static int8_t table[kProductTableMax];
+  return table;
+}
+
+// Returns true and sets *lo when the table was built.
+inline bool BuildProductTable(const ArithmeticParams& params, const RqOut& rq,
+                              int32_t* lo_out) {
+  if (!rq.ok) return false;
+  const int32_t a0 = params.input1_offset - 128, a1 = params.input1_offset + 127;
+  const int32_t b0 = params.input2_offset - 128, b1 = params.input2_offset + 127;
+  const int32_t c[4] = {a0 * b0, a0 * b1, a1 * b0, a1 * b1};
+  int32_t lo = c[0], hi = c[0];
+  for (int i = 1; i < 4; ++i) {
+    lo = c[i] < lo ? c[i] : lo;
+    hi = c[i] > hi ? c[i] : hi;
+  }
+  if (hi - lo + 1 > kProductTableMax) return false;
+  int8_t* tbl = ProductTable();
+  int32_t pos = lo;
+  while (pos <= hi) {
+    const int8_t v = rq(pos);
+    int32_t l = pos, r = hi;
+    while (l < r) {
+      const int32_t m = l + (r - l + 1) / 2;
+      if (rq(m) == v) l = m; else r = m - 1;
+    }
+    for (int32_t k = pos; k <= l; ++k) tbl[k - lo] = v;
+    pos = l + 1;
+  }
+  *lo_out = lo;
+  return true;
+}
+
+// Non-template int8 same-shape Mul (preferred over the generic template).
+inline void Mul(const ArithmeticParams& params,
+                const RuntimeShape& input1_shape, const int8_t* input1_data,
+                const RuntimeShape& input2_shape, const int8_t* input2_data,
+                const RuntimeShape& output_shape, int8_t* output_data) {
+  TFLITE_DCHECK_LE(params.quantized_activation_min,
+                   params.quantized_activation_max);
+  const int flat_size =
+      MatchingElementsSize(input1_shape, input2_shape, output_shape);
+  const RqOut rq(params);
+  if (!rq.ok || flat_size < kFastLutMinElements) {
+    MulElementwise(flat_size, params, input1_data, input2_data, output_data);
+    return;
+  }
+  const int32_t o1 = params.input1_offset, o2 = params.input2_offset;
+  int32_t lo = 0;
+  if (flat_size >= kProductTableMinElements &&
+      BuildProductTable(params, rq, &lo)) {
+    const int8_t* t = ProductTable() - lo;
+    for (int i = 0; i < flat_size; ++i)
+      output_data[i] = t[(o1 + input1_data[i]) * (o2 + input2_data[i])];
+    return;
+  }
+  for (int i = 0; i < flat_size; ++i)
+    output_data[i] = rq((o1 + input1_data[i]) * (o2 + input2_data[i]));
+}
+
 inline int8_t MulInt8(int32_t a, int32_t b, const ArithmeticParams& params) {
   const int32_t unclamped_result =
       params.output_offset +
-      MultiplyByQuantizedMultiplier(a * b, params.output_multiplier,
-                                    params.output_shift);
+      RequantOut(a * b, params.output_multiplier, params.output_shift);
   const int32_t clamped_output =
       std::min(params.quantized_activation_max,
                std::max(params.quantized_activation_min, unclamped_result));
@@ -164,6 +230,29 @@ inline void BroadcastMul4DSlow(
       for (int v = -128; v < 128; ++v)
         lut[v + 128] = MulInt8(a, params.input2_offset + v, params);
       for (int i = 0; i < out_size; ++i) output_data[i] = lut[input2_data[i] + 128];
+      return;
+    }
+  }
+  {
+    const RqOut rq(params);
+    if (rq.ok) {
+      const int32_t o1 = params.input1_offset, o2 = params.input2_offset;
+      int32_t lo = 0;
+      if (out_size >= kProductTableMinElements &&
+          BuildProductTable(params, rq, &lo)) {
+        const int8_t* t = ProductTable() - lo;
+        BroadcastApply4D(input1_shape, input2_shape, output_shape, input1_data,
+                         input2_data, output_data,
+                         [t, o1, o2](int8_t a, int8_t b) {
+                           return t[(o1 + a) * (o2 + b)];
+                         });
+      } else {
+        BroadcastApply4D(input1_shape, input2_shape, output_shape, input1_data,
+                         input2_data, output_data,
+                         [rq, o1, o2](int8_t a, int8_t b) {
+                           return rq((o1 + a) * (o2 + b));
+                         });
+      }
       return;
     }
   }

@@ -137,8 +137,7 @@ inline int8_t AddFromScaled(int32_t scaled1, int32_t scaled2,
                             const ArithmeticParams& params) {
   const int32_t raw_sum = scaled1 + scaled2;
   const int32_t raw_output =
-      MultiplyByQuantizedMultiplierSmallerThanOneExp(
-          raw_sum, params.output_multiplier, params.output_shift) +
+      RequantOut(raw_sum, params.output_multiplier, params.output_shift) +
       params.output_offset;
   const int32_t clamped_output =
       std::min(params.quantized_activation_max,
@@ -164,6 +163,15 @@ inline void Add(const ArithmeticParams& params,
                    params.input1_shift, lut1);
   BuildAddInputLut(params.input2_offset, params, params.input2_multiplier,
                    params.input2_shift, lut2);
+  const RqOut rq(params);
+  if (rq.ok) {
+    const int32_t* l1 = lut1 + 128;
+    const int32_t* l2 = lut2 + 128;
+    for (int i = 0; i < flat_size; ++i) {
+      output_data[i] = rq(l1[input1_data[i]] + l2[input2_data[i]]);
+    }
+    return;
+  }
   for (int i = 0; i < flat_size; ++i) {
     output_data[i] = AddFromScaled(lut1[input1_data[i] + 128],
                                    lut2[input2_data[i] + 128], params);
@@ -207,6 +215,15 @@ inline void BroadcastAdd4DSlow(const ArithmeticParams& params,
     return;
   }
 
+  const RqOut rq(params);
+  if (rq.ok) {
+    const int32_t* l1 = lut1 + 128;
+    const int32_t* l2 = lut2 + 128;
+    BroadcastApply4D(input1_shape, input2_shape, output_shape, input1_data,
+                     input2_data, output_data,
+                     [l1, l2, rq](int8_t a, int8_t b) { return rq(l1[a] + l2[b]); });
+    return;
+  }
   ForEachBroadcast4D(input1_shape, input2_shape, output_shape,
                      [&](int o, int i1, int i2) {
                        output_data[o] = AddFromScaled(
