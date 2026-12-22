@@ -14,6 +14,6 @@ V5 軟體配對實驗已完成，見 tools/attention/v5/SW_PAIR.md。工作量�
 
 目前版本把 .sbss 併入啟動清零，以 -ffile-prefix-map 正規化專案絕對路徑，註冊時列出模型檢查與額外 Prepare 耗時。它們不屬於 Invoke。改動一般矩陣派工要執行 tools/attention/v5/gemm_status.py，包括部分寫回、分塊與 BUSY。核對韌體時同時記錄 Git 樹、工具鏈、連結順序、ELF 區段與 main.bin SHA。1e85551 和 da7d5e2 的舊證據保持原樣，新的實測另存。
 
-V6 延用 V5 軟體配對。正式硬體支援 SET_CTRL[4] 寫回重疊與 funct3=5 的正規化逐列統計，兩個軟體選項 ATTENTION_OVERLAP 和 ATTENTION_NORM_STATS 預設 1。比較時兩者都關、只開前項、只開後項、預設合開各跑一次 t，四輪同一 out.bit，每輪從空白軟體建置目錄編譯。保留 SET_CTRL[3]、原始 NPU.v 外部介面、模型與課程 runner。驗證方式見 tools/attention/v6/README.md。
+V6 延用 V5 軟體配對。正式硬體支援 SET_CTRL[4] 寫回重疊與 funct3=5 的正規化逐列統計，兩個軟體選項 ATTENTION_OVERLAP 和 ATTENTION_NORM_STATS 預設 1。獲授權做完整對照時，兩者都關、只開前項、只開後項、預設合開各跑一次 t，四輪同一 out.bit，每輪從空白軟體建置目錄編譯。此輪 14362fb 第二組只能作局部重疊對照。完整重疊的已量差值限於正規化開啟時，見 tools/attention/evidence/v6/README.md。保留 SET_CTRL[3]、原始 NPU.v 外部介面、模型與課程 runner。驗證方式見 tools/attention/v6/README.md。
 
 檢查 SET_CTRL[4] 不可只看 APP_DEFINES。課程 Makefile 的 TFLM 核心只讀 CXXFLAGS。修改 project.mk 時，要核對 fully_connected.cc 和 batch_matmul.cc 兩條編譯命令、應用程式命令及程式實際 SET_CTRL。助教預設流程維持 make prog && make run，與對照實驗的選項分開。
