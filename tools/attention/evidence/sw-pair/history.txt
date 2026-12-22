@@ -1,0 +1,9 @@
+baf9cfa five public invokes 2721489697 cycles 41.869072s
+input 55 events 522362870 cycles 8.036352s 19.1940%
+post 770 events 1667371941 cycles 25.651876s 61.2669%
+all 825 events 2189734811 cycles 33.688228s 80.4609%
+efb3480 five public invokes 878441308 cycles 13.514482s
+input 55 events 26922533 cycles 0.414193s 3.0648%
+post 770 events 358405455 cycles 5.513930s 40.8002%
+all 825 events 385327988 cycles 5.928123s 43.8650%
+Historical versions differ in software and hardware. Includes skipped-node calls.

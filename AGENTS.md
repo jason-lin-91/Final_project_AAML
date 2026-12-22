@@ -9,3 +9,5 @@
 V5 先留存 efb3480 加係數重用的實測來源。調整正規化與 QK 矩陣命令須分別查核，表只用模型參數或該次輸入，跨層、跨樣本不可沿用舊係數。板上數字只能歸給相應實測韌體，離線工作量與 RTL 模擬分開報告。見 tools/attention/v5/README.md。
 
 V5 的 ATTENTION_PACK_SUM 和 ATTENTION_QK 為獨立軟體實驗，project.mk 預設維持兩者關閉。調整 QK 時，驗證每列保留決策、未省略分數與全部注意力機率，並核對模型不符及位址、容量、錯誤狀態的行為。寫回重疊僅在 tools/attention/v5/overlap.patch，正式硬體保留已量測設計。重跑見 tools/attention/v5/README.md。
+
+V5 軟體配對實驗已完成，見 tools/attention/v5/SW_PAIR.md。工作量以相同模型的命令與逐列重播計，時間以同硬體正式五筆計，細項占比用各自計時版的 Invoke 作分母。分數矩陣命令屬於分數處理的子集，不能重複加總。只在固定填值與整組係數重用的範圍內討論可省空間。

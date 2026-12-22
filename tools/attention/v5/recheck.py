@@ -79,4 +79,4 @@ for layer in (2,5):
     # Cost must include all scans, compaction, NPU commands and LUT lookups.
     print('Layer',layer,'omitted',sum(int(r['omitted']) for r in items),
           'of 5000. Prior profile score + LUT budget',old,'cycles (%.6fs)'%(old/65e6))
-print('No candidate board timing.')
+print('This replay counts work only. See v5/SW_PAIR.md for separate board results.')

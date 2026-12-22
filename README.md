@@ -40,4 +40,4 @@ python3 -B tools/attention/v4/packed/run.py --vectors Platform/build/attention/v
 
 GEMM 計算矩陣乘積，LayerNorm 處理每列的平均、變異與縮放。組員的八份一般算子修改都保留。本分支另研究如何少送矩陣乘法、加速結果交給下一層時的正規化、讓上一次的寫回與下一次乘法並行。
 
-本機保留點 `71f57df` 含上輪 12.899136 秒的實測程式。新版的 `ATTENTION_PACK_SUM` 與 `ATTENTION_QK` 預設為 0，分別控制正規化加總與注意力分數減量。[獨立硬體修改](tools/attention/v5/overlap.patch) 尚未套入預設硬體。這三種實驗都沒有新板測，不能直接沿用保留點的秒數。[論文依據、重跑、分工與實驗結果](tools/attention/v5/README.md)。
+[同硬體六輪驗證與簡報說法](tools/attention/v5/SW_PAIR.md)已完成。四組正式計時與兩組分項都通過公開五筆。預設兩項為 0，對照為 12.895 秒。若要跑這次最快的 **11.592 秒** 設定，從包含 `1e85551` 的乾淨副本進入 Platform，執行 `make prog && make run ATTENTION_PACK_SUM=1 ATTENTION_QK=1`，看到 `main>` 送一次 `t`。這次只改軟體，使用同一份硬體。[獨立硬體修改](tools/attention/v5/overlap.patch) 未套入。[方法與重跑](tools/attention/v5/README.md)。

@@ -6,4 +6,4 @@ Five public omitted 5805 of 10000 score rows, saved 46440000 MAC, 0.4008% total
 25 samples omitted 28551 of 50000 rows
 Layer 2 omitted 3961 of 5000. Prior profile score + LUT budget 42616850 cycles (0.655644s)
 Layer 5 omitted 1844 of 5000. Prior profile score + LUT budget 42470542 cycles (0.653393s)
-No candidate board timing.
+This replay counts work only. See v5/SW_PAIR.md for separate board results.
