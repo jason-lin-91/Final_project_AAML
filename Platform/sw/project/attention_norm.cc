@@ -1,3 +1,4 @@
+#include <cstdio>
 // Fuse each 11-op residual/normalization chain into three scans of each row.
 // All original int8 rounding boundaries remain, including the two means.
 #if TFLM_MODEL_ENABLED && ATTENTION_NORM
@@ -38,6 +39,18 @@ constexpr int kChains = 16 + kEmbeddingChains;
 constexpr int kSquareCapacity = 352 + 160 * kEmbeddingChains;
 int8_t squares[kSquareCapacity][256];
 int square_count;
+#if ATTENTION_CFU
+// At most 125 distinct keys for the current chain. A stale slot index is
+// never used without a fresh full-key match in the current invocation.
+static uint8_t slot_for[65536];
+struct alignas(32) Coefficients {
+  uint32_t gain[kWidth/4], offset[kWidth/4];
+#if ATTENTION_AUDIT
+  uint32_t center[kWidth/4];
+#endif
+};
+static Coefficients coefficients[kRows];
+#endif
 alignas(32) int8_t staged[kItems];  // output isn't live in the arena at step 0
 
 #if ATTENTION_AUDIT
@@ -360,6 +373,8 @@ void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared) {
   const Chain& c = chains[locate(op, step)];
 #if ATTENTION_CFU
   if (c.packed_ok) c.load_params();
+  uint16_t fresh_keys[kRows];
+  int used = 0;
 #endif
 #if ATTENTION_AUDIT && ATTENTION_TABLE
 #if ATTENTION_CFU
@@ -413,6 +428,31 @@ void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared) {
     SAVE(4, row, eps);
     SAVE(5, row, inv);
 
+#if ATTENTION_CFU
+    Coefficients* entry = nullptr;
+    if (c.packed_ok) {
+      const uint16_t key = (uint16_t(uint8_t(mu)) << 8) | uint8_t(inv);
+      const int slot = slot_for[key];
+      if (slot < used && fresh_keys[slot] == key) {
+        entry = &coefficients[slot];
+        for (int i = 0; i < kWidth; i += 4) {
+          const uint32_t gains = entry->gain[i/4], offset = entry->offset[i/4];
+          const auto signal = packed::issue<9>(packed::load(x+i), gains);
+          packed::store(x+i, packed::issue<11>(signal, offset));
+#if ATTENTION_AUDIT
+          packed::store(observed_rows[6]+base+i, gains);
+          packed::store(observed_rows[7]+base+i, signal);
+          packed::store(observed_rows[8]+base+i, entry->center[i/4]);
+          packed::store(observed_rows[9]+base+i, offset);
+#endif
+        }
+        continue;
+      }
+      fresh_keys[used] = key;
+      slot_for[key] = uint8_t(used);
+      entry = &coefficients[used++];
+    }
+#endif
     // inv and mu are common to a row. Only the gamma byte can distinguish
     // these two requantized products. The signal and beta remain per column.
     struct Products { int8_t gain, center; };
@@ -434,6 +474,11 @@ void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared) {
         const uint32_t centers = packed::bytes(a.center,b.center,d.center,e.center);
         const auto signal = packed::issue<9>(packed::load(x+i),gains);
         const auto offset = packed::issue<10>(packed::load(c.beta+i),centers);
+        entry->gain[i/4] = gains;
+        entry->offset[i/4] = offset;
+#if ATTENTION_AUDIT
+        entry->center[i/4] = centers;
+#endif
         packed::store(x+i, packed::issue<11>(signal,offset));
 #if ATTENTION_AUDIT
         packed::store(observed_rows[6]+base+i, gains);
@@ -464,6 +509,9 @@ void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared) {
       SAVE(9, base + i, offset);
     }
   }
+#if ATTENTION_AUDIT && ATTENTION_CFU
+  if (c.packed_ok) std::printf("CACHE op=%d distinct=%d\n",op,used);
+#endif
 }
 
 void norm_finish(int8_t* out) { std::memcpy(out, staged, sizeof staged); }
