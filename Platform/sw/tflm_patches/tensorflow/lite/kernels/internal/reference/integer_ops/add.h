@@ -163,6 +163,10 @@ inline void Add(const ArithmeticParams& params,
                    params.input1_shift, lut1);
   BuildAddInputLut(params.input2_offset, params, params.input2_multiplier,
                    params.input2_shift, lut2);
+  if (VecEwFlat(params, VEC_MODE_ADD, lut1, lut2, input1_data, 1, input2_data,
+                1, output_data, flat_size)) {
+    return;
+  }
   const RqOut rq(params);
   if (rq.ok) {
     const int32_t* l1 = lut1 + 128;
@@ -198,6 +202,12 @@ inline void BroadcastAdd4DSlow(const ArithmeticParams& params,
                    params.input1_shift, lut1);
   BuildAddInputLut(params.input2_offset, params, params.input2_multiplier,
                    params.input2_shift, lut2);
+
+  if (VecEwBroadcast(params, VEC_MODE_ADD, lut1, lut2, input1_shape,
+                     input1_data, input2_shape, input2_data, output_shape,
+                     output_data)) {
+    return;
+  }
 
   // One operand is a single value: tabulate the final int8 result.
   if (input2_shape.FlatSize() == 1 && input1_shape.FlatSize() == out_size) {

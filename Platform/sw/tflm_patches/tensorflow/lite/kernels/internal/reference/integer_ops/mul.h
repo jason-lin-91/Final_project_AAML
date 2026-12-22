@@ -186,6 +186,15 @@ inline void Mul(const ArithmeticParams& params,
     return;
   }
   const int32_t o1 = params.input1_offset, o2 = params.input2_offset;
+  if (vec_present()) {
+    int32_t lut1[256], lut2[256];
+    BuildOffsetLut(o1, lut1);
+    BuildOffsetLut(o2, lut2);
+    if (VecEwFlat(params, VEC_MODE_MUL, lut1, lut2, input1_data, 1,
+                  input2_data, 1, output_data, flat_size)) {
+      return;
+    }
+  }
   int32_t lo = 0;
   if (flat_size >= kProductTableMinElements &&
       BuildProductTable(params, rq, &lo)) {
@@ -214,6 +223,16 @@ inline void BroadcastMul4DSlow(
     const int8_t* input2_data, const RuntimeShape& output_shape,
     int8_t* output_data) {
   const int out_size = output_shape.FlatSize();
+  if (out_size >= kFastLutMinElements && vec_present()) {
+    int32_t lut1[256], lut2[256];
+    BuildOffsetLut(params.input1_offset, lut1);
+    BuildOffsetLut(params.input2_offset, lut2);
+    if (VecEwBroadcast(params, VEC_MODE_MUL, lut1, lut2, input1_shape,
+                       input1_data, input2_shape, input2_data, output_shape,
+                       output_data)) {
+      return;
+    }
+  }
   // One operand is a single value: tabulate the final int8 result.
   if (out_size >= kFastLutMinElements) {
     if (input2_shape.FlatSize() == 1 && input1_shape.FlatSize() == out_size) {

@@ -23,7 +23,9 @@ Please specify any additional comment you want the TAs to know when grading your
 | 軟體優化 ③ Mean（最後一軸連續累加） | ✅ 完成（已上板實測） | 6.02 s → 0.48 s（約 12.5×） |
 | 軟體優化 ④ 第二輪：requant 內聯、緊湊內層迴圈、Mul 乘積表、Softmax 輸出階段 | ✅ 完成（已上板實測） | 單筆 **17.88 s → 10.80 s**，5/5 PASS（Add 5.43→2.91 s、Mul 4.56→1.78 s、Sub 1.58→0.81 s、SquaredDiff 1.50→0.74 s、Softmax 1.34→1.15 s） |
 | 嘗試後放棄：Add/Sub/SqDiff 的 256×256 結果表 | ❌ 實測更慢，已移除 | Add 3.39 → 3.73 s（見 §2 #10） |
-| CFU（Non-GEMM 硬體） | ⏳ 未開始 | 軟體已到 10.80 s，是否值得做 CFU 見 §5「下一步」 |
+| 硬體向量單元（CFU `funct3=7`）+ `memcpy` | ✅ 完成（2026-12-22 上板實測） | 單筆 **10.80 s → 5.33 s**，5/5 PASS，見 §7 |
+
+**最新數字：單筆 5.33 s（§7）。** 以下 §1–§5 保留軟體優化階段（到 10.80 s）的紀錄。
 
 **說明：已完成 Softmax、Add/Mul、Sub/SquaredDiff、Mean 四組軟體優化，以及第二輪的內層迴圈／乘積表優化（單筆 55.05 s → 41.59 s → 29.37 s → 17.88 s → **10.80 s**，累計 −80.4%，相對 NPU v1 **5.10×**，相對純軟體 15.0×）。其餘項目是依實測數據排出的待辦，改善欄位在完成並實測後才會填入，未實測的一律標「待測」。**
 
@@ -74,7 +76,7 @@ MODEL_FILE = bert_medium_int8.tflite
 MODEL_PROFILE = bert_stream_fe
 TENSOR_ARENA_SIZE = 1048576     # 預設 256 KB 不夠，AllocateTensors 會失敗
 
-cd Platform && make prog && make run     # 在 main> 選單按 t
+cd Platform && make prog && make run     # 在 main> 選單按 t（RTL 有改動時 make prog 會重新合成）
 ```
 
 > 注意：預設 `TENSOR_ARENA_SIZE=262144` 跑 BERT-Medium 會在 `BATCH_MATMUL` 的 Prepare 階段
@@ -174,3 +176,46 @@ GEMM（FC＋BMM）2.29 s，約 21%；Non-GEMM 仍約 8.5 s。
   重燒後皆恢復正常；成功的幾次都是在重燒之後上傳。根本原因未查明（懷疑板子重複上傳後 DDR／狀態殘留），與程式碼改動無關。
 - `make run` 的 `upload.py` 需要 tty 才能把鍵盤輸入轉給板子；在無 tty 的環境需用 pty 包起來，並在出現 `main>` 後送出 `t`。
 - 預設 stdout 為全緩衝，只在重畫選單時 flush；逐筆進度需靠 `fflush`（已加入 runner）。
+
+## 7. 硬體向量單元（CFU `funct3=7`，2026-12-22）
+
+先量 CFU 指令本身的成本（約 5 cycles），遠低於軟體 requant 的 25–30 個指令，因此做了一個 4-lane int8 向量單元
+（`Platform/hw/srcs/npu_vec.v`）。指令定義見 [`docs/INTERFACE.md`](docs/INTERFACE.md) §10，驅動與 C model 在 `Platform/sw/app/vec_isa.h`。
+NPU GEMM（`funct3=6`）未改動。舊 bitstream 的 ID 指令回傳 0，kernel 會走原本的軟體路徑（此 fallback 未上板實測）。
+
+| 改動 | 使用的 op |
+|---|---|
+| 輸入 LUT → add / sub / mul / squared-diff → `npu_requant`，一個指令 4 個元素 | ADD、SUB、MUL、SQUARED_DIFFERENCE |
+| Softmax 的 row max、exp 累加、輸出 requant | SOFTMAX |
+| 4 個 int8 累加 | MEAN |
+| 4×4 byte transpose；最後一軸不動時整列 `memcpy` | TRANSPOSE |
+| 自訂 `memcpy`（來源與目的對齊不同時仍以 word 搬移，`app/fast_memcpy.cc`） | BMM driver 的 stride 125→128 搬移等 |
+
+**上板結果（65 MHz，含 profiler，原始 log：[`docs/profile_vec_unit.txt`](docs/profile_vec_unit.txt)）：5/5 PASS，輸出值與前一版相同。**
+
+| 秒／筆 | 10.80 s 版 | 目前 |
+|---|---:|---:|
+| ADD | 2.91 | 0.89 |
+| MUL | 1.78 | 0.78 |
+| FULLY_CONNECTED（NPU） | 1.50 | 1.50 |
+| BATCH_MATMUL（NPU） | 0.79 | 0.62 |
+| SOFTMAX | 1.15 | 0.36 |
+| TRANSPOSE | 0.49 | 0.27 |
+| MEAN | 0.42 | 0.27 |
+| SUB | 0.81 | 0.22 |
+| SQUARED_DIFFERENCE | 0.74 | 0.20 |
+| RESHAPE 及其他 | 0.21 | 0.22 |
+| **單筆合計** | **10.80** | **5.33** |
+
+相對 NPU v1（55.05 s）為 10.3×，相對純軟體（約 162 s）約 30×。5 筆合計 26.6 s。
+
+**硬體：** WNS +0.173 ns、WHS +0.017 ns；Slice LUT 34,798（54.9%，+1,342）、Register 38,057（+824）、BRAM 39（不變）、DSP +1。
+
+**驗證（`bash Platform/test_vec/run.sh`）：**
+- RTL（iverilog）對 C model：403,815 個指令，0 mismatch。
+- patched kernel 對上游原版 TFLM reference（host）：Add / Mul / Sub / SquaredDiff / Softmax / Mean 隨機測試輸出逐 byte 相同（含越界 guard）。
+- Transpose 20,000 組、`memcpy` 33,344 組，0 錯誤。
+
+**剩下可做、但本次沒做的：**
+- FC 1.50 s 與 BMM 0.62 s 屬於 NPU GEMM（例如 16×16 array），需與 NPU v2 一起規劃。
+- ADD / MUL 目前約 11–15 cycles/元素；推測主要受 DDR／dcache 流量限制（未單獨量測）。再降需要融合 LayerNorm 等子圖、減少中間 tensor 寫回。

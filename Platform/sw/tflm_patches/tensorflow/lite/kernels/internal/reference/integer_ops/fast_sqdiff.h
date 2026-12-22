@@ -43,6 +43,11 @@ inline bool SquaredDifferenceInt8Fast(
                    params.input1_shift, lut1);
   BuildAddInputLut(params.input2_offset, params, params.input2_multiplier,
                    params.input2_shift, lut2);
+  if (VecEwBroadcast(params, VEC_MODE_SQDIFF, lut1, lut2, input1_shape,
+                     input1_data, input2_shape, input2_data, output_shape,
+                     output_data)) {
+    return true;
+  }
   const RqOut rq(params);
   if (rq.ok) {
     const int32_t* l1 = lut1 + 128;

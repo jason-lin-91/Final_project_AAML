@@ -4,6 +4,7 @@
 //   - funct3 == 3'd0: template scalar add (rs1 + rs2 + funct7)
 //   - funct3 == 3'd6: npu_gemm_v1 (8x8 OS systolic array, 64KB A buffer,
 //                     bit-exact gemmlowp requant, AXI4 burst DMA, HW CMO)
+//   - funct3 == 3'd7: npu_vec (4-lane int8 vector unit for the Non-GEMM ops)
 // ============================================================================
 module NPU (
     input         clk,
@@ -71,6 +72,7 @@ module NPU (
     localparam [1:0] S_IDLE      = 2'd0;
     localparam [1:0] S_WAIT_GEMM = 2'd1;
     localparam [1:0] S_SCALAR    = 2'd2;
+    localparam [1:0] S_WAIT_VEC  = 2'd3;
 
     reg [1:0]  top_st;
     reg [31:0] scalar_res;
@@ -131,7 +133,22 @@ module NPU (
         .M_AXI_RREADY (M_AXI_RREADY)
     );
 
-    // Simple CFU response mux (funct3==6 -> u_gemm, funct3==0 -> scalar add, others -> 0)
+    wire        vec_cmd_valid = (top_st == S_IDLE) && NPU_start && (funct3_i[2:0] == 3'd7);
+    wire        vec_cmd_done;
+    wire [31:0] vec_cmd_out;
+
+    npu_vec u_vec (
+        .clk        (clk),
+        .rst_n      (rst_n),
+        .cmd_valid  (vec_cmd_valid),
+        .cmd_funct7 (funct7_i[6:0]),
+        .cmd_rs1    (rs1_i),
+        .cmd_rs2    (rs2_i),
+        .cmd_done   (vec_cmd_done),
+        .cmd_out    (vec_cmd_out)
+    );
+
+    // CFU response mux (funct3==6 -> u_gemm, 7 -> u_vec, 0 -> scalar add, others -> 0)
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             top_st     <= S_IDLE;
@@ -150,6 +167,8 @@ module NPU (
                             end else begin
                                 top_st <= S_WAIT_GEMM;
                             end
+                        end else if (funct3_i[2:0] == 3'd7) begin
+                            top_st <= S_WAIT_VEC;
                         end else if (funct3_i[2:0] == 3'd0) begin
                             scalar_res <= rs1_i + rs2_i + funct7_i;
                             top_st     <= S_SCALAR;
@@ -163,6 +182,14 @@ module NPU (
                 S_WAIT_GEMM: begin
                     if (gemm_cmd_done) begin
                         NPU_out  <= gemm_cmd_out;
+                        NPU_done <= 1'b1;
+                        top_st   <= S_IDLE;
+                    end
+                end
+
+                S_WAIT_VEC: begin
+                    if (vec_cmd_done) begin
+                        NPU_out  <= vec_cmd_out;
                         NPU_done <= 1'b1;
                         top_st   <= S_IDLE;
                     end
