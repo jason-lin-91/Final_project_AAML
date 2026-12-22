@@ -1,4 +1,3 @@
-#include <cstdio>
 // Fuse each 11-op residual/normalization chain into three scans of each row.
 // All original int8 rounding boundaries remain, including the two means.
 #if TFLM_MODEL_ENABLED && ATTENTION_NORM
@@ -8,6 +7,9 @@
 #error "The packed path requires ATTENTION_TABLE"
 #endif
 #include "attention_packed.h"
+#if ATTENTION_PACK_SUM
+#include "attention_sum.h"
+#endif
 #endif
 
 #include <algorithm>
@@ -55,6 +57,7 @@ alignas(32) int8_t staged[kItems];  // output isn't live in the arena at step 0
 
 #if ATTENTION_AUDIT
 unsigned path_count[3];
+unsigned aligned_rows, coefficient_hits;
 int8_t observed_rows[10][kItems];
 #define SAVE(step, index, byte) observed_rows[step][index] = (byte)
 #else
@@ -390,6 +393,26 @@ void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared) {
     auto* x = staged + base;
     int sum = 0;
 #if ATTENTION_CFU
+#if ATTENTION_PACK_SUM
+    if (c.packed_ok && row_sum::aligned(lhs, rhs + base)) {
+      static_assert(kWidth == 512, "recheck packed sum width");
+      const auto* left = static_cast<const int8_t*>(__builtin_assume_aligned(lhs, 4));
+      const auto* right = static_cast<const int8_t*>(__builtin_assume_aligned(rhs + base, 4));
+      row_sum::Packed partial;
+      for (int i = 0; i < kWidth; i += 4) {
+        const uint32_t w = packed::issue<8>(packed::load(left+i), packed::load(right+i));
+        packed::store(x+i, w);
+        partial.add(w);
+#if ATTENTION_AUDIT
+        packed::store(observed_rows[0]+base+i, w);
+#endif
+      }
+      sum = partial.finish512();
+#if ATTENTION_AUDIT
+      ++aligned_rows;
+#endif
+    } else
+#endif
     if (c.packed_ok) {
       for (int i = 0; i < kWidth; i += 4) {
         const uint32_t w = packed::issue<8>(packed::load(lhs+i), packed::load(rhs+base+i));
@@ -435,6 +458,9 @@ void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared) {
       const int slot = slot_for[key];
       if (slot < used && fresh_keys[slot] == key) {
         entry = &coefficients[slot];
+#if ATTENTION_AUDIT
+        ++coefficient_hits;
+#endif
         for (int i = 0; i < kWidth; i += 4) {
           const uint32_t gains = entry->gain[i/4], offset = entry->offset[i/4];
           const auto signal = packed::issue<9>(packed::load(x+i), gains);
@@ -509,14 +535,13 @@ void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared) {
       SAVE(9, base + i, offset);
     }
   }
-#if ATTENTION_AUDIT && ATTENTION_CFU
-  if (c.packed_ok) std::printf("CACHE op=%d distinct=%d\n",op,used);
-#endif
 }
 
 void norm_finish(int8_t* out) { std::memcpy(out, staged, sizeof staged); }
 
 #if ATTENTION_AUDIT
+unsigned norm_aligned_rows() { return aligned_rows; }
+unsigned norm_cache_hits() { return coefficient_hits; }
 unsigned norm_path_calls(int path) { return path_count[path]; }
 const int8_t* norm_observe(int step) {
   return step == 10 ? staged : observed_rows[step];

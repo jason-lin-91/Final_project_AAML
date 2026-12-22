@@ -13,6 +13,8 @@ int norm_step(int op);
 void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared = false);
 void norm_finish(int8_t* out);
 #if ATTENTION_AUDIT
+unsigned norm_aligned_rows();
+unsigned norm_cache_hits();
 const int8_t* norm_observe(int step);
 #endif
 }  // namespace attention

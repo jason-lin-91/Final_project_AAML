@@ -1,0 +1,20 @@
+make -n run [] exit 0
+project/attention.cc -DATTENTION_PACK_SUM=0 -DATTENTION_QK=0
+project/attention_layout.cc -DATTENTION_PACK_SUM=0 -DATTENTION_QK=0
+project/attention_lut.cc -DATTENTION_PACK_SUM=0 -DATTENTION_QK=0
+project/attention_norm.cc -DATTENTION_PACK_SUM=0 -DATTENTION_QK=0
+make -n run ['ATTENTION_PACK_SUM=0', 'ATTENTION_QK=1'] exit 0
+project/attention.cc -DATTENTION_PACK_SUM=0 -DATTENTION_QK=1
+project/attention_layout.cc -DATTENTION_PACK_SUM=0 -DATTENTION_QK=1
+project/attention_lut.cc -DATTENTION_PACK_SUM=0 -DATTENTION_QK=1
+project/attention_norm.cc -DATTENTION_PACK_SUM=0 -DATTENTION_QK=1
+make -n run ['ATTENTION_PACK_SUM=1', 'ATTENTION_QK=0'] exit 0
+project/attention.cc -DATTENTION_PACK_SUM=1 -DATTENTION_QK=0
+project/attention_layout.cc -DATTENTION_PACK_SUM=1 -DATTENTION_QK=0
+project/attention_lut.cc -DATTENTION_PACK_SUM=1 -DATTENTION_QK=0
+project/attention_norm.cc -DATTENTION_PACK_SUM=1 -DATTENTION_QK=0
+make -n run ['ATTENTION_PACK_SUM=1', 'ATTENTION_QK=1'] exit 0
+project/attention.cc -DATTENTION_PACK_SUM=1 -DATTENTION_QK=1
+project/attention_layout.cc -DATTENTION_PACK_SUM=1 -DATTENTION_QK=1
+project/attention_lut.cc -DATTENTION_PACK_SUM=1 -DATTENTION_QK=1
+project/attention_norm.cc -DATTENTION_PACK_SUM=1 -DATTENTION_QK=1

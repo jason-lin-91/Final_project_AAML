@@ -7,3 +7,5 @@
 預設 ATTENTION_EMBED=1 把 op 6–16 納入正規化，對照設 0。兩版都要驗證 Mac 兩輪公開五筆、25 筆各 358 節點、融合暫存、兩種污染及模型不符回退。實板只在獲授權時於獨立目錄操作，確認板鎖、裝置和服務空閒，按官方 make prog、make run，選單送 t，驗證原始記錄。換設定必須乾淨重編。區分個人分支、Non-GEMM 歷史、整合對照與本次優化，分別列五次 Invoke 累計 cycles / 65 MHz。
 
 V5 先留存 efb3480 加係數重用的實測來源。調整正規化與 QK 矩陣命令須分別查核，表只用模型參數或該次輸入，跨層、跨樣本不可沿用舊係數。板上數字只能歸給相應實測韌體，離線工作量與 RTL 模擬分開報告。見 tools/attention/v5/README.md。
+
+V5 的 ATTENTION_PACK_SUM 和 ATTENTION_QK 為獨立軟體實驗，project.mk 預設維持兩者關閉。調整 QK 時，驗證每列保留決策、未省略分數與全部注意力機率，並核對模型不符及位址、容量、錯誤狀態的行為。寫回重疊僅在 tools/attention/v5/overlap.patch，正式硬體保留已量測設計。重跑見 tools/attention/v5/README.md。

@@ -1,0 +1,137 @@
+--- a/Platform/hw/srcs/npu_gemm_v1.v
++++ b/Platform/hw/srcs/npu_gemm_v1.v
+@@ -330,6 +330,11 @@
+     localparam [3:0] G_COMP        = 4'd7;
+     localparam [3:0] G_DRAIN       = 4'd8;
+     localparam [3:0] G_DRAIN_WAIT  = 4'd9;
++
++    // The store engine owns c_tile_q from handoff until the last BRESP.
++    // It can run concurrently with the next M tile's systolic array, but
++    // never with an AXI read, a change to cur_n_valid, or a new drain.
++    localparam [3:0] W_IDLE        = 4'd0;
+     localparam [3:0] G_WR_INIT     = 4'd10;
+     localparam [3:0] G_WR_AW       = 4'd11;
+     localparam [3:0] G_WR_W        = 4'd12;
+@@ -367,6 +372,8 @@
+     reg [2:0]  dr_wait_cnt;
+
+     // C writeback counters
++    reg [3:0]  wr_state;
++    reg [3:0]  wr_m_valid; // producer may advance to a shorter M tile
+     reg [2:0]  wr_row_idx;
+     reg [31:0] wr_row_addr;
+     reg [31:0] wr_cur_addr;
+@@ -729,6 +736,8 @@
+             dr_c              <= 3'd0;
+             dr_wait_cnt       <= 3'd0;
+
++            wr_state          <= W_IDLE;
++            wr_m_valid        <= 4'd0;
+             wr_row_idx        <= 3'd0;
+             wr_row_addr       <= 32'd0;
+             wr_cur_addr       <= 32'd0;
+@@ -926,7 +935,8 @@
+                         comp_cyc    <= 13'd0;
+                         comp_last   <= job_K[12:0] + 13'd13;
+                         g_state     <= G_COMP_PRE;
+-                    end else begin
++                    end else if (wr_state == W_IDLE) begin
++                        // Wait for all rows before loading the next B tile.
+                         cur_nb     <= cur_nb + 10'd1;
+                         cur_n_base <= cur_n_base + 16'd8;
+                         g_state    <= G_NB_INIT;
+@@ -973,7 +983,9 @@
+                 // ------------------------------------------------------------
+                 // Drain 8x8 accumulators through bias + npu_requant -> c_tile_q
+                 // ------------------------------------------------------------
+-                G_DRAIN: begin
++                // A slow writeback stalls here with the new accumulators
++                // held in the PE array. Do not overwrite the previous C.
++                G_DRAIN: if (wr_state == W_IDLE) begin
+                     // sa_rd_r/c = dr_r/c combinationally -> sa_rd_acc & dr_v1/r1/c1 latch together
+                     dr_v1 <= 1'b1;
+                     dr_r1 <= dr_r;
+@@ -996,15 +1008,24 @@
+                     if (dr_wait_cnt == 3'd0) begin
+                         wr_row_idx  <= 3'd0;
+                         wr_row_addr <= job_C_addr + {24'd0, cur_m_base} * job_ldc + {16'd0, cur_n_base};
+-                        g_state     <= G_WR_INIT;
++                        wr_m_valid  <= cur_m_valid;
++                        wr_state    <= G_WR_INIT;
++                        cur_mb        <= cur_mb + 5'd1;
++                        cur_m_base    <= cur_m_base + 8'd8;
++                        cur_a_mb_base <= cur_a_mb_base + a_row_words;
++                        g_state       <= G_MB_INIT;
+                     end else begin
+                         dr_wait_cnt <= dr_wait_cnt - 3'd1;
+                     end
+                 end
+
+-                // ------------------------------------------------------------
+-                // Write m_valid rows of c_tile_q to DDR via AXI4 with WSTRB
+-                // ------------------------------------------------------------
++                default: g_state <= G_IDLE;
++            endcase
++
++            // G_DRAIN_WAIT transfers ownership only while W_IDLE.
++            // cur_n_valid remains pinned through the entire inner M loop.
++            case (wr_state)
++                W_IDLE: begin end
+                 G_WR_INIT: begin
+                     wr_cur_addr <= wr_row_addr;
+                     wr_need_w1  <= (cur_n_valid > 4'd4);
+@@ -1033,7 +1054,7 @@
+                         wr_second_split <= 1'b0;
+                         wr_beat_idx     <= 1'b0;
+                     end
+-                    g_state <= G_WR_AW;
++                    wr_state <= G_WR_AW;
+                 end
+
+                 G_WR_AW: begin
+@@ -1043,7 +1064,7 @@
+                         M_AXI_WDATA   <= wr_beat_idx ? c_word1 : c_word0;
+                         M_AXI_WSTRB   <= wr_beat_idx ? strb_w1 : strb_w0;
+                         M_AXI_WLAST   <= wr_two_beat ? 1'b0 : 1'b1;
+-                        g_state       <= G_WR_W;
++                        wr_state       <= G_WR_W;
+                     end
+                 end
+
+@@ -1057,7 +1078,7 @@
+                         end else begin
+                             M_AXI_WVALID <= 1'b0;
+                             M_AXI_WLAST  <= 1'b0;
+-                            g_state      <= G_WR_B;
++                            wr_state      <= G_WR_B;
+                         end
+                     end
+                 end
+@@ -1072,22 +1093,18 @@
+                             M_AXI_AWADDR    <= wr_cur_addr + 32'd4;
+                             M_AXI_AWLEN     <= 8'd0;
+                             M_AXI_AWVALID   <= 1'b1;
+-                            g_state         <= G_WR_AW;
+-                        end else if ({1'b0, wr_row_idx} + 4'd1 < cur_m_valid) begin
++                            wr_state         <= G_WR_AW;
++                        end else if ({1'b0, wr_row_idx} + 4'd1 < wr_m_valid) begin
+                             wr_row_idx  <= wr_row_idx + 3'd1;
+                             wr_row_addr <= wr_row_addr + job_ldc;
+-                            g_state     <= G_WR_INIT;
++                            wr_state     <= G_WR_INIT;
+                         end else begin
+-                            // Finished current (mb, nb) tile
+-                            cur_mb        <= cur_mb + 5'd1;
+-                            cur_m_base    <= cur_m_base + 8'd8;
+-                            cur_a_mb_base <= cur_a_mb_base + a_row_words;
+-                            g_state       <= G_MB_INIT;
++                            wr_state <= W_IDLE;
+                         end
+                     end
+                 end
+
+-                default: g_state <= G_IDLE;
++                default: wr_state <= W_IDLE;
+             endcase
+         end
+     end

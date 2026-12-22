@@ -32,6 +32,9 @@ extern const int g_model_len;
 #endif
 #if ATTENTION_LAYOUT
 #include "attention_layout.h"
+#if ATTENTION_QK
+#include "tensorflow/lite/c/builtin_op_data.h"
+#endif
 #endif
 #if ATTENTION_NORM
 #include "attention_norm.h"
@@ -73,6 +76,10 @@ bool mask_ok;  // refreshed by the actual mask producer on every Invoke
 
 #if ATTENTION_FIXED || ATTENTION_LAYOUT
 struct Pool {
+#if ATTENTION_QK
+  ScorePlan score;
+  bool bounded;
+#endif
   bool ready;
   int v_zero, out_zero, factor, shift;
   int32_t multiplier;
@@ -104,7 +111,38 @@ void prepare_pool(TfLiteContext* ctx, TfLiteNode* node, int op) {
   Pool& p = pools[layer];
   if (!uniform_layer(layer)) {
 #if ATTENTION_LAYOUT
-    if (local == 31) p.ready = lut_ready(layer);
+#if ATTENTION_QK
+    if (local == 23) {
+      // Use BMM1's exact scale product, not BMM2's parameters.
+      auto& plan = p.score;
+      plan = ScorePlan{};
+      auto* m = tflite::GetMicroContext(ctx);
+      auto* q = m->AllocateTempInputTensor(node, 0);
+      auto* k = m->AllocateTempInputTensor(node, 1);
+      auto* y = m->AllocateTempOutputTensor(node, 0);
+      double real = 0;
+      const auto* bmm = static_cast<const TfLiteBatchMatMulParams*>(node->builtin_data);
+      if (q && k && y && bmm && !bmm->adj_x && bmm->adj_y &&
+          q->type == kTfLiteInt8 && k->type == kTfLiteInt8 && y->type == kTfLiteInt8 &&
+          q->bytes == 64000 && k->bytes == 64000 && y->bytes == 125000 &&
+          node->inputs->data[0] == 149+op && node->inputs->data[1] == 146+op &&
+          tflite::GetQuantizedConvolutionMultipler(ctx, q, k, y, &real) == kTfLiteOk) {
+        plan.q_zero = q->params.zero_point;
+        plan.k_zero = k->params.zero_point;
+        plan.out_zero = y->params.zero_point;
+        tflite::QuantizeMultiplier(real, &plan.multiplier, &plan.shift);
+      }
+      if (y) m->DeallocateTempTfLiteTensor(y);
+      if (k) m->DeallocateTempTfLiteTensor(k);
+      if (q) m->DeallocateTempTfLiteTensor(q);
+    }
+#endif
+    if (local == 31) {
+      p.ready = lut_ready(layer);
+#if ATTENTION_QK
+      p.score.ready = p.ready && layout_score_plan(layer, p.score);
+#endif
+    }
 #else
     return;
 #endif
@@ -250,9 +288,29 @@ TfLiteStatus execute(TfLiteContext* ctx, TfLiteNode* node, Kernel original) {
   }
 #endif
 #if ATTENTION_LAYOUT
+#if ATTENTION_QK
+  if (!uniform_layer(layer) && local == 23) {
+    Pool& p = pools[layer];
+    p.bounded = false;
+    if (p.ready && p.score.ready) {
+      const auto* q = ctx->GetEvalTensor(ctx, node->inputs->data[0])->data.int8;
+      const auto* k = ctx->GetEvalTensor(ctx, node->inputs->data[1])->data.int8;
+      const auto result = layout_bounded(layer, p.score, q, k);
+      if (result == ScoreResult::Error) return kTfLiteError;
+      if (result == ScoreResult::Computed) {
+        VISIT(BoundedScores);
+        p.bounded = true;
+        return kTfLiteOk;
+      }
+    }
+  }
+#endif
   if (!uniform_layer(layer) && pools[layer].ready && local >= 24 && local <= 33) {
     if (local == 24) {
       VISIT(Lookup);
+#if ATTENTION_QK
+      if (pools[layer].bounded) return kTfLiteOk;
+#endif
       layout_scores(layer, ctx->GetEvalTensor(ctx, node->inputs->data[0])->data.int8);
     } else if (local == 27) {
       VISIT(PackedWeights);

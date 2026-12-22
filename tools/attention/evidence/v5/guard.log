@@ -1,0 +1,2 @@
+$ bash tools/attention/v5/guard.sh
+PASS readiness, address, capacity, zero input and four failing NPU statuses

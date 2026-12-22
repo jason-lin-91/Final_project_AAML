@@ -21,6 +21,9 @@
 #ifndef ATTENTION_EMBED
 #define ATTENTION_EMBED 0
 #endif
+#if ATTENTION_QK && !ATTENTION_LAYOUT
+#error "ATTENTION_QK needs the packed attention layout"
+#endif
 #if ATTENTION_EMBED && !ATTENTION_NORM
 #error "ATTENTION_EMBED requires ATTENTION_NORM=1"
 #endif
@@ -34,7 +37,7 @@ void install(ProjectOpResolver* resolver);
 #if ATTENTION_AUDIT
 // Host observer only. The fast paths never consume diagnostic state.
 enum Path { Original, Removed, ReduceV, FirstRow, Broadcast, Lookup, CopyWeights,
-            PackedWeights, MixV, MergeHeads, NormStep, NormEnd };
+            PackedWeights, MixV, MergeHeads, NormStep, NormEnd, BoundedScores };
 Path observed(int op);
 bool installed();
 #endif

@@ -35,3 +35,9 @@ python3 -B tools/attention/peer_usage.py --out Platform/build/peer-test
 python3 -B tools/attention/v4/pairs.py --embed --all
 python3 -B tools/attention/v4/packed/run.py --vectors Platform/build/attention/v4-embed-all/vectors.txt
 ```
+
+## V5 候選與分工
+
+GEMM 計算矩陣乘積，LayerNorm 處理每列的平均、變異與縮放。組員的八份一般算子修改都保留。本分支另研究如何少送矩陣乘法、加速結果交給下一層時的正規化、讓上一次的寫回與下一次乘法並行。
+
+本機保留點 `71f57df` 含上輪 12.899136 秒的實測程式。新版的 `ATTENTION_PACK_SUM` 與 `ATTENTION_QK` 預設為 0，分別控制正規化加總與注意力分數減量。[獨立硬體修改](tools/attention/v5/overlap.patch) 尚未套入預設硬體。這三種實驗都沒有新板測，不能直接沿用保留點的秒數。[論文依據、重跑、分工與實驗結果](tools/attention/v5/README.md)。

@@ -1,0 +1,9 @@
+cache 5 public jobs 350 logical MAC 11587953920 25 samples PASS
+sum 5 public jobs 350 logical MAC 11587953920 25 samples PASS
+matrix 5 public jobs 321 logical MAC 11541513920 25 samples PASS
+both 5 public jobs 321 logical MAC 11541513920 25 samples PASS
+Five public omitted 5805 of 10000 score rows, saved 46440000 MAC, 0.4008% total
+25 samples omitted 28551 of 50000 rows
+Layer 2 omitted 3961 of 5000. Prior profile score + LUT budget 42616850 cycles (0.655644s)
+Layer 5 omitted 1844 of 5000. Prior profile score + LUT budget 42470542 cycles (0.653393s)
+No candidate board timing.

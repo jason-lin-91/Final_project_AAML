@@ -10,6 +10,9 @@
 #include "attention.h"
 #if ATTENTION_LAYOUT
 #include "attention_layout.h"
+#if ATTENTION_QK
+#include "attention_lut.h"
+#endif
 #endif
 #if ATTENTION_NORM
 #include "attention_norm.h"
@@ -94,6 +97,9 @@ Path expected(int i) {
   }
   if (ATTENTION_LUT) {
     for (int start : {66, 192}) {
+#if ATTENTION_QK
+      if (i == start - 1) return BoundedScores;
+#endif
       if (i == start) return Lookup;
       if (i == start + 1 || i == start + 2) return Removed;
       if (i == start + 3) return ATTENTION_LAYOUT ? PackedWeights : CopyWeights;
@@ -119,8 +125,12 @@ TfLiteStatus inspect(TfLiteContext* ctx, TfLiteNode* node) {
           && bytes && bytes <= sizeof arena, "tensor");
   const Path path = expected(op);
   size_t keep = bytes;
-  if (path == Removed || path == Lookup || path == NormStep || path == PackedWeights)
+  if (path == Removed || path == Lookup || path == NormStep ||
+      path == PackedWeights)
     keep = 0;
+#if ATTENTION_QK
+  if (path == BoundedScores) keep = 0;
+#endif
   if (path == FirstRow) {
     require(bytes % 125 == 0 && t->type == kTfLiteInt8, "row size");
     keep = bytes / 125;
@@ -139,6 +149,44 @@ TfLiteStatus inspect(TfLiteContext* ctx, TfLiteNode* node) {
   const int32_t meta[] = {sample, op, id, int(t->type), dims->size, int(bytes)};
   check(meta, sizeof meta, sizeof meta, "metadata");
   check(dims->data, dims->size * sizeof(int), dims->size * sizeof(int), "shape");
+#if ATTENTION_QK
+  if (path == BoundedScores) {
+    // Only the raw BMM scores of certified rows are dead. Every kept
+    // score is exact. Independently evaluate all 125 probabilities of
+    // each omitted row from the original score trace, before the next op.
+    require(!record && bytes == 125000, "score shape");
+    const int layer = (op-23)/42;
+    int skipped = 0;
+    char decisions[1001];
+    std::printf("QK sample=%d layer=%d radius=%d rows=", sample, layer+1, layout_radius());
+    for (int h = 0; h < 8; ++h) {
+      int kept = 0;
+      for (int r = 0; r < 125; ++r) {
+        const auto* row = layout_raw_score(h, r);
+        decisions[125*h+r] = row ? '1' : '0';
+        if (row) {
+          check(row, 125, 125, "retained score");
+          ++kept;
+        } else {
+          int8_t raw[125], weights[125];
+          require(std::fread(raw, 1, 125, trace) == 125, "short score trace");
+          lut_row(layer, raw, weights);
+          require(!std::memcmp(layout_weights(h, r), weights, 125), "wrong bounded row");
+          ++skipped;
+        }
+      }
+      std::printf("%s%d", h ? "," : "", kept);
+    }
+    decisions[1000] = 0;
+    std::printf(" omitted=%d\nQK_ROWS %s\n", skipped, decisions);
+    // Count only actual raw bytes. Probabilities are checked again at
+    // op 27 against the original Softmax, outside of this score test.
+    checked += bytes - 125*skipped;
+    total += bytes;
+    ++op;
+    return kTfLiteOk;
+  }
+#endif
   const void* source = t->data.raw;
 #if ATTENTION_LAYOUT
   static int8_t probabilities[125000];
@@ -246,6 +294,10 @@ int main(int argc, char** argv) {
       exact += !std::memcmp(output->data.raw, public_golden_output[sample], 8);
     }
     require(op == 358, "coverage");
+#if ATTENTION_CFU && ATTENTION_NORM
+    std::printf("REUSE sample=%d hits=%u aligned=%u\n", sample,
+                norm_cache_hits(), norm_aligned_rows());
+#endif
     if (internal)
       std::printf("INTERNAL sample=%d bytes=%zu shared_heads=%d\n",
                   sample, internal, shared_heads);

@@ -1,0 +1,9 @@
+PASS alignment, 256 constant + 10000 random rows, radius edges, 100000 dot products
+PASS readiness, address, capacity, zero input and four failing NPU statuses
+cache runner 2 x 5, 25 x 358 PASS {'five_jobs': 350, 'five_mac': 11587953920, 'all_jobs': 1750, 'all_mac': 57924889600, 'public_hits': 5565, 'public_aligned': 0}
+sum runner 2 x 5, 25 x 358 PASS {'five_jobs': 350, 'five_mac': 11587953920, 'all_jobs': 1750, 'all_mac': 57924889600, 'public_hits': 5565, 'public_aligned': 9375}
+sum 2 x 25 poison, 5 drift and 5 ASan/UBSan PASS
+matrix runner 2 x 5, 25 x 358 PASS {'five_jobs': 321, 'five_mac': 11541513920, 'all_jobs': 1598, 'all_mac': 57696481600, 'public_hits': 5565, 'public_aligned': 0}
+matrix 2 x 25 poison, 5 drift and 5 ASan/UBSan PASS
+both runner 2 x 5, 25 x 358 PASS {'five_jobs': 321, 'five_mac': 11541513920, 'all_jobs': 1598, 'all_mac': 57696481600, 'public_hits': 5565, 'public_aligned': 9375}
+both 2 x 25 poison, 5 drift and 5 ASan/UBSan PASS

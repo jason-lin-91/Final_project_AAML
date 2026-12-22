@@ -147,6 +147,13 @@ bool lut_ready(int layer) {
          (layer == 4 && fifth.stage == 4);
 }
 
+#if ATTENTION_QK
+bool lut_same_class(int layer, int8_t x, int8_t y) {
+  const auto* map = layer == 1 ? second.map : fifth.map;
+  return map[x+128] == map[y+128];
+}
+#endif
+
 void lut_row(int layer, const int8_t* scores, int8_t* probabilities) {
   const int8_t* map = (layer == 1 ? second.map : fifth.map) + 128;
   int count[3] = {};

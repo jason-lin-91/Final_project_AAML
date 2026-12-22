@@ -1,0 +1,3 @@
+name,M,N,K,delay,mode,fault,base,overlap,saved,pct,same_time_freq_ratio,overlapping_PE_cycles,blocked_cycles
+expand,125,2048,512,0,0,0,2889497,2735777,153720,5.32,0.9468,146040,0
+shrink,125,512,2048,0,0,0,2553811,2515381,38430,1.5048,0.984952,36510,0
