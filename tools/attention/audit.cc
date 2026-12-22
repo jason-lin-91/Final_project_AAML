@@ -72,6 +72,9 @@ Path expected(int i) {
   if (drift) return Original;
   if (ATTENTION_TAIL && i >= 328 && i <= 352) return FirstRow;
   if (ATTENTION_NORM) {
+#if ATTENTION_EMBED
+    if (i >= 6 && i <= 16) return i == 16 ? NormEnd : NormStep;
+#endif
     for (int j = 0; j < 8; ++j) {
       for (int base : {35,48}) {
         const int step = i - 42*j - base;
@@ -149,7 +152,7 @@ TfLiteStatus inspect(TfLiteContext* ctx, TfLiteNode* node) {
 #endif
 #if ATTENTION_NORM
   if (path == NormStep) {
-    const int step = (op - 35) % 42;
+    const int step = op < 17 ? op - 6 : (op - 35) % 42;
     source = norm_observe(step < 11 ? step : step - 13);
     require(source != nullptr, "missing normalizer intermediate");
   }

@@ -19,7 +19,7 @@ void menu_run(const Menu*) {}
 namespace {
 using Kernel = TfLiteStatus (*)(TfLiteContext*, TfLiteNode*);
 Kernel prep[tflite::BuiltinOperator_MAX + 1], eval[tflite::BuiltinOperator_MAX + 1];
-int tested, group_counts[16];
+int tested, group_counts[16 + attention::kEmbeddingChains];
 
 void require(bool ok, int op, int i = 0) {
   if (ok) return;
@@ -49,11 +49,12 @@ void check_mean(int op, const attention::Mean& mean, const tflite::OpDataReduce&
 }
 
 void check_node(int op, TfLiteNode& node, Kernel original) {
+  const bool embed = attention::kEmbeddingChains && op >= 6 && op <= 16;
   const int layer = (op - 17) / 42;
   const int part = op - 42 * layer >= 48;
-  const int step = op - 42 * layer - (part ? 48 : 35);
-  if (op < 35 || op > 352 || step < 0 || step >= 11) return;
-  const auto& c = attention::chains[2 * layer + part];
+  const int step = embed ? op - 6 : op - 42 * layer - (part ? 48 : 35);
+  if (!embed && (op < 35 || op > 352 || step < 0 || step >= 11)) return;
+  const auto& c = attention::chains[embed ? 16 : 2 * layer + part];
   require(c.next == step + 1, op);
   ++tested;
   if (step == 1 || step == 3) {
@@ -107,8 +108,9 @@ template<int code> TfLiteStatus prepare(TfLiteContext* ctx, TfLiteNode* node) {
   if (status != kTfLiteOk) return status;
   const int op = node->outputs->data[0] - 150;
   attention::norm_prepare(ctx, node, op);
-  if (op >= 41 && op <= 348 && ((op-41)%42 == 0 || (op-41)%42 == 13)) {
-    const int index = 2*((op-41)/42) + ((op-41)%42 == 13);
+  if ((op == 12 && attention::kEmbeddingChains) ||
+      (op >= 41 && op <= 348 && ((op-41)%42 == 0 || (op-41)%42 == 13))) {
+    const int index = op == 12 ? 16 : 2*((op-41)/42) + ((op-41)%42 == 13);
     const auto& c = attention::chains[index];
     auto* m = tflite::GetMicroContext(ctx);
     auto* t = m->AllocateTempInputTensor(node, 1);
@@ -147,7 +149,8 @@ int main(int argc, char** argv) {
   tflm_register_project_ops(&resolver);
   attach<tflite::BuiltinOperator_MAX>(resolver);
   tflite::MicroInterpreter interpreter(tflite::GetModel(g_model), resolver, arena, sizeof arena);
-  require(interpreter.AllocateTensors() == kTfLiteOk && tested == 16 * 11, -1);
+  require(interpreter.AllocateTensors() == kTfLiteOk &&
+          tested == (16 + attention::kEmbeddingChains) * 11, -1);
   int classes = 0;
   for (int i = 0; i < 14; ++i) classes += group_counts[i];
   require(classes == 553 && classes + group_counts[14] + group_counts[15] == 646, -3);

@@ -23,14 +23,19 @@
 namespace attention {
 namespace {
 constexpr int kRows = 125, kWidth = 512, kItems = kRows * kWidth;
-#if ATTENTION_TAIL
-constexpr int kChains = 14;
+#if ATTENTION_EMBED
+constexpr int kEmbeddingChains = 1;
 #else
-constexpr int kChains = 16;
+constexpr int kEmbeddingChains = 0;
 #endif
-// The 16 pinned tables have 325 distinct adjacent-row runs in total.
-// Reserve a bounded pool and fall back to stock on any overflow.
-constexpr int kSquareCapacity = 352;
+#if ATTENTION_TAIL
+constexpr int kChains = 14 + kEmbeddingChains;
+#else
+constexpr int kChains = 16 + kEmbeddingChains;
+#endif
+// The pinned embedding adds 137 adjacent-row runs to at most 325.
+// The pool is bounded. Prepare declines a chain that doesn't fit.
+constexpr int kSquareCapacity = 352 + 160 * kEmbeddingChains;
 int8_t squares[kSquareCapacity][256];
 int square_count;
 alignas(32) int8_t staged[kItems];  // output isn't live in the arena at step 0
@@ -306,9 +311,12 @@ struct Chain {
 };
 Chain chains[kChains];
 
-// Only the two residual chains per encoder layer are eligible. Do not
-// capture the embedding normalization or the separately sliced last layer.
+// Keep encoder indices stable. The embedding runs first but owns the last slot.
 int locate(int op, int& step) {
+  if (kEmbeddingChains && op >= 6 && op <= 16) {
+    step = op - 6;
+    return kChains - 1;
+  }
   if (op < 35 || op > 352) return -1;
   const int layer = (op - 35) / 42;
 #if ATTENTION_TAIL
@@ -326,7 +334,7 @@ void norm_prepare(TfLiteContext* ctx, TfLiteNode* node, int op) {
   const int index = locate(op, step);
   if (index < 0) return;
   auto& c = chains[index];
-  if (op == 35) square_count = 0;
+  if (op == (kEmbeddingChains ? 6 : 35)) square_count = 0;
   if (step == 0) c.next = 0;
   if (step != c.next || !node || !node->user_data || !node->inputs ||
       !node->outputs || node->outputs->size != 1 ||
@@ -341,10 +349,10 @@ void norm_prepare(TfLiteContext* ctx, TfLiteNode* node, int op) {
 #endif
 }
 
-bool norm_ready(int op) {
+int norm_step(int op) {
   int step;
   const int index = locate(op, step);
-  return index >= 0 && chains[index].next == 11;
+  return index >= 0 && chains[index].next == 11 ? step : -1;
 }
 
 void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared) {

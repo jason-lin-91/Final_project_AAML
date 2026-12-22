@@ -7,7 +7,9 @@
   record=true;
   require(packed::issue<0>(0,0)==0x4e340001u,-24);
 #endif
-  for(int chain=0;chain<14;++chain) {
+  // norm_test prepares both unsliced tail chains too. Skip these as before.
+  for(int chain=0;chain<kChains;++chain) {
+    if (chain == 14 || chain == 15) continue;
     const auto& c=chains[chain];
     for(int g=0;g<c.groups;++g)
       for(int i=0;i<256;++i)
@@ -44,7 +46,8 @@
 #if ATTENTION_CFU
   require(std::fclose(vectors)==0,-25);
 #endif
-  std::printf("PASS CFU=%d 14x4x65536 pairs checked against scalar and original kernels\n",ATTENTION_CFU);
+  std::printf("PASS CFU=%d %dx4x65536 pairs checked against scalar and original kernels\n",
+              ATTENTION_CFU, 14 + kEmbeddingChains);
 }
 #if ATTENTION_CFU
 FILE* vectors;

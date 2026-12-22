@@ -1,0 +1,134 @@
+{
+  "peer": "d362173806efd727d628664b0cc18f5f4861b2f0",
+  "patches": [
+    "Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/integer_ops/add.h",
+    "Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/integer_ops/fast_broadcast.h",
+    "Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/integer_ops/fast_sqdiff.h",
+    "Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/integer_ops/mul.h",
+    "Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/reduce.h",
+    "Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/softmax.h",
+    "Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/sub.h",
+    "Platform/sw/tflm_patches/tensorflow/lite/micro/kernels/squared_difference.cc"
+  ],
+  "trace_sha256": "82d7797ec4a8b870e708a16613cdd0d00d26972ae7a45db8930d221e1591dcc6",
+  "gemm_cap_bytes": 262144,
+  "results": {
+    "peer": {
+      "cases": 25,
+      "removed": 0,
+      "partial": 0,
+      "internal": 0,
+      "live": 21907421,
+      "shared": []
+    },
+    "control": {
+      "options": [
+        "FIXED",
+        "LUT",
+        "TAIL",
+        "LAYOUT",
+        "NORM",
+        "TABLE",
+        "CFU"
+      ],
+      "runner_rounds": 2,
+      "gemm_per_round": 350,
+      "isa_audit": {
+        "cases": 25,
+        "removed": 104,
+        "partial": 36,
+        "internal": 5633000,
+        "live": 11086301,
+        "shared": [
+          12,
+          12,
+          13,
+          12,
+          12,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          12,
+          13
+        ]
+      },
+      "poison_25": [
+        51,
+        204
+      ],
+      "drift": 5,
+      "project_asan_ubsan": 5
+    },
+    "embed": {
+      "options": [
+        "FIXED",
+        "LUT",
+        "TAIL",
+        "LAYOUT",
+        "NORM",
+        "TABLE",
+        "CFU",
+        "EMBED"
+      ],
+      "runner_rounds": 2,
+      "gemm_per_round": 350,
+      "isa_audit": {
+        "cases": 25,
+        "removed": 104,
+        "partial": 36,
+        "internal": 6017500,
+        "live": 11086301,
+        "shared": [
+          12,
+          12,
+          13,
+          12,
+          12,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          13,
+          12,
+          13
+        ]
+      },
+      "poison_25": [
+        51,
+        204
+      ],
+      "drift": 5,
+      "project_asan_ubsan": 5
+    }
+  },
+  "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+  "host": "Darwin arm64"
+}

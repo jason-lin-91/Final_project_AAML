@@ -45,7 +45,7 @@ def audit_overlay(dst):
     v.check(orig.count(anchor) == 1, 'unexpected audit.cc')
     block = r'''    const unsigned tab = attention::norm_path_calls(1);
     const unsigned cfu = attention::norm_path_calls(2);
-    const unsigned calls = drift ? 0u : 14u * (sample + 1);
+    const unsigned calls = drift ? 0u : (14u + ATTENTION_EMBED) * (sample + 1);
     std::printf("NORM_PATH sample=%d table=%u cfu=%u\n", sample, tab, cfu);
 #if ATTENTION_CFU
     require(tab == 0 && cfu == calls, "missing CFU dispatch");

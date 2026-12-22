@@ -31,7 +31,8 @@ def verify_trace(body, cfg, cases=25):
     details = re.findall(r'^INTERNAL sample=(\d+) bytes=(\d+) shared_heads=(\d+)$', body, re.M)
     internal = 250000 if 'LAYOUT' in cfg else 0
     if 'NORM' in cfg:
-        internal += (14 if 'TAIL' in cfg else 16) * (6*64000 + 4*125)
+        chains = (14 if 'TAIL' in cfg else 16) + int('EMBED' in cfg)
+        internal += chains * (6*64000 + 4*125)
     v.check([int(i) for i, n, h in details] == (list(range(cases)) if internal else []),
             'missing internal observations')
     v.check(all(int(n) == internal and 0 <= int(h) <= 16 for i,n,h in details),

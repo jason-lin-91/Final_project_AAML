@@ -1,0 +1,5 @@
+In file included from Platform/sw/project/tflm_ops.cc:2:
+Platform/sw/project/attention.h:25:2: error: "ATTENTION_EMBED requires ATTENTION_NORM=1"
+   25 | #error "ATTENTION_EMBED requires ATTENTION_NORM=1"
+      |  ^
+1 error generated.

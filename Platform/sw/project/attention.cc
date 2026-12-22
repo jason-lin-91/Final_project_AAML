@@ -179,11 +179,10 @@ TfLiteStatus execute(TfLiteContext* ctx, TfLiteNode* node, Kernel original) {
   }
 #endif
 #if ATTENTION_NORM
-  // The projection and residual are both live at the first ADD. Keep
-  // intermediate values private until the final ADD owns its output.
-  if (op >= 35 && op <= 352 && norm_ready(op)) {
-    const int l = (op - 17) / 42, offset = op - 42 * l;
-    const int step = offset - (offset < 48 ? 35 : 48);
+  // Both inputs are live at the first ADD. Keep intermediate values private
+  // until the final ADD owns its output.
+  const int step = norm_step(op);
+  if (step >= 0) {
     if (step == 10) {
       VISIT(NormEnd);
       norm_finish(ctx->GetEvalTensor(ctx, id)->data.int8);
@@ -192,7 +191,11 @@ TfLiteStatus execute(TfLiteContext* ctx, TfLiteNode* node, Kernel original) {
       if (step == 0) {
         bool shared = false;
 #if ATTENTION_FIXED
-        shared = offset == 35 && mask_ok && uniform_layer(l) && pools[l].ready;
+        // Embedding inputs both vary by row. Only a pooled projection can repeat.
+        if (op >= 35 && (op - 35) % 42 == 0) {
+          const int l = (op - 35) / 42;
+          shared = mask_ok && uniform_layer(l) && pools[l].ready;
+        }
 #endif
         norm_start(ctx, node, op, shared);
       }
@@ -231,7 +234,7 @@ TfLiteStatus execute(TfLiteContext* ctx, TfLiteNode* node, Kernel original) {
     }
     if (local == 34) {
 #if ATTENTION_NORM
-      if (norm_ready(op + 1)) {
+      if (norm_step(op + 1) == 0) {
         VISIT(FirstRow);
         return first_row(ctx, node, original);
       }

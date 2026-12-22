@@ -7,9 +7,9 @@
 
 namespace attention {
 // One interpreter with the pinned, serial execution plan. Prepare every node
-// before consulting norm_ready(). Start at the residual ADD, finish at +10.
+// before consulting norm_step(). Return -1 unless all eleven nodes are ready.
 void norm_prepare(TfLiteContext* ctx, TfLiteNode* node, int op);
-bool norm_ready(int op);
+int norm_step(int op);
 void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared = false);
 void norm_finish(int8_t* out);
 #if ATTENTION_AUDIT

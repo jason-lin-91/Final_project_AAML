@@ -1,6 +1,10 @@
 ## 2026-12-22 以組員分支繼續
 
-本機分支 codex/gemm-on-non-gemm，從遠端 d362173 開新 worktree。保留八份 patches、組員說明與原始量測。移入 6fa56dc 的硬體、軟體、測試及歷史資料，runner 與課程原版對齊，不含 profiler。已核對所有固定輸入 SHA。正在重編 Mac 核心，先驗整合對照，再驗輸入正規化。未 push、未 merge。以下紀錄為個人分支歷史。
+本機分支 codex/gemm-on-non-gemm，從遠端 d362173 開新 worktree。aed1900 保留八份 patches、組員說明與原始量測。移入 6fa56dc 的硬體、軟體、測試及歷史資料，runner 與課程原版對齊，不含 profiler。已核對所有固定輸入 SHA 並重編 Mac 的 151 個單元。輸入 op 6–16 的整合開關 ATTENTION_EMBED 預設開啟，關閉作對照。
+
+13:57 兩版 Mac 逐節點、公開兩輪、污染、模型防護、sanitizer 與軟體指令測試皆通過。Platform/build/check-1 及 usage-1 留存原始結果。八份組員修改全數保留，組員的快路徑每筆呼叫 169 次，整合後 23 次，輸入融合後 15 次。測試工具起初誤把開關傳給原始註冊程式，現已限於測試單元。傳統 14 段與新增 15 段的向量都已產生，前者與舊雜湊相符。
+
+13:59 Icarus 全部通過，994,681 道指令含 983,040 道四路運算。[驗證說明](evidence/combined/README.md)及 26 份原始紀錄已封存並核對雜湊。整合版沒有 RV32 韌體或板測成績，不沿用前一輪個人分支的授權，未 push、未 merge。下一步若獲授權，以相同硬體分別乾淨編譯 ATTENTION_EMBED=0 與預設版，各量一次五筆，取得可比較的 Invoke cycles。以下紀錄為個人分支歷史。
 
 ## 30 秒目標
 

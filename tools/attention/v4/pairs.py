@@ -5,18 +5,22 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import verify as v
 parser=argparse.ArgumentParser()
 parser.add_argument('--all',action='store_true',help='emit every tested pair for RTL simulation')
-full=parser.parse_args().all
+parser.add_argument('--embed',action='store_true',help='also cover the input normalization')
+args=parser.parse_args()
+full=args.all
 v.check_inputs()
-d=v.BUILD/('v4-all' if full else 'v4')
+d=v.BUILD/('v4'+('-embed' if args.embed else '')+('-all' if full else ''))
 d.mkdir(exist_ok=True)
 objects=sorted((v.BUILD/'common').glob('*.o'))
 assert objects
 # Run existing real-kernel pair and mean checks up through AllocateTensors.
 base=(v.HERE/'norm_test.cc').read_text()
 prefix=base.split('  int classes = 0;')[0]
-assert 'tested == 16 * 11' in prefix and prefix!=base
+assert 'tested == (16 + attention::kEmbeddingChains) * 11' in prefix and prefix!=base
 source=d/'pairs.cc'
-source.write_text(prefix+'\n#include "pairs.inc"\n')
+# Enable the extra chain only inside the harness. The resolver must keep
+# the unwrapped registrations so the references execute the generic kernels.
+source.write_text(f'#define ATTENTION_EMBED {int(args.embed)}\n'+prefix+'\n#include "pairs.inc"\n')
 for cfu in (1,0):
     exe=d/f'pairs{cfu}'
     subprocess.run([*v.CXX,*v.FLAGS,f'-DMODEL_SIZE={v.MODEL.stat().st_size}',

@@ -11,6 +11,7 @@
 #include <cassert>
 #include <algorithm>
 
+#ifndef ATTENTION_ISA_TEST
 uint32_t bprofile::host_tick() {
   static uint32_t t = 0xfffffff0u;
   return ++t;
@@ -20,6 +21,7 @@ extern "C" void __real__Z21print_profile_summaryv() {std::abort();}
 alignas(16) uint8_t g_model[42311176];
 int g_model_len = sizeof(g_model);
 void menu_run(const Menu*) {}
+#endif
 
 uint32_t software_cfu_raw(uint32_t fn, uint32_t op, CfuWord x, CfuWord y) {
   assert(fn == 6);
@@ -28,7 +30,12 @@ uint32_t software_cfu_raw(uint32_t fn, uint32_t op, CfuWord x, CfuWord y) {
   static int8_t* c;
   static int lda,ldb,ldc,m,n,k,za,zb,mul,shift,off,lo,hi;
   switch (op) {
-    case NPU_OP_CAP: return 65536;
+    case NPU_OP_CAP:
+#if ATTENTION_ISA_TEST
+      return 262144;
+#else
+      return 65536;
+#endif
     case NPU_OP_STATUS: return 0;
     case NPU_OP_SET_DIM: m=x&65535; n=x>>16; k=y; break;
     case NPU_OP_SET_A: a=(const int8_t*)x; lda=y; break;
@@ -41,6 +48,9 @@ uint32_t software_cfu_raw(uint32_t fn, uint32_t op, CfuWord x, CfuWord y) {
     case NPU_OP_SET_CTRL: assert(x==5 || x==7); break;
     case NPU_OP_START: assert(a && b && c && m>0 && n>0 && k>0); break;
     case NPU_OP_WAIT:
+#if ATTENTION_ISA_TEST
+      std::printf("GEMM_CMD %d %d %d\n",m,n,k);
+#endif
       for (int i=0;i<m;++i) for(int j=0;j<n;++j) {
         int32_t acc=bias ? bias[j] : 0;
         for (int l=0;l<k;++l) acc+=(a[i*lda+l]+za)*(b[j*ldb+l]+zb);
@@ -53,6 +63,7 @@ uint32_t software_cfu_raw(uint32_t fn, uint32_t op, CfuWord x, CfuWord y) {
   return 0;
 }
 
+#ifndef ATTENTION_ISA_TEST
 int main(int argc, char** argv) {
   assert(argc==2);
   FILE* f=std::fopen(argv[1],"rb");
@@ -61,3 +72,4 @@ int main(int argc, char** argv) {
   tflm_run_inference();
   bprofile::dump();
 }
+#endif

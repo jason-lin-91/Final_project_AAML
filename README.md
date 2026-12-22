@@ -15,6 +15,21 @@ make prog && make run
 
 ## 計算與初始化
 
+預設 `ATTENTION_EMBED=1` 將輸入相加到正規化的 11 個算子（op 6–16）也改為逐列融合，共 15 段。兩個輸入都讀取各自的 125 列，Prepare 依這一段自己的量化參數建立表。第一個 ADD 執行整段計算，最後一個 ADD 才寫回輸出。若模型或參數不符合條件，則保留原有 kernel。要單獨看這項差異，在另一份乾淨副本改用 `make prog && make run ATTENTION_EMBED=0`，其餘設定一致。
+
 八層中有六層可以共用每個位置的注意力結果，另兩層使用計數查表。分類尾端只計算需要的首列。保留全部位置對 Attention 的貢獻。投影後的殘差和正規化合併逐列計算，使用四路 INT8 指令，保留每一步捨入。
 
 註冊時先檢查模型，Prepare 用量化參數驗證固定分數，透過 Softmax 與合成整數建立查表，依 gamma 分組建立縮放表。每筆推論在 Invoke 檢查遮罩及計算當筆平均與變異數。模型、權重、測資和評分程式保持原樣。
+
+## 整合驗證
+
+在 Mac 上，[關閉與開啟輸入融合](tools/attention/evidence/combined/summary.json)各通過兩輪 5/5，另以 25 筆逐節點比對。兩版保留相同的八份組員修改。額外的[呼叫紀錄](tools/attention/evidence/combined/visits.json)顯示每次推論進入組員加速分支的次數從 23 降到 15。少掉的 8 次都在 op 6–16，改由整段融合完成。這個次數不能換算為秒數。各版收益有重疊，需在同一硬體實測兩個設定才可歸因。
+
+從專案根目錄執行下列離線測試，使用一組新的輸出目錄。[記錄與範圍](tools/attention/evidence/combined/README.md)另列各項比對覆蓋率。
+
+```sh
+python3 -B tools/attention/combined.py --out Platform/build/combined-test
+python3 -B tools/attention/peer_usage.py --out Platform/build/peer-test
+python3 -B tools/attention/v4/pairs.py --embed --all
+python3 -B tools/attention/v4/packed/run.py --vectors Platform/build/attention/v4-embed-all/vectors.txt
+```
