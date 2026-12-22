@@ -1,0 +1,19 @@
+Host-only stock v1 kernels USE_NPU=0. RAM graph only. No model output.
+Model SHA256 8cf3d6968b5d58fb2cef9fc25cbcfbf30cf7bbd950e1e7ceb0860980d204d07a
+Trace SHA256 82d7797ec4a8b870e708a16613cdd0d00d26972ae7a45db8930d221e1591dcc6
+Host Darwin arm64 Apple clang version 17.0.0 (clang-1700.0.13.5)
+Flags -O3 -ffp-contract=off -DUSE_NPU=0 -DCFU_SOFTWARE_DEFINED -DTFLM_MODEL_ENABLED=1 -DTENSOR_ARENA_SIZE=8000000
+Traceback (most recent call last):
+  File "tools/attention/graph_trial.py", line 75, in <module>
+    main()
+  File "tools/attention/graph_trial.py", line 55, in main
+    v.check(p.wait() == 0, 'graph trial failed')
+  File "tools/attention/verify.py", line 41, in check
+    raise RuntimeError(message)
+RuntimeError: graph trial failed
+tflite-micro/third_party/flatbuffers/include/flatbuffers/default_allocator.h:42:21: runtime error: member call on null pointer of type 'flatbuffers::Allocator'
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior tflite-micro/third_party/flatbuffers/include/flatbuffers/default_allocator.h:42:21
+AddressSanitizer:DEADLYSIGNAL
+=================================================================
+==969==ERROR: AddressSanitizer: SEGV on unknown address 0x000000000000 (pc 0x000100a9fcac bp 0x00016f408210 sp 0x00016f4081a0 T0)
+==969==The signal is caused by a READ memory access.

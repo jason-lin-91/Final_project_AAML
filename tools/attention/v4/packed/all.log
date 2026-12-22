@@ -1,0 +1,5 @@
+SHA256 4d52e31c3ba299d906ec99e38967416251225561e4271b075e1ecc2aaa85e77b vectors.txt
+Op counts [(0, 1), (1, 56), (2, 56), (3, 10752), (8, 229376), (9, 229376), (10, 229376), (11, 229376)]
+PASS control routes, 256 KiB CAP, NPU ID, scalar, unknown op, reset/reload and four signed modes
+PASS vectors=928369 packed_ops=917504 packed_output_bytes=3670016
+PASS top done pulse, packed latency 11 cycles after acceptance, no extra CMO/AXI requests

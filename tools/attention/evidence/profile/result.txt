@@ -1,0 +1,62 @@
+Source baf9cfa80920ec34c610337037b3634b0b1eaeaa board.log SHA256 098aae8670c3ece9dd1b923fac4189376c664774b9f20fda6ff5005431071902
+5/5 per official checker, 10 PASS flags, 1790 ops, 455 commands, status OK
+WARNING profile Actual/Golden decimals contain NULs. No numeric comparison to profile.
+Mac matches 455 profile command shapes and 10 clean baseline outputs at printed precision
+case,base_cycles,profile_cycles,profile_s,delta_pct
+0,551997124,544160659,8.371702,-1.4197
+1,551952714,544112408,8.370960,-1.4205
+2,551843752,544097157,8.370725,-1.4038
+3,551880307,544086206,8.370557,-1.4123
+4,552199883,545033267,8.385127,-1.2978
+all,2759873780,2721489697,41.869072,-1.3908
+Nonoverlap totals
+norm_affine              1131740293  17.41139s  41.585%
+embedding_norm            473285742   7.28132s  17.391%
+norm_residual_mean        399979172   6.15353s  14.697%
+wait                      371156572   5.71010s  13.638%
+norm_variance_inv          65577430   1.00888s   2.410%
+score_lut                  59543547   0.91605s   2.188%
+embedding                  50527896   0.77735s   1.857%
+norm_gain_center           44558967   0.68552s   1.637%
+v_reduction                27871556   0.42879s   1.024%
+norm_copy                  24662293   0.37942s   0.906%
+qk_transpose               19458650   0.29936s   0.715%
+bmm_repack                 14952871   0.23004s   0.549%
+tail_norm                   8170791   0.12570s   0.300%
+v_pack                      8052401   0.12388s   0.296%
+qk_reshape                  7284205   0.11206s   0.268%
+start                       4787688   0.07366s   0.176%
+head_merge                  3578389   0.05505s   0.131%
+classifier                  2243791   0.03452s   0.082%
+outside_ops                 1308714   0.02013s   0.048%
+mask                         660817   0.01017s   0.024%
+norm_misc                    658946   0.01014s   0.024%
+projection_wrapper           507128   0.00780s   0.019%
+bypass                       420959   0.00648s   0.015%
+ffn_wrapper                  342069   0.00526s   0.013%
+score_wrapper                127250   0.00196s   0.005%
+setup                         31560   0.00049s   0.001%
+Rollups within these totals
+NPU setup+start+wait      375975820   5.78424s  13.815%
+busy overlaps wait        371155662   5.71009s  13.638%
+norm incl. copy          1667177101  25.64888s  61.260%
+FFN command windows       284785077   4.38131s  10.464%
+embedding ops 5-16        523813638   8.05867s  19.247%
+attention movement         53326516   0.82041s   1.959%
+CPU outside commands     2345513877  36.08483s  86.185%
+FFN2 full-row windows     136857869   2.10551s   5.029%
+Derived from v1 state lengths and recorded shapes, inside busy
+G_COMP derived            191530430   2.94662s   7.038%
+G_DRAIN derived            17116634   0.26333s   0.629%
+other busy derived        162508598   2.50013s   5.971%
+Role,commands,setup_s,start_s,wait_s,busy_s,wall_s
+expand,40,0.000041,0.021376,2.218538,2.218536,2.239955
+shrink,145,0.000132,0.016634,2.124588,2.124583,2.141354
+V,40,0.000049,0.010629,0.632523,0.632522,0.643202
+QK,20,0.000018,0.004953,0.316266,0.316265,0.321237
+projection,40,0.000038,0.004613,0.220270,0.220269,0.224921
+scores,80,0.000090,0.003802,0.157622,0.157620,0.161514
+context,80,0.000109,0.011541,0.029806,0.029803,0.041455
+classifier,10,0.000009,0.000108,0.010489,0.010489,0.010606
+WAIT minus busy range per command 2 2
+Context rows {125: 19, 1: 61}

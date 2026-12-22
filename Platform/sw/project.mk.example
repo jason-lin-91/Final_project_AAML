@@ -1,5 +1,6 @@
-# Copy this file to project.mk for local software build settings.
-# project.mk is ignored by git.
+# Optional local settings. Copy to project.local.mk and use
+# make run PROJECT_CONFIG=project.local.mk from Platform to replace the defaults.
+# The tracked project.mk is the default configuration for grading.
 
 # Uncomment both MODEL_FILE and MODEL_PROFILE to embed a model and enable TFLM.
 MODEL_DIR := models

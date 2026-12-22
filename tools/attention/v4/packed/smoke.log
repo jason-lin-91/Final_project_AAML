@@ -1,0 +1,2 @@
+PASS control routes, 256 KiB CAP, NPU ID, scalar, unknown op, reset/reload and four signed modes
+PASS top done pulse, packed latency 11 cycles after acceptance, no extra CMO/AXI requests

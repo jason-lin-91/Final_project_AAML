@@ -1,0 +1,20 @@
+#ifndef PLATFORM_SW_PROJECT_ATTENTION_NORM_H_
+#define PLATFORM_SW_PROJECT_ATTENTION_NORM_H_
+
+#if TFLM_MODEL_ENABLED && ATTENTION_NORM
+#include <cstdint>
+#include "tensorflow/lite/c/common.h"
+
+namespace attention {
+// One interpreter with the pinned, serial execution plan. Prepare every node
+// before consulting norm_ready(). Start at the residual ADD, finish at +10.
+void norm_prepare(TfLiteContext* ctx, TfLiteNode* node, int op);
+bool norm_ready(int op);
+void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared = false);
+void norm_finish(int8_t* out);
+#if ATTENTION_AUDIT
+const int8_t* norm_observe(int step);
+#endif
+}  // namespace attention
+#endif
+#endif

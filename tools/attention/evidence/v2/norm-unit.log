@@ -1,0 +1,2 @@
+$ Platform/build/attention/v2/norm-test Platform/sw/models/bert_medium_int8.tflite
+NORM_TEST chains=16 steps=176 pairs_per_binary=65536 rsqrt_per_chain=256 sums_per_mean=130561 same_scale=PASS square_rows=325 release_static_bytes=287108 PASS

@@ -1,0 +1,6 @@
+PASS 24 configurations, 2 x 25 poison, 5 sanitizer, 25 ISA (400 commands), reference, drift, proof, layout, no-model, 2 x 5 per runner
+v1 five-call medians in us {'setup': 749, 'invoke': 1574336, 'with_setup': 1575120}
+fixed-lut-tail five-call medians in us {'setup': 100317, 'invoke': 1003941, 'with_setup': 1106174}
+fixed-lut-tail-layout five-call medians in us {'setup': 101524, 'invoke': 991585, 'with_setup': 1089605}
+fixed-lut-tail-norm five-call medians in us {'setup': 107810, 'invoke': 893509, 'with_setup': 997677}
+fixed-lut-tail-layout-norm five-call medians in us {'setup': 107545, 'invoke': 885039, 'with_setup': 992742}
