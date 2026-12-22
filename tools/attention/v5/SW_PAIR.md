@@ -38,14 +38,14 @@
 
 ## 怎麼重跑
 
-使用本分支包含 1e85551 的乾淨副本，兩項預設都關閉。每組要獨立乾淨編譯。以合開為例，確認板子與服務空閒後執行
+使用本分支最新的乾淨副本，兩項預設都開啟。每組要獨立乾淨編譯。確認板子與服務空閒後執行
 
 ```sh
 cd Platform
-make prog && make run ATTENTION_PACK_SUM=1 ATTENTION_QK=1
+make prog && make run
 ```
 
-看到 `main>` 送一次 `t`。其他設定按上表換參數。官方 runner、模型、checker 和硬體設計未改。固定 256 KiB NPU，沿用已驗證的 FPGA 映像，沒有合成新硬體。
+看到 `main>` 送一次 `t`。舊版 1e85551 量測時在 `make run` 後明列 `ATTENTION_PACK_SUM=1 ATTENTION_QK=1`。現在直接用預設值，其他對照見[設定表](README.md#實板重跑設定)。[離線檢查](check_defaults.py)比對同一台 Mac 兩種用法的 171 條編譯指令、連結與轉檔指令完全相同。相較舊 labpc2 建置紀錄，連結物件集合相同，列舉順序不同。更換預設後未重測秒數。官方 runner、模型、checker 和硬體設計未改。固定 256 KiB NPU，沿用已驗證的 FPGA 映像，沒有合成新硬體。
 
 前兩組為 932068a。第一次編譯矩陣版遇到 RV32 的 `MultiplyByQuantizedMultiplier` 多載歧義。1e85551 只把 [score_code 的參數](../../../Platform/sw/project/attention_layout.cc#L40)由 int 指定為 int32_t，位於 ATTENTION_QK 條件內。關閉時兩版此檔在 Mac 前處理後 SHA 相同。後兩組和診斷採 1e85551。對照和合開在乾淨目錄分別建置，官方 make prog 後 make run 重新編譯的韌體雜湊與各自預先建置的一致。
 

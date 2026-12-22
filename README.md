@@ -11,7 +11,7 @@ cd Platform
 make prog && make run
 ```
 
-看到 `main>` 輸入一次 `t`。預設設定在 [project.mk](Platform/sw/project.mk)，使用原始 BERT-Medium INT8、8,000,000 bytes arena 與 65 MHz。評測口徑是五筆 Invoke 累計 cycles 除以 65,000,000。
+`make prog` 燒錄硬體，`make run` 編譯並載入軟體。看到 `main>` 輸入一次 `t` 跑五筆。兩項加速已預設啟用，不必加參數。設定在 [project.mk](Platform/sw/project.mk)，使用原始 BERT-Medium INT8、8,000,000 bytes arena 與 65 MHz。評測口徑是五筆 Invoke 累計 cycles 除以 65,000,000。
 
 ## 計算與初始化
 
@@ -40,4 +40,4 @@ python3 -B tools/attention/v4/packed/run.py --vectors Platform/build/attention/v
 
 GEMM 計算矩陣乘積，LayerNorm 處理每列的平均、變異與縮放。組員的八份一般算子修改都保留。本分支另研究如何少送矩陣乘法、加速結果交給下一層時的正規化、讓上一次的寫回與下一次乘法並行。
 
-[同硬體六輪驗證與簡報說法](tools/attention/v5/SW_PAIR.md)已完成。四組正式計時與兩組分項都通過公開五筆。預設兩項為 0，對照為 12.895 秒。若要跑這次最快的 **11.592 秒** 設定，從包含 `1e85551` 的乾淨副本進入 Platform，執行 `make prog && make run ATTENTION_PACK_SUM=1 ATTENTION_QK=1`，看到 `main>` 送一次 `t`。這次只改軟體，使用同一份硬體。[獨立硬體修改](tools/attention/v5/overlap.patch) 未套入。[方法與重跑](tools/attention/v5/README.md)。
+[同硬體六輪驗證與簡報說法](tools/attention/v5/SW_PAIR.md)。`ATTENTION_PACK_SUM=1` 分組加總正規化的殘差，`ATTENTION_QK=1` 省去能事先證明結果的注意力分數列。兩項合開在 1e85551 實測五筆 **11.592 秒、5/5**，兩項關閉為 12.895 秒。現在的預設已對齊合開設定。[乾淨副本檢查](tools/attention/v5/check_defaults.py)核對編譯設定，切換預設後未另做板測。[獨立硬體修改](tools/attention/v5/overlap.patch) 未套入。[方法與重跑](tools/attention/v5/README.md)。

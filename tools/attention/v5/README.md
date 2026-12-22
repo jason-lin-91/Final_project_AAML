@@ -72,13 +72,15 @@ python3 -B tools/attention/v5/hardware.py --small --full
 
 ### 實板重跑設定
 
-保留點 71f57df 與這次實驗的對照分開。正式硬體沿用既有版本。每個設定從獨立乾淨目錄建立，保持官方 `make prog`、`make run`、`main>` 送一次 `t`，以五筆 Invoke 總 cycles / 實際 CPU Hz。不要以切換旗標後沿用舊物件的方式比較。預設兩項均為 0。
+在 repo 根目錄執行 `python3 -B tools/attention/v5/check_defaults.py` 可離線比對乾淨副本與 [both 實測建置紀錄](../evidence/sw-pair/review.tar.gz)，包含預設、四組覆寫與官方程式來源。
+
+保留點 71f57df 與這次實驗的對照分開。正式硬體沿用既有版本。每個設定從獨立乾淨目錄建立，保持官方 `make prog`、`make run`、`main>` 送一次 `t`，以五筆 Invoke 總 cycles / 實際 CPU Hz。不要以切換旗標後沿用舊物件的方式比較。現在預設兩項均為 1，直接執行 `make prog && make run` 即可。舊實測提交 1e85551 的預設為 0，若在該版重現合開需明列兩個 1。
 
 | 軟體候選 | 加在 make run 後面的參數 |
 |---|---|
-| 係數重用對照 | 無 |
-| 分組加總 | `ATTENTION_PACK_SUM=1` |
-| 分數矩陣減量 | `ATTENTION_QK=1` |
-| 合開 | `ATTENTION_PACK_SUM=1 ATTENTION_QK=1` |
+| 係數重用對照 | `ATTENTION_PACK_SUM=0 ATTENTION_QK=0` |
+| 分組加總 | `ATTENTION_PACK_SUM=1 ATTENTION_QK=0` |
+| 分數矩陣減量 | `ATTENTION_PACK_SUM=0 ATTENTION_QK=1` |
+| 合開 | 無，或明列 `ATTENTION_PACK_SUM=1 ATTENTION_QK=1` |
 
 獨立 RTL 候選在乾淨副本單獨 `git apply tools/attention/v5/overlap.patch`，確認產生的新硬體報告滿足 65 MHz、資源限制後才進行五筆對比。若要歸功給寫回重疊，軟體選項必須一致。舊硬體的 timing 不能證明新硬體通過。

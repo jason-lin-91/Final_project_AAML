@@ -7,9 +7,9 @@ USE_SOFTWARE_CFU := 0
 ATTENTION_TABLE ?= 1
 ATTENTION_CFU ?= 1
 ATTENTION_EMBED ?= 1
-# Independent experimental kernels. Use fresh builds for each configuration.
-ATTENTION_PACK_SUM ?= 0
-ATTENTION_QK ?= 0
+# Default to the measured pair. Use explicit 0 overrides for ablations.
+ATTENTION_PACK_SUM ?= 1
+ATTENTION_QK ?= 1
 APP_DEFINES := -DATTENTION_FIXED=1 -DATTENTION_LUT=1 -DATTENTION_TAIL=1 \
                -DATTENTION_LAYOUT=1 -DATTENTION_NORM=1 -DUSE_NPU=1 \
                -DATTENTION_EMBED=$(ATTENTION_EMBED) \
