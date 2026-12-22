@@ -18,11 +18,12 @@ Please specify any additional comment you want the TAs to know when grading your
 | Operator profiling | ✅ 完成（已上板實測） | 取得 358 個 op 的逐 op cycles |
 | 瓶頸分析 | ✅ 完成 | Non-GEMM 佔 95.9%，且集中在 6 類 op |
 | 軟體優化 ① Softmax（bit-exact LUT） | ✅ 完成（已上板實測） | 14.78 s → 1.34 s，單筆推論 **55.05 s → 41.59 s（−24.4%）**，5/5 PASS |
-| 軟體優化 ② Add / Mul / Sub / SquaredDiff（broadcast fast path） | ⏳ 尚未實作 | 目前佔 79.6 s 中的 37.9 s（約 91% 的剩餘 Non-GEMM） |
+| 軟體優化 ② Add / Mul（LUT + broadcast fast path） | ✅ 完成（已上板實測） | Add 13.24 s → 5.41 s、Mul 8.81 s → 4.55 s，單筆 **41.59 s → 29.37 s（−29.4%）**，5/5 PASS |
+| 軟體優化 ②b Sub / SquaredDiff（同類 fast path） | ⏳ 尚未實作 | 兩者合計 9.05 s |
 | 軟體優化 ③ Mean（reduce） | ⏳ 尚未實作 | 6.15 s |
 | CFU（Non-GEMM 硬體） | ⏳ 未開始 | 視軟體優化後的 profile 再決定 |
 
-**說明：目前只完成 Softmax 一項優化（單筆 55.05 s → 41.59 s）。其餘項目是依實測數據排出的待辦，改善欄位在完成並實測後才會填入，未實測的一律標「待測」。**
+**說明：目前完成 Softmax 與 Add/Mul 兩項優化（單筆 55.05 s → 41.59 s → 29.37 s，累計 −46.6%）。其餘項目是依實測數據排出的待辦，改善欄位在完成並實測後才會填入，未實測的一律標「待測」。**
 
 ## 2. 已完成的改動
 
@@ -32,7 +33,13 @@ Please specify any additional comment you want the TAs to know when grading your
 | 2 | 修正 profiler 輸出的 32-bit 溢位 | `Platform/sw/app/op_profiler.h` | 彙總表 cycles 欄位超過 2^32 會溢位（首次上板時發現） | 只影響輸出格式；已重新編譯通過，**修正後的版本尚未再上板**（本節數字取自逐 op 的 64-bit 行重新彙總） |
 | 3 | 實測數據存檔 | `docs/profile_baseline_npu_v1.txt`、`docs/profile_softmax_lut.txt` | 保留 baseline 與每次優化後的逐 op 數據 | — |
 | 4 | **Softmax（int8）bit-exact LUT** | `Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/softmax.h`（新，覆蓋 TFLM 原檔） | 原實作對每個元素呼叫兩次 gemmlowp `exp_on_negative_values`（sum 一次、output 一次）。int8 輸入下 `x − row_max` 只有 256 種值（−255…0），因此每次呼叫先建 256 項表（exp 原始值與累加用的 Rescale 值），逐元素改查表；加總改為純 int32 加法（與 `FixedPointAccum` 的 `+` 等價）。其餘（倒數、乘法、捨入、飽和）完全沿用原程式 | **每筆 55.05 s → 41.59 s；Softmax 14.78 s → 1.34 s（約 11×；每次呼叫 120.1 → 10.9 Mcycles）**。輸出與原版逐位元相同（見下）；板上 5/5 PASS |
+| 6 | **Add / Mul（int8）bit-exact fast path** | `Platform/sw/tflm_patches/tensorflow/lite/kernels/internal/reference/integer_ops/{add.h,mul.h,fast_broadcast.h}`（覆蓋／新增 TFLM 檔） | 原實作每個元素：(a) `BroadcastAdd4DSlow` 逐元素重算兩個輸入的 broadcast 偏移（`SubscriptToIndex`，各 4 次乘法）；(b) Add 每個元素做 3 次 requantize。改為：① `ForEachBroadcast4D` 把偏移提到最內層迴圈外，只走 stride；② Add 的兩個輸入因為是 int8，先各建一張 256 項「輸入縮放值」表，每元素只剩 1 次輸出 requant；③ 其中一個輸入是 scalar 時（attention 的 scale 與 scalar add），直接建 256 項「最終 int8 輸出」表，每元素一次查表；④ 小於 512 元素的 tensor 走原路徑（建表不划算） | **每筆 41.59 s → 29.37 s**。attention 的 `MUL`(scale) 18.7 → 2.3 Mcycles、`ADD`(mask) 30.7 → 10.4、`ADD`(scalar) 35.6 → 2.7；LayerNorm 的 broadcast `MUL` 約 9.5 → 5.2–6.3；殘差 `ADD` 9.8 → 7.3。Add 合計 13.24 → 5.41 s、Mul 8.81 → 4.55 s。輸出與原版逐位元相同；板上 5/5 PASS |
 | 5 | runner 在每筆 inference 前後 `fflush` | `Platform/sw/app/tflm_runner.cc` | stdout 為全緩衝，卡住時看不到進度 | 僅影響輸出時機 |
+
+**Add/Mul 正確性驗證（host，bit-exact）：** 以原版與 patch 版的 `Add`、`BroadcastAdd4DSlow`、`BroadcastMul4DSlow` 逐位元比對，
+涵蓋模型實際出現的 shape 組合（`[1,8,125,125]`＋`[1,1,1,125]`／scalar／同 shape、`[1,125,512]`＋`[1,125,1]`／`[512]`／同 shape、scalar 在左、`[2,3,5,7]`＋`[2,1,5,1]` 等 12 種），
+每種 12 組隨機量化參數（輸入／輸出 multiplier 與 shift、offset −127…127、含正向 shift 的 Mul、隨機 activation clamp、含窄範圍輸入），
+總計 39,382,080 bytes，`cmp` 完全一致（並確認測試實際編入 patch 版）。限制：測試未涵蓋 int16 路徑（本模型不使用）。
 
 **Softmax 正確性驗證（host，bit-exact）：** 以原版與 patch 版 `reference_ops::Softmax<int8_t,int8_t>` 對同一批輸入逐位元比對：
 6 組輸入 scale（0.02–0.9，經 `PreprocessSoftmaxScaling` 產生參數）× depth {125, 64, 7, 2, 1, 16} × 4 種輸入分佈（隨機、小範圍、全最小值、含極大值）× 每組 20 列，
@@ -95,8 +102,9 @@ Softmax 120.6（125,000 元素 → 約 960 cycles/元素）；attention 的 `MUL
 | 優先 | 目標 | 優化前耗時 | 做法 | 預期方向 | 實測改善 |
 |---|---|---:|---|---|---|
 | 1 | Softmax（INT8） | 14.78 s | 256-entry LUT（bit-exact） | ✅ 已完成 | **1.34 s（−13.44 s）** |
-| 2 | Attention scale/mask/scalar-add（MUL、ADD 的 broadcast 路徑） | 約 10.5 s | 為 scalar 與 `[1,1,1,N]` broadcast 寫專用迴圈，requant 參數提到迴圈外 | 省去 `NdArrayDesc` 逐元素偏移 + 雙重 requant | 待測 |
-| 3 | LayerNorm 周邊逐元素 op（Add/Mul/Sub/SquaredDiff） | 約 22 s | 同上：同 shape 與 broadcast fast path、迴圈展開 | 同上 | 待測 |
+| 2 | Attention scale/mask/scalar-add（MUL、ADD 的 broadcast 路徑） | 約 10.5 s | scalar → 256 項輸出表；mask 向量 broadcast → 預算 stride + 輸入縮放表 | ✅ 已完成 | 約 1.2 s（三個 op ×8 層：(2.3+10.4+2.7)×8 Mcycles ÷ 65 MHz） |
+| 3a | LayerNorm 周邊 Add / Mul | 約 14 s | 同上 | ✅ 已完成 | 合計 Add/Mul 由 22.05 s → 9.96 s |
+| 3b | LayerNorm 周邊 Sub / SquaredDiff | 9.05 s | 同 Add/Mul 的做法（`sub_common`／`squared_difference.cc` 目前仍走 `BroadcastBinaryFunction4DSlow` 函式指標） | 預期同等級下降 | 待測 |
 | 4 | Mean（reduce） | 6.17 s | 最後一軸連續累加的專用路徑，避免逐元素算 index | 待測 | 待測 |
 | 5 | Transpose | 0.49 s | tiling | 影響小 | 待測 |
 | 6 | CFU（如 requant multiply-shift-clamp 融合指令） | — | 僅在 1–4 完成後仍為瓶頸時才做 | — | 未開始 |
@@ -110,17 +118,21 @@ Softmax 120.6（125,000 元素 → 約 960 cycles/元素）；attention 的 `MUL
 |---|---:|---:|---:|---:|---|
 | 純軟體 baseline | 約 162 s | 809.8 s | 1.0× | — | 隊友先前量測 |
 | NPU v1（實測） | 55.05 s | 275.3 s | 2.9× | 1.00× | 5/5 PASS |
-| + Softmax LUT（實測） | **41.59 s** | **208.0 s** | **3.9×** | **1.32×** | 5/5 PASS（13.52 G cycles） |
-| + Add/Mul/Sub/SqDiff fast path | — | — | — | — | 尚未實作 |
+| + Softmax LUT（實測） | 41.59 s | 208.0 s | 3.9× | 1.32× | 5/5 PASS |
+| **+ Add/Mul fast path（實測）** | **29.37 s** | **146.9 s** | **5.5×** | **1.87×** | 5/5 PASS（9.55 G cycles） |
+| + Sub / SquaredDiff fast path | — | — | — | — | 尚未實作 |
 | + Mean fast path | — | — | — | — | 尚未實作 |
 
-**目前剩餘瓶頸（Softmax 優化後，每筆 41.59 s）：** Add 13.24 s（31.8%）、Mul 8.81 s（21.2%）、Mean 6.15 s（14.8%）、
-Sub 4.53 s（10.9%）、SquaredDifference 4.52 s（10.9%）；FC+BMM（NPU）合計 2.29 s（5.5%）。
-這五類逐元素／reduce op 合計 37.25 s，佔 89.6%，是下一步的目標。
+逐項貢獻（每筆）：Softmax −13.44 s；Add −7.83 s；Mul −4.26 s；合計 −25.68 s。
+
+**目前剩餘瓶頸（每筆 29.37 s）：** Mean 6.02 s（20.5%）、Add 5.41 s（18.4%）、Mul 4.55 s（15.5%）、
+Sub 4.53 s（15.4%）、SquaredDifference 4.52 s（15.4%）；FC+BMM（NPU）2.29 s（7.8%）、Softmax 1.34 s（4.6%）。
+Sub + SquaredDiff + Mean 三者尚未優化，合計 15.07 s（51.3%），是下一步的目標；原始碼已確認它們走的是同樣的慢速 broadcast／reduce 路徑。
 
 ## 6. 實測注意事項
 
-- 若上傳後 UART 只出現亂碼或沒有選單／輸出，先只重新燒錄現有 bitstream
-  （`vivado -mode batch -source hw/program.tcl -tclargs build/out.bit`，不必重新合成）再重跑 `make run`；本次曾遇到一次，重燒後即恢復。
+- **每次上傳前先重新燒錄現有 bitstream**（`vivado -mode batch -source hw/program.tcl -tclargs <絕對路徑>/build/out.bit`，不必重新合成）。
+  本次共遇到 3 次上傳後亂碼、卡住，或 TFLM 報 `Missing registration for opcode_index <亂數>`（模型資料在 DDR 內被讀成亂碼），
+  重燒後皆恢復正常；成功的幾次都是在重燒之後上傳。根本原因未查明（懷疑板子重複上傳後 DDR／狀態殘留），與程式碼改動無關。
 - `make run` 的 `upload.py` 需要 tty 才能把鍵盤輸入轉給板子；在無 tty 的環境需用 pty 包起來，並在出現 `main>` 後送出 `t`。
 - 預設 stdout 為全緩衝，只在重畫選單時 flush；逐筆進度需靠 `fflush`（已加入 runner）。
