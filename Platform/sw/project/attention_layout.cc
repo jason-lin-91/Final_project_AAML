@@ -37,7 +37,7 @@ int8_t* Result(int h) { return scratch + h * kC; }
 
 #if ATTENTION_QK
 namespace {
-int8_t score_code(const ScorePlan& p, int dot) {
+int8_t score_code(const ScorePlan& p, int32_t dot) {
   const int v = tflite::MultiplyByQuantizedMultiplier(dot, p.multiplier, p.shift)
               + p.out_zero;
   return std::max(-128, std::min(127, v));
