@@ -72,7 +72,17 @@ def check_defaults(manifest, measured, raw, current):
         if current:
             prefix = '-ffile-prefix-map=' + str(d/'Platform') + '=Platform'
             check(all(prefix in line.split() for line in units), 'Missing path mapping')
-            print('Current defaults PASS: four overrides, 171 compilations and path mapping.')
+            pair = ('ATTENTION_OVERLAP', 'ATTENTION_NORM_STATS')
+            for key in pair:
+                check(all('-D'+key+'=1' in line.split() for line in units
+                          if ' -c project/' in line), 'V6 default '+key)
+            for i, j in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                flags = [f'{k}={v}' for k, v in zip(pair, (i, j))]
+                expected = list(default)
+                for k, flag in zip(pair, flags):
+                    expected = [s.replace('-D'+k+'=1', '-D'+flag) for s in expected]
+                check(commands(d, *flags) == expected, 'V6 option drift '+str(flags))
+            print('Current defaults PASS: V5 + V6 overrides, 171 compilations and path mapping.')
             return
         (d/PROJECT).write_bytes(measured)
         explicit = commands(d, *(k+'=1' for k in PAIR))
@@ -96,6 +106,9 @@ def check_defaults(manifest, measured, raw, current):
 # Pin the changed inputs independently. Never overwrite the old measurement manifest.
 CHANGES = {name: h for h,name in (line.split('  ',1) for line in
            (Path(__file__).with_name('reviewed.sha256')).read_text().splitlines())}
+
+CHANGES.update({name: h for h,name in (line.split('  ',1) for line in
+                (ROOT/'tools/attention/v6/inputs.sha256').read_text().splitlines())})
 
 
 def main():

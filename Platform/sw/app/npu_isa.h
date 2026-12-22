@@ -29,6 +29,9 @@
 #define NPU_CTRL_CMO_B        (1u << 1)
 #define NPU_CTRL_CMO_C        (1u << 2)
 
+// Bit 4 is latched on START. Bit 3 stays reserved for B layout.
+#define NPU_CTRL_OVERLAP      (1u << 4)
+
 #define NPU_CTRL_FC           (NPU_CTRL_CMO_A | NPU_CTRL_CMO_C)
 #define NPU_CTRL_BMM          (NPU_CTRL_CMO_A | NPU_CTRL_CMO_B | NPU_CTRL_CMO_C)
 
@@ -58,6 +61,9 @@ static inline uint32_t npu_gemm_chunk(
   cfu_raw_op_hw(NPU_GEMM_FUNCT3, NPU_OP_SET_QMUL, (uint32_t)mul, (uint32_t)shift);
   cfu_raw_op_hw(NPU_GEMM_FUNCT3, NPU_OP_SET_QOUT, (uint32_t)out_off,
                 (((uint32_t)act_max & 0xFFFFu) << 16) | ((uint32_t)act_min & 0xFFFFu));
+#if ATTENTION_OVERLAP
+  ctrl |= NPU_CTRL_OVERLAP;
+#endif
   cfu_raw_op_hw(NPU_GEMM_FUNCT3, NPU_OP_SET_CTRL, ctrl, 0);
   cfu_raw_op_hw(NPU_GEMM_FUNCT3, NPU_OP_START, 0, 0);
   return cfu_raw_op_hw(NPU_GEMM_FUNCT3, NPU_OP_WAIT, 0, 0);

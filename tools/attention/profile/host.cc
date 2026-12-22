@@ -45,7 +45,13 @@ uint32_t software_cfu_raw(uint32_t fn, uint32_t op, CfuWord x, CfuWord y) {
     case NPU_OP_SET_OFFSET: za=int32_t(x); zb=int32_t(y); break;
     case NPU_OP_SET_QMUL: mul=int32_t(x); shift=int32_t(y); break;
     case NPU_OP_SET_QOUT: off=int32_t(x); lo=int16_t(y); hi=int16_t(y>>16); break;
-    case NPU_OP_SET_CTRL: assert(x==5 || x==7); break;
+    case NPU_OP_SET_CTRL:
+#if ATTENTION_OVERLAP
+      assert(x==21 || x==23);
+#else
+      assert(x==5 || x==7);
+#endif
+      break;
     case NPU_OP_START: assert(a && b && c && m>0 && n>0 && k>0); break;
     case NPU_OP_WAIT:
 #if ATTENTION_ISA_TEST

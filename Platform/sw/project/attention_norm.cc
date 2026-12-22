@@ -7,12 +7,15 @@
 #error "The packed path requires ATTENTION_TABLE"
 #endif
 #include "attention_packed.h"
-#if ATTENTION_PACK_SUM
+#if ATTENTION_PACK_SUM || ATTENTION_NORM_STATS
 #include "attention_sum.h"
 #endif
 #endif
 
 #include <algorithm>
+#if ATTENTION_AUDIT && ATTENTION_CFU && ATTENTION_NORM_STATS
+#include <cassert>
+#endif
 #include <cstring>
 #include "tensorflow/lite/kernels/internal/common.h"
 #include "tensorflow/lite/kernels/internal/cppmath.h"
@@ -39,7 +42,7 @@ constexpr int kChains = 16 + kEmbeddingChains;
 // The pinned embedding adds 137 adjacent-row runs to at most 325.
 // The pool is bounded. Prepare declines a chain that doesn't fit.
 constexpr int kSquareCapacity = 352 + 160 * kEmbeddingChains;
-int8_t squares[kSquareCapacity][256];
+alignas(4) int8_t squares[kSquareCapacity][256];
 int square_count;
 #if ATTENTION_CFU
 // At most 125 distinct keys for the current chain. A stale slot index is
@@ -58,10 +61,53 @@ alignas(32) int8_t staged[kItems];  // output isn't live in the arena at step 0
 #if ATTENTION_AUDIT
 unsigned path_count[3];
 unsigned aligned_rows, coefficient_hits;
+#if ATTENTION_CFU && ATTENTION_NORM_STATS
+unsigned stats_rows, table_loads;
+#endif
 int8_t observed_rows[10][kItems];
 #define SAVE(step, index, byte) observed_rows[step][index] = (byte)
 #else
 #define SAVE(step, index, byte) ((void)0)
+#endif
+
+#if ATTENTION_CFU && ATTENTION_NORM_STATS
+// Capture the already requantized residual in the CFU as well as in x.
+// The CPU still computes mu before selecting a squared-difference table.
+int capture_residual(const int8_t* lhs, const int8_t* rhs, int8_t* x) {
+  static_assert(kWidth == 512, "the CFU holds one 512-byte residual row");
+  const auto* left = static_cast<const int8_t*>(__builtin_assume_aligned(lhs, 4));
+  const auto* right = static_cast<const int8_t*>(__builtin_assume_aligned(rhs, 4));
+  auto* out = static_cast<int8_t*>(__builtin_assume_aligned(x, 4));
+  packed::issue<7>(0, 0);
+  for (int i = 0; i < kWidth; i += 4) {
+    const auto w = packed::issue<12>(packed::load(left+i), packed::load(right+i));
+    packed::store(out+i, w);
+  }
+  return int32_t(packed::issue<13>(0, 0));
+}
+
+// The hardware holds 16 tables, tagged here with full per-interpreter IDs.
+// Each norm_start creates fresh tags, even if the preceding call used
+// exactly the same means. A miss always writes the entire selected table.
+struct SquareCache {
+  int tags[16];
+  SquareCache() { std::fill_n(tags, 16, -1); }
+
+  int sum(int id) {
+    const int slot = id & 15;
+    if (tags[slot] != id) {
+      const auto* p = static_cast<const int8_t*>(__builtin_assume_aligned(squares[id], 4));
+      packed::issue<5>(slot, 0);
+      for (int i = 0; i < 256; i += 8)
+        packed::issue<6>(packed::load(p+i), packed::load(p+i+4));
+      tags[slot] = id;
+#if ATTENTION_AUDIT
+      ++table_loads;
+#endif
+    }
+    return int32_t(packed::issue<14>(slot, 0));
+  }
+};
 #endif
 
 // The int8 ADD and SUB kernels rescale each input independently before
@@ -388,11 +434,30 @@ void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared) {
 #endif
   const auto* lhs = ctx->GetEvalTensor(ctx, node->inputs->data[0])->data.int8;
   const auto* rhs = ctx->GetEvalTensor(ctx, node->inputs->data[1])->data.int8;
+#if ATTENTION_CFU && ATTENTION_NORM_STATS
+  // All row advances are multiples of 512, including the shared-lhs case.
+  const bool use_stats = c.packed_ok && row_sum::aligned(lhs, rhs) &&
+                         packed::issue<4>(0, 0) == 0x53513601u;
+  SquareCache square_cache;
+#endif
   for (int row = 0; row < kRows; ++row) {
     const int base = row * kWidth;
     auto* x = staged + base;
     int sum = 0;
 #if ATTENTION_CFU
+#if ATTENTION_NORM_STATS
+    if (use_stats) {
+      sum = capture_residual(lhs, rhs + base, x);
+#if ATTENTION_AUDIT
+      ++stats_rows;
+      ++aligned_rows;
+      std::memcpy(observed_rows[0] + base, x, kWidth);
+      int expected = 0;
+      for (int i = 0; i < kWidth; ++i) expected += x[i];
+      assert(expected == sum);
+#endif
+    } else
+#endif
 #if ATTENTION_PACK_SUM
     if (c.packed_ok && row_sum::aligned(lhs, rhs + base)) {
       static_assert(kWidth == 512, "recheck packed sum width");
@@ -437,10 +502,24 @@ void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared) {
     const int8_t mu = c.mean(sum);
     SAVE(1, row, mu);
 
-    const auto* square = squares[c.square_row[mu + 128]];
+    const int square_id = c.square_row[mu + 128];
     int sumsq = 0;
+#if ATTENTION_CFU && ATTENTION_NORM_STATS
+    if (use_stats) {
+      sumsq = square_cache.sum(square_id);
+#if ATTENTION_AUDIT
+      int expected = 0;
+      for (int i = 0; i < kWidth; ++i) {
+        const int8_t s = squares[square_id][x[i] + 128];
+        expected += s;
+        SAVE(2, base + i, s);
+      }
+      assert(expected == sumsq);
+#endif
+    } else
+#endif
     for (int i = 0; i < kWidth; ++i) {
-      const int8_t s = square[x[i] + 128];
+      const int8_t s = squares[square_id][x[i] + 128];
       sumsq += s;
       SAVE(2, base + i, s);
     }
@@ -542,6 +621,10 @@ void norm_finish(int8_t* out) { std::memcpy(out, staged, sizeof staged); }
 #if ATTENTION_AUDIT
 unsigned norm_aligned_rows() { return aligned_rows; }
 unsigned norm_cache_hits() { return coefficient_hits; }
+#if ATTENTION_CFU && ATTENTION_NORM_STATS
+unsigned norm_stats_rows() { return stats_rows; }
+unsigned norm_table_loads() { return table_loads; }
+#endif
 unsigned norm_path_calls(int path) { return path_count[path]; }
 const int8_t* norm_observe(int step) {
   return step == 10 ? staged : observed_rows[step];

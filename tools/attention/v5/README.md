@@ -36,7 +36,7 @@
 
 ### GEMM 硬體
 
-[VTA §3.1](https://arxiv.org/pdf/1807.04188#page=3) 把寫回與計算拆成可並行的模組。[MatrixFlow](https://arxiv.org/pdf/2603.19057#page=7) 討論搬移與運算能重疊的條件。這裡的 [RTL patch](overlap.patch) 僅調整 npu_gemm_v1.v，保留 8×8 陣列、單一輸出暫存、AXI 與軟體指令。上一塊量化完即可開始算下一塊。若寫回尚未完成，下一塊結果留在陣列，收到最後一筆寫入回應後才能覆寫、切換欄或結束。此修改尚未套入正式硬體。
+[VTA §3.1](https://arxiv.org/pdf/1807.04188#page=3) 把寫回與計算拆成可並行的模組。[MatrixFlow](https://arxiv.org/pdf/2603.19057#page=7) 討論搬移與運算能重疊的條件。這裡的 [RTL patch](overlap.patch) 僅調整 npu_gemm_v1.v，保留 8×8 陣列、單一輸出暫存、AXI 與軟體指令。上一塊量化完即可開始算下一塊。若寫回尚未完成，下一塊結果留在陣列，收到最後一筆寫入回應後才能覆寫、切換欄或結束。V5 正式硬體沒有此修改。[V6](../v6/README.md) 另實作了 SET_CTRL[4] 可切換的版本。
 
 | Mac Icarus 合成資料，M × N × K | 原始 busy cycles | 重疊寫回 | 減幅 |
 |---|---:|---:|---:|
@@ -75,7 +75,7 @@ python3 -B tools/attention/v5/hardware.py --small --full
 
 在 repo 根目錄執行 `python3 -B tools/attention/v5/check_defaults.py` 會先核對目前的 880 個建置輸入與四組開關，再用 da7d5e2 核對 [both 實測建置紀錄](../evidence/sw-pair/review.tar.gz)，包含預設、四組覆寫與官方程式來源。
 
-保留點 71f57df 與這次實驗的對照分開。正式硬體沿用既有版本。每個設定從獨立乾淨目錄建立，保持官方 `make prog`、`make run`、`main>` 送一次 `t`，以五筆 Invoke 總 cycles / 實際 CPU Hz。不要以切換旗標後沿用舊物件的方式比較。現在預設兩項均為 1，直接執行 `make prog && make run` 即可。舊實測提交 1e85551 的預設為 0，若在該版重現合開需明列兩個 1。
+保留點 71f57df 與這次實驗的對照分開。V5 實測硬體沿用既有版本。每個設定從獨立乾淨目錄建立，保持官方 `make prog`、`make run`、`main>` 送一次 `t`，以五筆 Invoke 總 cycles / 實際 CPU Hz。不要以切換旗標後沿用舊物件的方式比較。現在預設兩項均為 1，直接執行 `make prog && make run` 即可。舊實測提交 1e85551 的預設為 0，若在該版重現合開需明列兩個 1。
 
 | 軟體候選 | 加在 make run 後面的參數 |
 |---|---|

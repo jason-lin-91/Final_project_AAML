@@ -1,0 +1,16 @@
+RTL 1c76e7519a55b3bb3b204dbd1983ab8f606eeca37bdfe17290287c84adad4888
+bit3=1 bit4=0 PASS M=17 N=13 K=125 pad=0 bias=1 delay=32 mode=1 fault=3 cycles=3996 overlap=0 blocked=0 work=834 ack=35 bytes=221
+bit3=1 bit4=1 PASS M=17 N=13 K=125 pad=0 bias=1 delay=32 mode=1 fault=3 cycles=3446 overlap=556 blocked=736 work=834 ack=35 bytes=221
+reserved_ctrl rejected job mode not latched
+live_ctrl rejected unexpected overlap
+early_drain rejected store ownership violated
+lost_row_count rejected WAIT returned before final B or count incorrect
+lost_bresp rejected status mismatch
+early_read rejected store ownership violated
+PASS both bit 4 settings with bit 3 set, rejected 6 faults
+first=0 PASS cap=65536 M=125 N=13 K=2048 jobs=4 B_bytes=106496 output_bytes=1625 guard_bytes=375
+first=1 PASS cap=65536 M=125 N=13 K=2048 jobs=4 B_bytes=106496 output_bytes=1625 guard_bytes=375
+first=0 PASS cap=131072 M=125 N=13 K=2048 jobs=2 B_bytes=53248 output_bytes=1625 guard_bytes=375
+first=1 PASS cap=131072 M=125 N=13 K=2048 jobs=2 B_bytes=53248 output_bytes=1625 guard_bytes=375
+first=0 PASS cap=262144 M=125 N=13 K=2048 jobs=1 B_bytes=26624 output_bytes=1625 guard_bytes=375
+first=1 PASS cap=262144 M=125 N=13 K=2048 jobs=1 B_bytes=26624 output_bytes=1625 guard_bytes=375

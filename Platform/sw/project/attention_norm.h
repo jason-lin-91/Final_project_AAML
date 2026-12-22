@@ -14,6 +14,10 @@ void norm_start(TfLiteContext* ctx, TfLiteNode* node, int op, bool shared = fals
 void norm_finish(int8_t* out);
 #if ATTENTION_AUDIT
 unsigned norm_aligned_rows();
+#if ATTENTION_NORM_STATS && ATTENTION_CFU
+unsigned norm_stats_rows();
+unsigned norm_table_loads();
+#endif
 unsigned norm_cache_hits();
 const int8_t* norm_observe(int step);
 #endif

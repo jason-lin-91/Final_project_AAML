@@ -55,6 +55,41 @@ module npu_norm4 (
         if (valid && op == 7'd2) params[mode] <= lhs;
     end
 
+    // Row statistics use post-requantization bytes. Op 7 starts a fresh
+    // row; 128 calls to op 12 return the same words as op 8 and save them
+    // here. Both row sums fit in 17 signed bits [-65536, 65024].
+    (* ram_style="block" *) reg [7:0] row_mem [0:511];
+    reg capture;
+    reg [8:0] row_ptr;
+    reg signed [16:0] row_sum;
+
+    // The CPU selects a precomputed table after rounding the mean. Each
+    // of 16 slots holds 32 little-endian words of eight signed entries.
+    (* ram_style="block" *) reg [63:0] squares [0:511];
+    reg [8:0] table_wr;
+    reg [3:0] table_sel;
+    reg [9:0] scan; // 0..511 issue a read; 512 is idle
+    reg [2:0] scan_valid;
+    reg [7:0] row_q;
+    reg [63:0] table_word;
+    reg [2:0] lane;
+    reg signed [7:0] square_q;
+    reg signed [16:0] square_sum;
+    wire signed [16:0] square_next = square_sum + square_q;
+
+    // Three stages before accumulation: row BRAM, table BRAM, byte mux.
+    // Slot data is managed by software. Never reset the RAM contents.
+    always @(posedge clk) begin
+        if (capture && qvalid) row_mem[row_ptr] <= q;
+        if (!scan[9]) row_q <= row_mem[scan[8:0]];
+        if (valid && op == 7'd6) squares[table_wr] <= {rhs,lhs};
+        if (scan_valid[0]) begin
+            table_word <= squares[{table_sel,~row_q[7],row_q[6:3]}];
+            lane <= row_q[2:0];
+        end
+        if (scan_valid[1]) square_q <= table_word[{lane,3'b000} +: 8];
+    end
+
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             done <= 0;
@@ -67,10 +102,27 @@ module npu_norm4 (
             y <= 0;
             v1 <= 0;
             v2 <= 0;
+            capture <= 0;
+            row_ptr <= 0;
+            row_sum <= 0;
+            table_wr <= 0;
+            table_sel <= 0;
+            scan <= 10'd512;
+            scan_valid <= 0;
+            square_sum <= 0;
         end else begin
             done <= 0;
             v1 <= issue;
             v2 <= v1;
+            if (!scan[9]) scan <= scan + 1'b1;
+            scan_valid <= {scan_valid[1:0],!scan[9]};
+            if (scan_valid[2]) begin
+                square_sum <= square_next;
+                if (!scan_valid[1]) begin
+                    result <= {{15{square_next[16]}},square_next};
+                    done <= 1;
+                end
+            end
             if (valid) begin
                 result <= 0;
                 done <= 1;
@@ -79,13 +131,25 @@ module npu_norm4 (
                     1: begin mode <= lhs[1:0]; slot <= 0; end
                     2: result <= 0;
                     3: slot <= slot + 1'b1;
-                    8,9,10,11: begin
+                    4: result <= 32'h53513601;
+                    5: table_wr <= {lhs[3:0],5'b0};
+                    6: table_wr[4:0] <= table_wr[4:0] + 1'b1;
+                    7: begin row_ptr <= 0; row_sum <= 0; end
+                    8,9,10,11,12: begin
+                        capture <= (op == 7'd12);
                         mode <= op[1:0];
                         done <= 0;
                         x <= lhs;
                         y <= rhs;
                         remaining <= 4;
                         returned <= 0;
+                    end
+                    13: result <= {{15{row_sum[16]}},row_sum};
+                    14: begin
+                        table_sel <= lhs[3:0];
+                        square_sum <= 0;
+                        scan <= 0;
+                        done <= 0;
                     end
                     default: result <= 32'hffffffff;
                 endcase
@@ -95,6 +159,10 @@ module npu_norm4 (
                 remaining <= remaining - 1'b1;
             end
             if (qvalid) begin
+                if (capture) begin
+                    row_sum <= row_sum + q;
+                    row_ptr <= row_ptr + 1'b1;
+                end
                 result <= {q, result[31:8]};
                 returned <= returned + 1'b1;
                 done <= (returned == 3);

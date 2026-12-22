@@ -1,6 +1,6 @@
 """Recheck the stored RTL runs or rerun extra geometry tests in a clean folder."""
 from pathlib import Path
-import argparse, hashlib, tarfile, shutil, subprocess, sys, tempfile
+import argparse, hashlib, os, tarfile, shutil, subprocess, sys, tempfile
 
 here = Path(__file__).resolve().parent
 repo = here.parents[2]
@@ -17,15 +17,31 @@ assert hashlib.sha256(bundle.read_bytes()).hexdigest()=='d2d350482ef157c13434905
 def run(d):
     work=d/'GEMM-kernels-v5'
     work.mkdir()
-    (d/'Final_project_AAML-nongemm').symlink_to(repo, target_is_directory=True)
+    # Keep the V5 comparison independent of the live, switchable V6 RTL.
+    # The archived scripts use both relative source paths and git show.
+    baseline=d/'Final_project_AAML-nongemm'
+    revision='1b7df21ca5b74b7a957466c4c31e82db5b65eb78'
+    for parent, files in (
+        ('Platform/hw/srcs', ('NPU.v', 'npu_norm4.v', 'npu_gemm_v1.v',
+                              'npu_pe_9x9.v', 'npu_sa_8x8.v', 'npu_requant.v')),
+        ('tools/attention/v4/cap', ('cap_tb.sv', 'run.py')),
+    ):
+        (baseline/parent).mkdir(parents=True)
+        for name in files:
+            src=revision+':'+parent+'/'+name
+            (baseline/parent/name).write_bytes(subprocess.check_output(
+                ['git','show',src],cwd=repo))
+    gitdir=subprocess.check_output(
+        ['git','rev-parse','--absolute-git-dir'],cwd=repo,text=True).strip()
+    env=dict(os.environ,GIT_DIR=gitdir,GIT_WORK_TREE=str(baseline))
     with tarfile.open(bundle) as t:
         for f in t:
             if not f.isfile() or '..' in Path(f.name).parts or Path(f.name).is_absolute():
                 raise ValueError(f.name)
             t.extract(f,work)
     rtl=work/'rtl'
-    def shell(*args, cwd=rtl):
-        subprocess.run(args,check=True,cwd=cwd)
+    def shell(*args):
+        subprocess.run(args,check=True,cwd=rtl,env=env)
     shell(sys.executable,'-B','verify.py')
     ffn=work/'ffn'
     archived=(ffn/'report.log').read_bytes()
@@ -35,8 +51,8 @@ def run(d):
     path=Path('Platform/hw/srcs/npu_gemm_v1.v')
     copy=d/'check'
     (copy/path.parent).mkdir(parents=True)
-    shutil.copyfile(repo/path,copy/path)
-    shell('git','apply',here/'overlap.patch',cwd=copy)
+    shutil.copyfile(baseline/path,copy/path)
+    subprocess.run(['git','apply',here/'overlap.patch'],check=True,cwd=copy)
     assert (copy/path).read_bytes()==(rtl/'npu_gemm_v1.v').read_bytes()
     print('PASS patch equals simulated RTL',flush=True)
     if opts.small:
