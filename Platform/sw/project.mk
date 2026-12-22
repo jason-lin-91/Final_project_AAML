@@ -19,5 +19,7 @@ APP_DEFINES := -DATTENTION_FIXED=1 -DATTENTION_LUT=1 -DATTENTION_TAIL=1 \
 # sw/Makefile assigns ARCH_FLAGS after reading this file. Keep its RV32 ABI
 # and disable contraction for both the app and TFLM, as in the measured build.
 ifneq ($(origin ARCH_FLAGS),command line)
-override ARCH_FLAGS := -march=rv32im -mabi=ilp32 -mcmodel=medany -ffp-contract=off
+# TFLM diagnostics use __FILE__. Keep host checkout paths out of main.bin.
+override ARCH_FLAGS := -march=rv32im -mabi=ilp32 -mcmodel=medany -ffp-contract=off \
+                       -ffile-prefix-map=$(abspath ..)=Platform
 endif

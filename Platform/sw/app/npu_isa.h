@@ -2,6 +2,8 @@
 #define PLATFORM_SW_APP_NPU_ISA_H_
 
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include "cfu.h"
 
 // NPU v1 GEMM ISA (docs/INTERFACE.md v0.2, funct3 = 6)
@@ -61,7 +63,51 @@ static inline uint32_t npu_gemm_chunk(
   return cfu_raw_op_hw(NPU_GEMM_FUNCT3, NPU_OP_WAIT, 0, 0);
 }
 
-// Automatically chunks M when ceil(M/8)*ceil(K/4)*32 > CAP
+typedef struct {
+  uint32_t cycles;
+  int ok;
+} NpuGemmResult;
+
+// WAIT returns cycles, not success. Check STATUS before the next START
+// can clear a chunk's errors. A failed result leaves C unfit for use.
+static inline NpuGemmResult npu_gemm_checked(
+    const int8_t* A, uint32_t lda,
+    const int8_t* B, uint32_t ldb,
+    int8_t* C,       uint32_t ldc,
+    const int32_t* bias,
+    uint32_t M, uint32_t N, uint32_t K,
+    int32_t offA, int32_t offB,
+    int32_t mul, int32_t shift,
+    int32_t out_off, int32_t act_min, int32_t act_max,
+    uint32_t ctrl) {
+  NpuGemmResult result = {0, 0};
+  if (!M || !N || N > 4096u || !K || K > 2048u) return result;
+  const uint32_t cap = npu_cap();
+  const uint32_t k_words = (K + 3u) >> 2;
+  uint32_t max_mb = (cap >> 5) / k_words;
+  if (!max_mb) return result;  // cannot fit even one block of 8 rows
+  if (max_mb > 16u) max_mb = 16u;
+  const uint32_t m_chunk = max_mb << 3;
+
+  for (uint32_t m0 = 0; m0 < M; m0 += m_chunk) {
+    uint32_t mc = (M - m0 < m_chunk) ? (M - m0) : m_chunk;
+    result.cycles += npu_gemm_chunk(
+        A + m0 * lda, lda, B, ldb, C + m0 * ldc, ldc, bias,
+        mc, N, K, offA, offB, mul, shift, out_off, act_min, act_max, ctrl);
+    const uint32_t status = npu_status();
+    // WAIT must retire all writes. A still-busy DMA would race a CPU
+    // retry, and the void reference kernels cannot report that safely.
+    if (status & 1u) {
+      puts("NPU ERROR: BUSY after WAIT, unsafe to reuse output");
+      abort();
+    }
+    if (status & 0x700u) return result;  // idle, alignment/dimension/AXI error
+  }
+  result.ok = 1;
+  return result;
+}
+
+// Preserve the cycle-count interface for the standalone NPU self-test.
 static inline uint32_t npu_gemm(
     const int8_t* A, uint32_t lda,
     const int8_t* B, uint32_t ldb,
@@ -72,22 +118,9 @@ static inline uint32_t npu_gemm(
     int32_t mul, int32_t shift,
     int32_t out_off, int32_t act_min, int32_t act_max,
     uint32_t ctrl) {
-  const uint32_t cap = npu_cap();
-  const uint32_t k_words = (K + 3u) >> 2;
-  const uint32_t bank_words = cap >> 5;  // cap / 32
-  uint32_t max_mb = bank_words / k_words;
-  if (max_mb > 16u) max_mb = 16u;        // M <= 128 per chunk
-  uint32_t m_chunk = max_mb << 3;
-  if (m_chunk == 0u) m_chunk = 1u;
-
-  uint32_t total_cycles = 0;
-  for (uint32_t m0 = 0; m0 < M; m0 += m_chunk) {
-    uint32_t mc = (M - m0 < m_chunk) ? (M - m0) : m_chunk;
-    total_cycles += npu_gemm_chunk(
-        A + m0 * lda, lda, B, ldb, C + m0 * ldc, ldc, bias,
-        mc, N, K, offA, offB, mul, shift, out_off, act_min, act_max, ctrl);
-  }
-  return total_cycles;
+  return npu_gemm_checked(A, lda, B, ldb, C, ldc, bias,
+                          M, N, K, offA, offB, mul, shift,
+                          out_off, act_min, act_max, ctrl).cycles;
 }
 
 #endif  // PLATFORM_SW_APP_NPU_ISA_H_

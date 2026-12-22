@@ -11,3 +11,5 @@ V5 先留存 efb3480 加係數重用的實測來源。調整正規化與 QK 矩�
 V5 的 ATTENTION_PACK_SUM 和 ATTENTION_QK 已通過實板，project.mk 預設兩者啟用，助教流程不需參數。單項對照要明列兩個開關，避免沿用另一項的預設值。調整 QK 時，驗證每列保留決策、未省略分數與全部注意力機率，並核對模型不符及位址、容量、錯誤狀態的行為。寫回重疊僅在 tools/attention/v5/overlap.patch，正式硬體保留已量測設計。重跑見 tools/attention/v5/README.md。
 
 V5 軟體配對實驗已完成，見 tools/attention/v5/SW_PAIR.md。工作量以相同模型的命令與逐列重播計，時間以同硬體正式五筆計，細項占比用各自計時版的 Invoke 作分母。分數矩陣命令屬於分數處理的子集，不能重複加總。只在固定填值與整組係數重用的範圍內討論可省空間。
+
+目前版本把 .sbss 併入啟動清零，以 -ffile-prefix-map 正規化專案絕對路徑，註冊時列出模型檢查與額外 Prepare 耗時。它們不屬於 Invoke。改動一般矩陣派工要執行 tools/attention/v5/gemm_status.py，包括部分寫回、分塊與 BUSY。核對韌體時同時記錄 Git 樹、工具鏈、連結順序、ELF 區段與 main.bin SHA。1e85551 和 da7d5e2 的舊證據保持原樣，新的實測另存。

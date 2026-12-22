@@ -292,20 +292,23 @@ inline void BatchMatMul(const FullyConnectedParams& params,
 
           int8_t* c_dst = c_direct ? c_raw : batch_matmul::npu_bmm_c_buf;
 
-          npu_gemm(a_src, k_aligned, b_src, k_aligned, c_dst, n_aligned,
-                   nullptr, (uint32_t)M, (uint32_t)N, (uint32_t)K,
-                   input_offset, filter_offset,
-                   output_multiplier, output_shift,
-                   output_offset, output_activation_min, output_activation_max,
-                   NPU_CTRL_BMM);
-
-          if (!c_direct) {
-            for (int m = 0; m < M; ++m) {
-              std::memcpy(c_raw + m * N,
-                          batch_matmul::npu_bmm_c_buf + m * n_aligned, (size_t)N);
+          const NpuGemmResult result = npu_gemm_checked(
+              a_src, k_aligned, b_src, k_aligned, c_dst, n_aligned,
+              nullptr, (uint32_t)M, (uint32_t)N, (uint32_t)K,
+              input_offset, filter_offset, output_multiplier, output_shift,
+              output_offset, output_activation_min, output_activation_max,
+              NPU_CTRL_BMM);
+          if (result.ok) {
+            if (!c_direct) {
+              for (int m = 0; m < M; ++m) {
+                std::memcpy(c_raw + m * N,
+                            batch_matmul::npu_bmm_c_buf + m * n_aligned, (size_t)N);
+              }
             }
+            continue;
           }
-          continue;
+          // Recompute this batch from the original inputs. Never unpack
+          // scratch from an unsuccessful command, even for a partial write.
         }
 #endif
 

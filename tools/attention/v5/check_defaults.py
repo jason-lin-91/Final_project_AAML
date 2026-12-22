@@ -1,4 +1,4 @@
-"""Check a fresh snapshot against the measured pair, without using a board."""
+"""Check current defaults, then replay the archived dry-run at its source revision."""
 from collections import Counter
 import hashlib
 import io
@@ -26,16 +26,17 @@ def commands(directory, *args):
     return [line for line in text.splitlines() if line.startswith('riscv64-unknown-elf-')]
 
 
-def main():
-    with tarfile.open(EVIDENCE/'review.tar.gz') as review:
-        measured = review.extractfile('pair/source/'+PROJECT).read()
-        lines = review.extractfile('pair/both/source.sha256').read().decode().splitlines()
-        archive = review.extractfile('pair/both/raw-board.tar.gz').read()
-        with tarfile.open(fileobj=io.BytesIO(archive)) as board:
-            raw = board.extractfile('build.log').read().decode()
-    manifest = {name: h for h, name in (line.split('  ', 1) for line in lines)}
+HISTORICAL = 'da7d5e27ef7911775d00005934ba75343070f895'
+
+
+def check_defaults(manifest, measured, raw, current):
     check(len(manifest) == 880, 'Unexpected number of board inputs')
     check(hashlib.sha256(measured).hexdigest() == manifest[PROJECT], 'Measured config drift')
+    if current:
+        tracked = subprocess.check_output(
+            ['git', 'ls-files', 'Platform', 'tflite-micro', 'tools/attention/inputs.sha256'],
+            cwd=ROOT, text=True).splitlines()
+        check(set(tracked) == set(manifest), 'Build input set changed')
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp).resolve()
         # Copy only the build inputs, including the original course runner.
@@ -43,11 +44,16 @@ def main():
             check(not Path(name).is_absolute() and '..' not in Path(name).parts, name)
             path = d/name
             data = (ROOT/name).read_bytes()
-            if name != PROJECT:
-                check(hashlib.sha256(data).hexdigest() == h, 'Changed source '+name)
+            if current:
+                check(hashlib.sha256(data).hexdigest() == CHANGES.get(name, h),
+                      'Changed source '+name)
+            elif name == PROJECT or hashlib.sha256(data).hexdigest() != h:
+                data = subprocess.check_output(['git','show',HISTORICAL+':'+name],cwd=ROOT)
+                if name != PROJECT:
+                    check(hashlib.sha256(data).hexdigest() == h, 'Historical drift '+name)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-        print('879 build inputs match the board. Comparing the remaining project.mk.')
+        print('Verified 880 build inputs for', 'current tree' if current else HISTORICAL)
         subprocess.run(['make','-s','-C','Platform/sw','prepare-src'], cwd=d, check=True)
         default = commands(d)
         units = [s for s in default if ' -c ' in s]
@@ -63,6 +69,11 @@ def main():
             builds = [s for s in units if ' -c project/'+name+'.cc ' in s]
             check(len(builds) == 1 and all('-D'+k+'=1' in builds[0].split() for k in PAIR),
                   'Default options absent from '+name)
+        if current:
+            prefix = '-ffile-prefix-map=' + str(d/'Platform') + '=Platform'
+            check(all(prefix in line.split() for line in units), 'Missing path mapping')
+            print('Current defaults PASS: four overrides, 171 compilations and path mapping.')
+            return
         (d/PROJECT).write_bytes(measured)
         explicit = commands(d, *(k+'=1' for k in PAIR))
         check(default == explicit, 'Default differs from measured explicit pair')
@@ -80,6 +91,23 @@ def main():
         print('Board build log PASS: same compile commands, objcopy, link flags and object set.')
         print('Link order identical across hosts:', oldlink == link)
         print('No new firmware or board timing.')
+
+
+# Pin the changed inputs independently. Never overwrite the old measurement manifest.
+CHANGES = {name: h for h,name in (line.split('  ',1) for line in
+           (Path(__file__).with_name('reviewed.sha256')).read_text().splitlines())}
+
+
+def main():
+    with tarfile.open(EVIDENCE/'review.tar.gz') as review:
+        measured = review.extractfile('pair/source/'+PROJECT).read()
+        lines = review.extractfile('pair/both/source.sha256').read().decode().splitlines()
+        archive = review.extractfile('pair/both/raw-board.tar.gz').read()
+        with tarfile.open(fileobj=io.BytesIO(archive)) as board:
+            raw = board.extractfile('build.log').read().decode()
+    manifest = {name: h for h, name in (line.split('  ', 1) for line in lines)}
+    check_defaults(manifest, measured, raw, current=True)
+    check_defaults(manifest, measured, raw, current=False)
 
 
 if __name__ == '__main__':

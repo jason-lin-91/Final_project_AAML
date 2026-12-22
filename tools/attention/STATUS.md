@@ -1,3 +1,7 @@
+## 2026-12-22 17:36 審查後的預設版
+
+已授權在 labpc2 乾淨副本執行一次預設 make prog、make run、t。僅本機提交，不 push、不合併。來源、實驗進度、失敗與回收記錄見本機 ../GEMM-final-20261222-1732/WORK_STATE.md，遠端 ~/aaml/gemm-final-20261222-1732。先確認 sent 與原始 log，禁止重複送 t。正在核對編譯路徑差異、啟動清零、模型不符與一般矩陣錯誤回退。舊資料的時間不能視為新版本的實測。
+
 ## 2026-12-22 助教流程預設開啟兩項軟體加速
 
 本機 codex/gemm-on-non-gemm 上的 Platform/sw/project.mk 預設 ATTENTION_PACK_SUM=1 和 ATTENTION_QK=1。使用乾淨副本，進入 Platform，make prog && make run，看到 main> 後送一次 t。未更動 Makefile、runner、RTL、模型或 checker，未推送或合併，未啟動任何新板測。

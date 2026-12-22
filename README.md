@@ -1,6 +1,6 @@
 # BERT-Medium 加速器
 
-本分支以組員的 `feat/non-gemm-acceleration`（`d362173`）為基底，保留其八個通用 kernel 檔案，接上 `6fa56dc` 的矩陣運算、Attention、14 段正規化和 256 KiB NPU。正式 runner 恢復課程原版，未啟用診斷輸出。組員的 [Non-GEMM 開發紀錄](docs/non_gemm_history.md) 和[上一版個人實驗](tools/attention/v4/README.md)各有獨立的測量條件，[整合版及係數重用的板測與限制](tools/attention/v5/README.md)分別列出各次實測。
+本分支以組員的 `feat/non-gemm-acceleration`（`d362173`）為基底，保留其八個通用 kernel 檔案，接上 `6fa56dc` 的矩陣運算、Attention、14 段正規化和 256 KiB NPU。正式 runner 保持課程原版，沒有逐算子計時探針。組員的 [Non-GEMM 開發紀錄](docs/non_gemm_history.md) 和[上一版個人實驗](tools/attention/v4/README.md)各有獨立的測量條件，[整合版及係數重用的板測與限制](tools/attention/v5/README.md)分別列出各次實測。
 
 ## 執行
 
@@ -12,6 +12,14 @@ make prog && make run
 ```
 
 `make prog` 燒錄硬體，`make run` 編譯並載入軟體。看到 `main>` 輸入一次 `t` 跑五筆。兩項加速已預設啟用，不必加參數。設定在 [project.mk](Platform/sw/project.mk)，使用原始 BERT-Medium INT8、8,000,000 bytes arena 與 65 MHz。評測口徑是五筆 Invoke 累計 cycles 除以 65,000,000。
+
+## 啟動與錯誤處理
+
+- 記憶體配置有一項調整。[連結腳本](Platform/sw/runtime/linker.ld)把小型靜態變數（含 libc 的 .sbss）併入原有的啟動清零範圍。保留原 DDR、heap、stack 容量、模型與評分流程。
+- 註冊時用模型長度和 CRC 檢查專用路徑。模型不匹配會顯示警告，沿用一般 kernel（其中可含 NPU）。這項防護不能修復已損壞的模型。
+- 上板時另列 model_check_cycles，以及 extra_prepare_cycles。後者只累計已掛接算子執行額外準備邏輯的週期，不含原算子 Prepare 或完整 AllocateTensors。兩項計時都在 Invoke 前完成。
+- 一般全連接與批次矩陣乘法在每個分塊 WAIT 後讀 STATUS。閒置且回報錯誤時，CPU 從輸入重算受影響的矩陣。若仍為 BUSY，停止執行以免並行寫入。阻塞中的 WAIT 指令本身仍無軟體逾時。專用 Attention 路徑保持原有報錯方式。
+- project.mk 將編譯器記入的 Platform 絕對路徑縮成相對路徑，避免不同工作目錄改變 TFLM 的診斷字串。工具鏈與物件連結順序仍可能影響二進位內容。
 
 ## 計算與初始化
 
@@ -30,6 +38,7 @@ make prog && make run
 從專案根目錄執行下列離線測試，使用一組新的輸出目錄。[記錄與範圍](tools/attention/evidence/combined/README.md)另列各項比對覆蓋率。
 
 ```sh
+python3 -B tools/attention/v5/gemm_status.py
 python3 -B tools/attention/combined.py --out Platform/build/combined-test
 python3 -B tools/attention/peer_usage.py --out Platform/build/peer-test
 python3 -B tools/attention/v4/pairs.py --embed --all
@@ -40,4 +49,4 @@ python3 -B tools/attention/v4/packed/run.py --vectors Platform/build/attention/v
 
 GEMM 計算矩陣乘積，LayerNorm 處理每列的平均、變異與縮放。組員的八份一般算子修改都保留。本分支另研究如何少送矩陣乘法、加速結果交給下一層時的正規化、讓上一次的寫回與下一次乘法並行。
 
-[同硬體六輪驗證與簡報說法](tools/attention/v5/SW_PAIR.md)。`ATTENTION_PACK_SUM=1` 分組加總正規化的殘差，`ATTENTION_QK=1` 省去能事先證明結果的注意力分數列。兩項合開在 1e85551 實測五筆 **11.592 秒、5/5**，兩項關閉為 12.895 秒。現在的預設已對齊合開設定。[乾淨副本檢查](tools/attention/v5/check_defaults.py)核對編譯設定，切換預設後未另做板測。[獨立硬體修改](tools/attention/v5/overlap.patch) 未套入。[方法與重跑](tools/attention/v5/README.md)。
+[同硬體六輪驗證與簡報說法](tools/attention/v5/SW_PAIR.md)。`ATTENTION_PACK_SUM=1` 分組加總正規化的殘差，`ATTENTION_QK=1` 省去能事先證明結果的注意力分數列。兩項合開在 1e85551 實測五筆 **11.592 秒、5/5**，兩項關閉為 12.895 秒。現在的預設已對齊合開設定。[乾淨副本檢查](tools/attention/v5/check_defaults.py)核對預設與顯式開關。上述秒數屬於修正前的四組對照。[獨立硬體修改](tools/attention/v5/overlap.patch) 未套入。[方法與重跑](tools/attention/v5/README.md)。

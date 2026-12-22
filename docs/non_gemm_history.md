@@ -1,6 +1,6 @@
 # Non-GEMM 加速工作紀錄（branch: `feat/non-gemm-acceleration`）
 
-> 本節記錄「做了哪些改動」與「對應的改善」。**所有數字皆為 2026-12-21 在 Arty A7-100T 上的實測**
+> 本節記錄「做了哪些改動」與「對應的改善」。除 §5 引用的歷史純軟體基準，各階段記錄來自 2026-12-21 的 Arty A7-100T 實測
 > （NPU v1 bitstream、65 MHz、BERT-Medium INT8、5 筆 public test）。
 > 原始資料：[`docs/profile_baseline_npu_v1.txt`](profile_baseline_npu_v1.txt)。
 
@@ -109,18 +109,19 @@ Softmax 120.6（125,000 元素 → 約 960 cycles/元素）；attention 的 `MUL
 | 5 | Transpose | 0.49 s | tiling | 影響小 | 待測 |
 | 6 | CFU（如 requant multiply-shift-clamp 融合指令） | — | 僅在 1–4 完成後仍為瓶頸時才做 | — | 未開始 |
 
-說明：「把 MUL→ADD→ADD 融合成單一 kernel」在 TFLM 內做不到（每個 op 是獨立 kernel，需改寫 .tflite graph），
-因此改以各 op 的 fast path 取代。所有優化須維持 bit-exact（或在 golden tolerance 內）並通過 5/5 PASS 才算完成。
+這一階段以各算子內的快速路徑為主。後續整合版另以配套 kernel 保留跨算子狀態，合併部分子圖的工作。
 
-## 5. 目前整體數據（優化前後對照）
+## 5. 此階段的整體數據
 
-| 項目 | 單筆推論 | 5 筆合計 | 相對純軟體 (809.8 s) | 相對 NPU v1 | 備註 |
+[團隊的歷史純軟體基準](npu_v1_design.md)為 263,170,316,212 cycles ÷ 65 MHz，五筆 4,048.774 秒，平均每筆約 809.8 秒。下表相對純軟體的倍率以五筆合計換算，屬跨版比較。逐算子計時版的 275.3 秒與 Jason 原始 v1 的 274.139 秒來自不同場次。
+
+| 項目 | 單筆推論 | 5 筆合計 | 相對純軟體 | 相對計時版 v1 | 備註 |
 |---|---:|---:|---:|---:|---|
-| 純軟體 baseline | 約 162 s | 809.8 s | 1.0× | — | 隊友先前量測 |
-| NPU v1（實測） | 55.05 s | 275.3 s | 2.9× | 1.00× | 5/5 PASS |
-| + Softmax LUT（實測） | 41.59 s | 208.0 s | 3.9× | 1.32× | 5/5 PASS |
-| + Add/Mul fast path（實測） | 29.37 s | 146.9 s | 5.5× | 1.87× | 5/5 PASS |
-| **+ Sub/SqDiff fast path + Mean（實測）** | **17.88 s** | **89.4 s** | **9.1×** | **3.08×** | **5/5 PASS**（5.81 G cycles） |
+| 純軟體 | 約 809.8 s | 4,048.774 s | 1.0× | — | 歷史基準 |
+| NPU v1（計時版） | 55.05 s | 275.3 s | 14.7× | 1.00× | 5/5 PASS |
+| + Softmax LUT | 41.59 s | 208.0 s | 19.5× | 1.32× | 5/5 PASS |
+| + Add/Mul fast path | 29.37 s | 146.9 s | 27.6× | 1.87× | 5/5 PASS |
+| **+ Sub/SqDiff fast path + Mean** | **17.88 s** | **89.4 s** | **45.3×** | **3.08×** | **5/5 PASS**（5.81 G cycles） |
 
 逐項貢獻（每筆）：Softmax −13.44 s；Add −7.81 s；Mul −4.25 s；Mean −5.54 s；Sub −2.95 s；SquaredDiff −3.02 s；合計 −37.17 s。
 原先設定的第一階段目標「單筆 < 10 s」**尚未達成**（目前 17.88 s）。

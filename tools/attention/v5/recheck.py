@@ -1,5 +1,5 @@
 """Recalculate public work from command streams, QK masks and reference records."""
-import csv, hashlib, io, json, re, tarfile
+import csv, hashlib, io, json, re, subprocess, tarfile
 from pathlib import Path
 base=Path(__file__).resolve().parents[1]/'evidence/v5'
 if not __debug__:
@@ -13,7 +13,13 @@ def check_digest_list(d,p):
         h,f=r.split('  ',1)
         assert hash_file(d/f)==h,f
 check_digest_list(base/'board',base/'board/files.sha256')
-check_digest_list(base.parents[3],base/'sources.sha256')
+# This is an archive replay, not a validation of later source revisions.
+revision = 'da7d5e27ef7911775d00005934ba75343070f895'
+for line in (base/'sources.sha256').read_text().splitlines():
+    digest,name=line.split('  ',1)
+    data=subprocess.check_output(['git','show',revision+':'+name],cwd=base.parents[3])
+    assert hashlib.sha256(data).hexdigest()==digest,name
+print('Verified archived V5 sources at',revision)
 if (base/'files.sha256').exists():
     check_digest_list(base,base/'files.sha256')
 with tarfile.open(base/'board/review.tar.gz') as t:

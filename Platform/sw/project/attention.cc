@@ -8,7 +8,9 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <cstdio>
 #if defined(__riscv)
+#include "perf.h"
 // The Makefile generates model_data.h as a dependency of the runner only.
 // Match the C symbols without introducing a parallel-build header race.
 extern "C" {
@@ -44,6 +46,12 @@ namespace attention {
 namespace {
 constexpr int kTokens = 125, kWidth = 512, kFirstTensor = 150;
 using Kernel = TfLiteStatus (*)(TfLiteContext*, TfLiteNode*);
+#if defined(__riscv) && (ATTENTION_FIXED || ATTENTION_LUT || ATTENTION_NORM)
+// Only the added preparation work, excluding the original kernel callbacks.
+// The model check below pins the final registered operation (FC at index 356).
+uint64_t prepare_cycles;
+constexpr int kLastAdaptedOp = 356;
+#endif
 
 #if ATTENTION_AUDIT
 bool active;
@@ -360,6 +368,9 @@ struct Adapter {
     if (status != kTfLiteOk) return status;
 #if ATTENTION_FIXED || ATTENTION_LUT || ATTENTION_NORM
     const int op = node->outputs->data[0] - kFirstTensor;
+#if defined(__riscv)
+    const uint64_t start = perf_get_mcycle64();
+#endif
 #endif
 #if ATTENTION_NORM
     norm_prepare(ctx, node, op);
@@ -369,6 +380,14 @@ struct Adapter {
 #endif
 #if ATTENTION_LUT
     lut_prepare(op, node);
+#endif
+#if defined(__riscv) && (ATTENTION_FIXED || ATTENTION_LUT || ATTENTION_NORM)
+    prepare_cycles += perf_get_mcycle64() - start;
+    if (op == kLastAdaptedOp) {
+      std::printf("[attention] extra_prepare_cycles=");
+      perf_print_cycles(prepare_cycles);
+      std::putchar('\n');
+    }
 #endif
     return kTfLiteOk;
   }
@@ -394,7 +413,23 @@ void install(ProjectOpResolver* resolver) {
 #if ATTENTION_AUDIT
   active = false;
 #endif
-  if (!pinned()) return;
+#if defined(__riscv)
+  const uint64_t start = perf_get_mcycle64();
+#endif
+  const bool matches = pinned();
+#if defined(__riscv)
+  const uint64_t check_cycles = perf_get_mcycle64() - start;
+  std::printf("[attention] model_check_cycles=");
+  perf_print_cycles(check_cycles);
+  std::putchar('\n');
+#endif
+  if (!matches) {
+    std::puts("[attention] model mismatch; using ordinary kernels");
+    return;
+  }
+#if defined(__riscv) && (ATTENTION_FIXED || ATTENTION_LUT || ATTENTION_NORM)
+  prepare_cycles = 0;
+#endif
 #if ATTENTION_AUDIT
   active = true;
 #endif

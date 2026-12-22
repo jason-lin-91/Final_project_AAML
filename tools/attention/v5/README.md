@@ -58,11 +58,12 @@
 
 ## 重跑
 
-從 repo 根目錄執行。前兩行驗封存，後三行重跑，需要空白輸出目錄、C++、Python 3。RTL 模擬還需 Icarus Verilog。最後一行會跑完整尺寸的兩層前饋矩陣，時間較長。
+從 repo 根目錄執行。前兩行驗封存，其餘重跑，需要空白輸出目錄、C++、Python 3。RTL 模擬還需 Icarus Verilog。最後一行會跑完整尺寸的兩層前饋矩陣，時間較長。
 
 ```sh
-python3 -B tools/attention/v5/recheck.py
+python3 -B tools/attention/v5/recheck.py  # 歷史封存，讀 git 的 da7d5e2 來源
 python3 -B tools/attention/v5/hardware.py
+python3 -B tools/attention/v5/gemm_status.py
 python3 -B tools/attention/combined.py --out Platform/build/v5-base
 python3 -B tools/attention/v5/check.py --out Platform/build/v5-check
 python3 -B tools/attention/v5/hardware.py --small --full
@@ -72,7 +73,7 @@ python3 -B tools/attention/v5/hardware.py --small --full
 
 ### 實板重跑設定
 
-在 repo 根目錄執行 `python3 -B tools/attention/v5/check_defaults.py` 可離線比對乾淨副本與 [both 實測建置紀錄](../evidence/sw-pair/review.tar.gz)，包含預設、四組覆寫與官方程式來源。
+在 repo 根目錄執行 `python3 -B tools/attention/v5/check_defaults.py` 會先核對目前的 880 個建置輸入與四組開關，再用 da7d5e2 核對 [both 實測建置紀錄](../evidence/sw-pair/review.tar.gz)，包含預設、四組覆寫與官方程式來源。
 
 保留點 71f57df 與這次實驗的對照分開。正式硬體沿用既有版本。每個設定從獨立乾淨目錄建立，保持官方 `make prog`、`make run`、`main>` 送一次 `t`，以五筆 Invoke 總 cycles / 實際 CPU Hz。不要以切換旗標後沿用舊物件的方式比較。現在預設兩項均為 1，直接執行 `make prog && make run` 即可。舊實測提交 1e85551 的預設為 0，若在該版重現合開需明列兩個 1。
 
