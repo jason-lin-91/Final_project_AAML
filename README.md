@@ -7,9 +7,66 @@ Please specify any additional comment you want the TAs to know when grading your
 
 # Non-GEMM 加速工作紀錄（branch: `feat/non-gemm-acceleration`）
 
-> 本節記錄「做了哪些改動」與「對應的改善」。**所有數字皆為 2026-12-21 在 Arty A7-100T 上的實測**
+> 本節記錄「做了哪些改動」與「對應的改善」。**簡報請看 §0；§1–§7 是詳細紀錄。§1–§6 的數字為 2026-12-21～22 在 Arty A7-100T 上的實測**
 > （NPU v1 bitstream、65 MHz、BERT-Medium INT8、5 筆 public test）。
 > 原始資料：[`docs/profile_baseline_npu_v1.txt`](docs/profile_baseline_npu_v1.txt)。
+
+## 0. 簡報摘要：Non-GEMM 的重大改動（PPT 用）
+
+**分工：** 本分支只負責 Non-GEMM。GEMM（FC、BatchMatMul 的 NPU 硬體與 kernel）由其他組員負責，未修改。
+
+### 投影片 1：問題
+
+- 平台 Arty A7-100T（65 MHz、RV32IM），模型 BERT-Medium INT8。
+- 有了 NPU v1 之後，單筆推論仍要 **55.05 s**，其中 **Non-GEMM 佔 52.8 s（95.8%）**。
+- 瓶頸集中在 Softmax、Add、Mul、Mean、Sub、SquaredDifference。
+
+### 投影片 2：原則
+
+- 先量測再優化：自製 per-op cycle profiler，上板取得 358 個 op 的耗時。
+- 不犧牲正確性：輸出和原版 TFLM 逐位元相同，每階段上板 5/5 PASS。
+
+### 投影片 3：各階段與單筆推論時間
+
+| 階段 | 重大改動 | 核心想法 | 單筆 (s) | 本階段減少 | commit |
+|---|---|---|---:|---:|---|
+| 0 | per-op profiler、baseline | 找出瓶頸 | 55.05 | — | `76496ec`、`a5d8ada` |
+| 1 | Softmax 查表 | int8 的 `x − max` 只有 256 種值，`exp` 改查表 | 41.59 | −24% | `a732042` |
+| 2 | Add / Mul fast path | broadcast 位移提到迴圈外；int8 輸入先建 256 項表 | 29.37 | −29% | `5069002` |
+| 3 | Sub / SquaredDiff / Mean | 同上做法；Mean 改為連續累加 | 17.88 | −39% | `d362173` |
+| 4 | 第二輪軟體優化 | requant 內聯、迴圈常數留在暫存器、Mul 乘積表 | 10.80 | −40% | `6d51fd4` |
+| 5 | **硬體向量單元**（CFU `funct3=7`）+ `memcpy` | 一個指令處理 4 個 int8 | **5.32** | −51% | `0cb5d91` 及後續 |
+
+階段 5 中，向量單元本身到 5.49 s，再加上自製 `memcpy` 到 5.32 s。
+
+**總結：55.05 s → 5.32 s（10.3×）；相對純軟體（約 162 s）約 30×。**
+
+### 投影片 4：各 op 改善（秒／筆）
+
+| op | 優化前 | 純軟體優化後 | 加向量單元後 |
+|---|---:|---:|---:|
+| Softmax | 14.78 | 1.15 | 0.36 |
+| Add | 13.23 | 2.91 | 0.89 |
+| Mul | 8.89 | 1.78 | 0.78 |
+| Mean | 6.17 | 0.42 | 0.27 |
+| Sub | 4.54 | 0.81 | 0.22 |
+| SquaredDifference | 4.45 | 0.74 | 0.20 |
+| Transpose | 0.49 | 0.49 | 0.27 |
+
+### 投影片 5：硬體向量單元
+
+- 4-lane int8：逐元素運算（Add／Sub／Mul／SquaredDiff）、Softmax、Mean、Transpose。
+- 掛在 CPU 端（`Backend_top.v`）的獨立模組 `npu_vec.v`，**不改動 NPU／GEMM**。
+- 只走暫存器，不碰 D-cache，不需要 cache 維護。
+- 代價（相對 NPU v1）：+1,357 LUT、+927 Register、+5 DSP，BRAM 不變；65 MHz timing 通過。
+
+### 投影片 6：驗證與學到的事
+
+- RTL 模擬與 C model：403,815 個指令，0 mismatch；kernel 與上游 TFLM 逐位元比對。
+- 失敗的嘗試：256×256 結果表（64 KB）大於 32 KB D-cache，實測反而變慢，已移除。
+- 剩下的瓶頸：FC + BatchMatMul 約 2.1 s（GEMM 組負責）；Add／Mul 推測受記憶體流量限制（未單獨量測）。
+
+---
 
 ## 1. 目前進度總覽
 
@@ -23,9 +80,9 @@ Please specify any additional comment you want the TAs to know when grading your
 | 軟體優化 ③ Mean（最後一軸連續累加） | ✅ 完成（已上板實測） | 6.02 s → 0.48 s（約 12.5×） |
 | 軟體優化 ④ 第二輪：requant 內聯、緊湊內層迴圈、Mul 乘積表、Softmax 輸出階段 | ✅ 完成（已上板實測） | 單筆 **17.88 s → 10.80 s**，5/5 PASS（Add 5.43→2.91 s、Mul 4.56→1.78 s、Sub 1.58→0.81 s、SquaredDiff 1.50→0.74 s、Softmax 1.34→1.15 s） |
 | 嘗試後放棄：Add/Sub/SqDiff 的 256×256 結果表 | ❌ 實測更慢，已移除 | Add 3.39 → 3.73 s（見 §2 #10） |
-| 硬體向量單元（CFU `funct3=7`）+ `memcpy` | ✅ 完成（2026-12-22 上板實測） | 單筆 **10.80 s → 5.33 s**，5/5 PASS，見 §7 |
+| 硬體向量單元（CFU `funct3=7`）+ `memcpy` | ✅ 完成（2026-12-22 上板實測） | 單筆 **10.80 s → 5.32 s**，5/5 PASS，見 §7 |
 
-**最新數字：單筆 5.33 s（§7）。** 以下 §1–§5 保留軟體優化階段（到 10.80 s）的紀錄。
+**最新數字：單筆 5.32 s（§7）。** 以下 §1–§5 保留軟體優化階段（到 10.80 s）的紀錄。
 
 **說明：已完成 Softmax、Add/Mul、Sub/SquaredDiff、Mean 四組軟體優化，以及第二輪的內層迴圈／乘積表優化（單筆 55.05 s → 41.59 s → 29.37 s → 17.88 s → **10.80 s**，累計 −80.4%，相對 NPU v1 **5.10×**，相對純軟體 15.0×）。其餘項目是依實測數據排出的待辦，改善欄位在完成並實測後才會填入，未實測的一律標「待測」。**
 
@@ -181,7 +238,7 @@ GEMM（FC＋BMM）2.29 s，約 21%；Non-GEMM 仍約 8.5 s。
 
 先量 CFU 指令本身的成本（約 5 cycles），遠低於軟體 requant 的 25–30 個指令，因此做了一個 4-lane int8 向量單元
 （`Platform/hw/srcs/npu_vec.v`）。指令定義見 [`docs/INTERFACE.md`](docs/INTERFACE.md) §10，驅動與 C model 在 `Platform/sw/app/vec_isa.h`。
-NPU GEMM（`funct3=6`）未改動。舊 bitstream 的 ID 指令回傳 0，kernel 會走原本的軟體路徑（此 fallback 未上板實測）。
+NPU 端（`NPU.v`、`npu_gemm_v1.v` 及其子模組）完全未改動：`funct3=7` 在 CPU 端的 `Backend_top.v` 就分出去，不會送到 NPU。舊 bitstream 的 ID 指令回傳 0，kernel 會走原本的軟體路徑（此 fallback 未上板實測）。
 
 | 改動 | 使用的 op |
 |---|---|
@@ -205,11 +262,11 @@ NPU GEMM（`funct3=6`）未改動。舊 bitstream 的 ID 指令回傳 0，kernel
 | SUB | 0.81 | 0.22 |
 | SQUARED_DIFFERENCE | 0.74 | 0.20 |
 | RESHAPE 及其他 | 0.21 | 0.22 |
-| **單筆合計** | **10.80** | **5.33** |
+| **單筆合計** | **10.80** | **5.32** |
 
 相對 NPU v1（55.05 s）為 10.3×，相對純軟體（約 162 s）約 30×。5 筆合計 26.6 s。
 
-**硬體：** WNS +0.173 ns、WHS +0.017 ns；Slice LUT 34,798（54.9%，+1,342）、Register 38,057（+824）、BRAM 39（不變）、DSP +1。
+**硬體：** WNS +0.343 ns、WHS +0.014 ns；Slice LUT 34,813（54.9%，+1,357）、Register 38,160（+927）、BRAM 39（不變）、DSP 91（+5）。差值皆相對 NPU v1 bitstream。
 
 **驗證（`bash Platform/test_vec/run.sh`）：**
 - RTL（iverilog）對 C model：403,815 個指令，0 mismatch。

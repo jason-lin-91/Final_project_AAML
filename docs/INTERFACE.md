@@ -326,6 +326,7 @@ C = (int8_t)z;
 
 ## 10. 向量單元（CFU `funct3 = 7`，Non-GEMM）
 
+實作在 `npu_vec.v`，掛在 CPU 端的 `Backend_top.v`（不經過 `NPU.v`）：`funct3 = 7` 時不會對 NPU 發出 `NPU_start`。
 4 個 int8 打包在一個 32-bit word（lane 0 = bit[7:0]）。只用暫存器傳資料，不碰 D-cache，不需要 CMO。
 `SET_*` / `ACC_*` / `MAX4` / `SUM4` / `TR_*` 一個週期回應；`EW4` / `SMSUM4` / `SMOUT4` 最多約 14 週期（CPU stall）。
 
