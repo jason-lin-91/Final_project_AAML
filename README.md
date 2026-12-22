@@ -1,5 +1,7 @@
 # BERT-Medium 加速器
 
+**預設版 410101d 已上板。公開五筆 5/5，750,231,923 cycles ÷ 65 MHz = 11.542 秒。** 這是一輪正式 Invoke 計時，未測隱藏資料。[逐筆數據、SHA 對照與原始板測記錄](tools/attention/evidence/final-default/README.md)。本輪重新合成的 out.bit SHA-256 為 `2a3da125891eda0dffef08465bb9eb3ff5df7daa9d6eacf3ca20bfdf47aff5b5`。
+
 本分支以組員的 `feat/non-gemm-acceleration`（`d362173`）為基底，保留其八個通用 kernel 檔案，接上 `6fa56dc` 的矩陣運算、Attention、14 段正規化和 256 KiB NPU。正式 runner 保持課程原版，沒有逐算子計時探針。組員的 [Non-GEMM 開發紀錄](docs/non_gemm_history.md) 和[上一版個人實驗](tools/attention/v4/README.md)各有獨立的測量條件，[整合版及係數重用的板測與限制](tools/attention/v5/README.md)分別列出各次實測。
 
 ## 執行
@@ -17,7 +19,7 @@ make prog && make run
 
 - 記憶體配置有一項調整。[連結腳本](Platform/sw/runtime/linker.ld)把小型靜態變數（含 libc 的 .sbss）併入原有的啟動清零範圍。保留原 DDR、heap、stack 容量、模型與評分流程。
 - 註冊時用模型長度和 CRC 檢查專用路徑。模型不匹配會顯示警告，沿用一般 kernel（其中可含 NPU）。這項防護不能修復已損壞的模型。
-- 上板時另列 model_check_cycles，以及 extra_prepare_cycles。後者只累計已掛接算子執行額外準備邏輯的週期，不含原算子 Prepare 或完整 AllocateTensors。兩項計時都在 Invoke 前完成。
+- 上板時另列 model_check_cycles，以及 extra_prepare_cycles。後者只累計已掛接算子執行額外準備邏輯的週期，不含原算子 Prepare 或完整 AllocateTensors。這一輪分別為 11.520 秒與 5.352 秒，均在 Invoke 前完成。
 - 一般全連接與批次矩陣乘法在每個分塊 WAIT 後讀 STATUS。閒置且回報錯誤時，CPU 從輸入重算受影響的矩陣。若仍為 BUSY，停止執行以免並行寫入。阻塞中的 WAIT 指令本身仍無軟體逾時。專用 Attention 路徑保持原有報錯方式。
 - project.mk 將編譯器記入的 Platform 絕對路徑縮成相對路徑，避免不同工作目錄改變 TFLM 的診斷字串。工具鏈與物件連結順序仍可能影響二進位內容。
 
