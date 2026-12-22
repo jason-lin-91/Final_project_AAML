@@ -13,6 +13,11 @@ ATTENTION_QK ?= 1
 # V6 ablations share the same hardware. Each software build starts clean.
 ATTENTION_OVERLAP ?= 1
 ATTENTION_NORM_STATS ?= 1
+# TFLM kernels use CXXFLAGS without APP_DEFINES. APP_CXXFLAGS is expanded
+# globally, so the object-specific variable below only adds the kernel flag.
+ifeq ($(ATTENTION_OVERLAP),1)
+%.o: CXXFLAGS += -DATTENTION_OVERLAP=1
+endif
 APP_DEFINES := -DATTENTION_FIXED=1 -DATTENTION_LUT=1 -DATTENTION_TAIL=1 \
                -DATTENTION_LAYOUT=1 -DATTENTION_NORM=1 -DUSE_NPU=1 \
                -DATTENTION_OVERLAP=$(ATTENTION_OVERLAP) -DATTENTION_NORM_STATS=$(ATTENTION_NORM_STATS) \

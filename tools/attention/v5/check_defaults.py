@@ -81,7 +81,26 @@ def check_defaults(manifest, measured, raw, current):
                 expected = list(default)
                 for k, flag in zip(pair, flags):
                     expected = [s.replace('-D'+k+'=1', '-D'+flag) for s in expected]
-                check(commands(d, *flags) == expected, 'V6 option drift '+str(flags))
+                if not i:
+                    # Keep the exact measured V6 off command lines, including
+                    # undefined (zero) kernel macros. Only app builds use =0.
+                    expected = [s.replace(' -DATTENTION_OVERLAP=0', '')
+                                if '/build/sw/src/' in s and ' -c ' in s
+                                and '-DATTENTION_FIXED=1' not in s else s for s in expected]
+                actual = commands(d, *flags)
+                if not i:
+                    now = (d/PROJECT).read_bytes()
+                    (d/PROJECT).write_bytes(subprocess.check_output(
+                        ['git','show','14362fbfd57bfc6a80af67476538ec0e309c703d:'+PROJECT],cwd=ROOT))
+                    check(actual == commands(d, *flags), 'V6 measured off build changed')
+                    (d/PROJECT).write_bytes(now)
+                check(actual == expected, 'V6 option drift '+str(flags))
+                for kernel in ('fully_connected', 'batch_matmul'):
+                    rows = [s for s in actual if '/kernels/'+kernel+'.cc ' in s and ' -c ' in s]
+                    check(len(rows) == 1, 'kernel missing ' + kernel)
+                    opts = [x for x in rows[0].split() if x.startswith('-DATTENTION_OVERLAP=')]
+                    check(opts == (['-D'+flags[0]] if i else []), 'kernel option drift '+str((kernel, opts, flags)))
+            print('Verified FC and BMM object flags for every V6 setting.')
             print('Current defaults PASS: V5 + V6 overrides, 171 compilations and path mapping.')
             return
         (d/PROJECT).write_bytes(measured)

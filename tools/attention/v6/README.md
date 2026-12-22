@@ -46,3 +46,7 @@ python3 -B tools/attention/v6/gemm_rtl/controls.py
 | both | 預設 1 | 預設 1 |
 
 只計五次 Invoke 總 cycles ÷ 65,000,000。低於 650,000,000 cycles 才達到 10 秒內。初始化、燒錄、傳輸時間另計。每組各一輪，無法估計跨輪波動，也無法保證隱藏輸入。
+
+## 建置範圍
+
+[評分流程](https://nycu-caslab.github.io/AAML2026/project/final_project.html#submission)使用 `make prog && make run`。[官方 sw/Makefile](../../../Platform/sw/Makefile) 先載入 [project.mk](../../../Platform/sw/project.mk)，應用程式走 APP_CXXFLAGS，TFLM 內部的 .cc 使用 CXXFLAGS。14362fb 的重疊選項只對前者有效，原 overlap 的數字不能當成整體矩陣的收益。修正版在 project.mk 對目標物件補上 CXXFLAGS。關閉時維持原編譯命令，藉由 check_defaults.py 核對全部 173 條。開啟時另驗證兩個 kernel 與最終機器碼。不變更課程 Makefile 或 runner。

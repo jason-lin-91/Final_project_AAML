@@ -1,6 +1,6 @@
 # BERT-Medium 加速器
 
-[V6](tools/attention/v6/README.md) 預設在寫回上一塊矩陣時開始算下一塊，並在硬體上統計正規化的逐列資料。四組同硬體實測待驗。
+[V6](tools/attention/v6/README.md) 預設在寫回上一塊矩陣時開始算下一塊，並在硬體上統計正規化的逐列資料。[課程評測](https://nycu-caslab.github.io/AAML2026/project/final_project.html#submission) 使用標準 make 目標。應用程式與 TFLM 物件各自取得預設設定。實測見 V6 紀錄。
 
 **前一版 410101d 已上板。公開五筆 5/5，750,231,923 cycles ÷ 65 MHz = 11.542 秒。** 這是一輪正式 Invoke 計時，未測隱藏資料。[逐筆數據、SHA 對照與原始板測記錄](tools/attention/evidence/final-default/README.md)。本輪重新合成的 out.bit SHA-256 為 `2a3da125891eda0dffef08465bb9eb3ff5df7daa9d6eacf3ca20bfdf47aff5b5`。
 
