@@ -17,6 +17,7 @@ limitations under the License.
 
 #include <algorithm>
 
+#include "vec_isa.h"
 #include "ruy/profiler/instrumentation.h"  // from @ruy
 #include "tensorflow/lite/kernels/internal/common.h"
 #include "tensorflow/lite/kernels/internal/cppmath.h"
@@ -140,6 +141,17 @@ inline bool ResolveAxis(const int num_dims, const int* axis,
 }
 
 // This method expects that output_data has been initialized.
+// [Non-GEMM opt] int8 row sum on the vector unit; false means "do it in C".
+template <typename In, typename Out>
+inline bool VecRowSum(const In*, int, Out*) {
+  return false;
+}
+inline bool VecRowSum(const int8_t* row, int depth, int32_t* acc) {
+  if (depth < 16 || depth > (1 << 20) || !vec_present()) return false;
+  *acc += vec_sum(row, depth);
+  return true;
+}
+
 template <typename In, typename Out>
 inline bool ReduceSumImpl(const In* input_data, const int* input_dims,
                           const int* output_dims, const int input_num_dims,
@@ -158,6 +170,7 @@ inline bool ReduceSumImpl(const In* input_data, const int* input_dims,
     if (depth > 0 && rows > 0) {
       for (int r = 0; r < rows; ++r) {
         const In* row = input_data + static_cast<size_t>(r) * depth;
+        if (VecRowSum(row, depth, &output_data[r])) continue;
         Out acc = output_data[r];
         for (int c = 0; c < depth; ++c) acc += static_cast<Out>(row[c]);
         output_data[r] = acc;

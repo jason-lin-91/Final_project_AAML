@@ -324,3 +324,32 @@ C = (int8_t)z;
 | 5 | v1 array 大小 | **8×8**，從 Lab 5 的 4×4 改成參數化 | 64 MAC 在 65 MHz 容易過 timing，穩了再上 16×16 |
 | 6 | B 為 `[K][N]`（省 transpose） | **放 v2，看 profiling 再決定** | 等你好的 profiling 表出來，看 TRANSPOSE 佔比是否值得 |
 | 7 | A buffer 容量 | **v1 = 64 KB；v2 看 v1 合成後 BRAM 餘量決定** | 見 §4.2、§4.3 |
+
+---
+
+## 10. 向量單元（CFU `funct3 = 7`，Non-GEMM）
+
+實作在 `npu_vec.v`，掛在 CPU 端的 `Backend_top.v`（不經過 `NPU.v`）：`funct3 = 7` 時不會對 NPU 發出 `NPU_start`。
+4 個 int8 打包在一個 32-bit word（lane 0 = bit[7:0]）。只用暫存器傳資料，不碰 D-cache，不需要 CMO。
+`SET_*` / `ACC_*` / `MAX4` / `SUM4` / `TR_*` 一個週期回應；`EW4` / `SMSUM4` / `SMOUT4` 最多約 14 週期（CPU stall）。
+
+| funct7 | 名稱 | rs1 | rs2 | 回傳 |
+|---|---|---|---|---|
+| `0x00` | `ID` | — | — | `0x56454331`（"VEC1"） |
+| `0x01` | `SET_QMUL` | multiplier（≥ 0） | shift（−31..30） | 0 |
+| `0x02` | `SET_QOUT` | output_offset | `{act_max[31:16], act_min[15:0]}` | 0 |
+| `0x03` / `0x04` | `SET_LUT_A` / `SET_LUT_B` | index（0..255） | int32 值 | 0 |
+| `0x05` | `SET_MODE` | 0 add、1 sub、2 mul、3 squared-diff | — | 0 |
+| `0x06` | `SET_MAX` | softmax row max 初值 | — | 0 |
+| `0x07` / `0x08` | `ACC_CLR` / `ACC_GET` | — | — | 0 / 累加值 |
+| `0x10` | `EW4` | a[4] | b[4] | `requant(mode(LUT_A[a+128], LUT_B[b+128]))` ×4 |
+| `0x11` | `MAX4` | x[4] | — | 更新後的 row max |
+| `0x12` | `SMSUM4` | x[4] | — | 累加 `LUT_A[max−x]` 後的值 |
+| `0x13` | `SMOUT4` | x[4] | — | `requant(LUT_B[max−x])` ×4 |
+| `0x14` | `SUM4` | x[4] | — | 累加 4 個 int8 後的值 |
+| `0x20` / `0x21` | `TR_PUT0` / `TR_PUT1` | 列 0 / 列 2 | 列 1 / 列 3 | 0 |
+| `0x22` | `TR_GET` | column（0..3） | — | 該 column 的 4 個 byte |
+
+- `mul` / `squared-diff` 的乘法運算元為 18-bit signed；driver 在 squared-diff 超出範圍時退回軟體。
+- requant 與 §6 相同（共用 `npu_requant.v`）。
+

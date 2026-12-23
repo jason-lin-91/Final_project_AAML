@@ -90,6 +90,8 @@ wire [11:0] EX_csr_addr_out;
 wire [1:0]  EX_bypass_sel_out;
 wire EX_start, MUL_DIV_start, mem_req, MUL_done, DIV_done;
 wire NPU_start_raw;
+wire        npu_done_any;   // NPU_done, or the Non-GEMM vector unit's done
+wire [31:0] npu_result;     // NPU_out, or the Non-GEMM vector unit's result
 wire [31:0] MUL_DIV_out, bypass_out, csr_rd_data;
 wire [31:0] EX_mem_addr_out, EX_mem_data_wr_out;
 wire [3:0]  EX_mem_mask_out;
@@ -355,7 +357,7 @@ Exec m_EX(
 
     .EX_start_o       (EX_start), .MUL_DIV_start_o  (MUL_DIV_start), .NPU_start_o      (NPU_start_raw),
     .mem_req_o        (mem_req), .MUL_done_i       (MUL_done), .DIV_done_i       (DIV_done),
-    .NPU_done_i       (NPU_done),
+    .NPU_done_i       (npu_done_any),
     .EX_done_o        (EX_done)
 );
 
@@ -384,7 +386,7 @@ always @(*) begin
         3'b011:  EX_result_r = csr_rd_data;
         3'b101:  EX_result_r = bypass_out;
         3'b110:  EX_result_r = MUL_DIV_out;
-        3'b111:  EX_result_r = NPU_out;
+        3'b111:  EX_result_r = npu_result;
         default: EX_result_r = 32'b0;
     endcase
 end
@@ -582,7 +584,41 @@ assign rs1_o     = npu_rs1_r;
 assign rs2_o     = npu_rs2_r;
 assign funct3_o  = npu_funct3_r;
 assign funct7_o  = npu_funct7_r;
-assign NPU_start = npu_start_r;
+
+// CUSTOM-0 funct3==7 is the Non-GEMM int8 vector unit (npu_vec). It is handled
+// here, next to the CPU, so it never reaches the NPU/GEMM module: NPU_start is
+// suppressed for it. Same operand registers and same one-cycle registered
+// response as an NPU command.
+wire        npu_is_vec = (npu_funct3_r[2:0] == 3'd7);
+assign NPU_start = npu_start_r & ~npu_is_vec;
+
+wire        vec_cmd_done;
+wire [31:0] vec_cmd_out;
+reg         vec_done_r;
+reg  [31:0] vec_out_r;
+
+npu_vec m_npu_vec (
+    .clk        (clk),
+    .rst_n      (rst_n),
+    .cmd_valid  (npu_start_r & npu_is_vec),
+    .cmd_funct7 (npu_funct7_r[6:0]),
+    .cmd_rs1    (npu_rs1_r),
+    .cmd_rs2    (npu_rs2_r),
+    .cmd_done   (vec_cmd_done),
+    .cmd_out    (vec_cmd_out)
+);
+
+always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+        vec_done_r <= 1'b0;
+        vec_out_r  <= 32'd0;
+    end else begin
+        vec_done_r <= vec_cmd_done;
+        if (vec_cmd_done) vec_out_r <= vec_cmd_out;
+    end
+end
+assign npu_done_any = NPU_done | vec_done_r;
+assign npu_result   = npu_is_vec ? vec_out_r : NPU_out;
 
 MUL_DIV_top m_MUL_DIV_top(
     .clk           (clk), .rst_n         (rst_n), .data1         (EX_fwd_data1),

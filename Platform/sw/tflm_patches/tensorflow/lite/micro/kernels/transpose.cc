@@ -12,6 +12,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ==============================================================================*/
+#include <string.h>
+
+#include "vec_isa.h"
 #include "tensorflow/lite/kernels/internal/reference/transpose.h"
 
 #include "tensorflow/lite/c/common.h"
@@ -72,6 +75,49 @@ TfLiteStatus Prepare(TfLiteContext* context, TfLiteNode* node) {
   return kTfLiteOk;
 }
 
+// [Non-GEMM opt] Two common int8 layouts that do not need the generic
+// per-element index computation:
+//   * the last axis stays last: copy whole rows;
+//   * the last two axes are swapped: 4x4 byte blocks on the vector unit.
+bool FastTransposeInt8(const TransposeParams& params, const RuntimeShape& shape,
+                       const int8_t* in, int8_t* out) {
+  const int n = shape.DimensionsCount();
+  if (n < 2 || n > 5 || params.perm_count != n) return false;
+  int dim[5], stride[5];
+  for (int i = n - 1, s = 1; i >= 0; --i) {
+    dim[i] = shape.Dims(i);
+    stride[i] = s;
+    s *= dim[i];
+  }
+  const int total = stride[0] * dim[0];
+  if (total <= 0) return false;
+
+  if (params.perm[n - 1] == n - 1) {
+    const int row = dim[n - 1];
+    if (row < 8) return false;
+    int idx[5] = {0, 0, 0, 0, 0};  // index over the output axes
+    for (int o = 0; o < total; o += row) {
+      int off = 0;
+      for (int i = 0; i < n - 1; ++i) off += idx[i] * stride[params.perm[i]];
+      memcpy(out + o, in + off, row);
+      for (int i = n - 2; i >= 0; --i) {
+        if (++idx[i] < dim[params.perm[i]]) break;
+        idx[i] = 0;
+      }
+    }
+    return true;
+  }
+
+  if (params.perm[n - 1] != n - 2 || params.perm[n - 2] != n - 1) return false;
+  for (int i = 0; i < n - 2; ++i)
+    if (params.perm[i] != i) return false;
+  const int rows = dim[n - 2], cols = dim[n - 1];
+  if (rows < 4 || cols < 4 || !vec_present()) return false;
+  for (int o = 0; o < total; o += rows * cols)
+    vec_transpose(in + o, out + o, rows, cols);
+  return true;
+}
+
 TfLiteStatus Eval(TfLiteContext* context, TfLiteNode* node) {
   const TfLiteEvalTensor* perm_tensor =
       tflite::micro::GetEvalInput(context, node, kPermTensor);
@@ -98,6 +144,11 @@ TfLiteStatus Eval(TfLiteContext* context, TfLiteNode* node) {
                                tflite::micro::GetTensorData<float>(output));
       break;
     case kTfLiteInt8:
+      if (FastTransposeInt8(params, tflite::micro::GetTensorShape(input),
+                            tflite::micro::GetTensorData<int8_t>(input),
+                            tflite::micro::GetTensorData<int8_t>(output))) {
+        break;
+      }
       reference_ops::Transpose(params, tflite::micro::GetTensorShape(input),
                                tflite::micro::GetTensorData<int8_t>(input),
                                tflite::micro::GetTensorShape(output),

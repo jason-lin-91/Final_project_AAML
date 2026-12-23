@@ -24,6 +24,7 @@ limitations under the License.
 #include "tensorflow/lite/kernels/internal/quantization_util.h"
 #include "tensorflow/lite/kernels/internal/types.h"
 #include "tensorflow/lite/kernels/op_macros.h"
+#include "vec_isa.h"
 
 namespace tflite {
 namespace reference_ops {
@@ -60,6 +61,69 @@ inline void Softmax(const SoftmaxParams& params,
       output_data[i * depth + c] = output_data[i * depth + c] / sum;
     }
   }
+}
+
+template <typename InputT, typename OutputT>
+inline bool VecSoftmaxApplies(const InputT*, const OutputT*) {
+  return false;
+}
+inline bool VecSoftmaxApplies(const int8_t*, const int8_t*) { return true; }
+
+// One int8 softmax row on the vector unit (same arithmetic as the generic loop
+// below). Returns false, leaving the row to that loop, if the alignment or the
+// shift is outside what the unit handles.
+inline bool VecSoftmaxRow(const int8_t* in, int8_t* out, int depth,
+                          int diff_min, const int32_t* accum_lut,
+                          const int32_t* raw_lut, int accumulation_bits) {
+  if ((reinterpret_cast<uintptr_t>(in) ^ reinterpret_cast<uintptr_t>(out)) & 3) {
+    return false;
+  }
+  int head = static_cast<int>((0 - reinterpret_cast<uintptr_t>(in)) & 3);
+  if (head > depth) head = depth;
+  const int words = (depth - head) >> 2;
+  const int tail = head + (words << 2);
+  const vec_word_t* in_w = reinterpret_cast<const vec_word_t*>(in + head);
+  vec_word_t* out_w = reinterpret_cast<vec_word_t*>(out + head);
+
+  (void)VEC_CMD(VEC_OP_SET_MAX, -128, 0);
+  for (int w = 0; w < words; ++w) (void)VEC_CMD(VEC_OP_MAX4, in_w[w], 0);
+  for (int c = 0; c < head; ++c) (void)VEC_CMD(VEC_OP_MAX4, vec_splat(in[c]), 0);
+  for (int c = tail; c < depth; ++c)
+    (void)VEC_CMD(VEC_OP_MAX4, vec_splat(in[c]), 0);
+  const int max_in_row =
+      static_cast<int32_t>(VEC_CMD(VEC_OP_MAX4, 0x80808080u, 0));
+
+  (void)VEC_CMD(VEC_OP_ACC_CLR, 0, 0);
+  for (int w = 0; w < words; ++w) (void)VEC_CMD(VEC_OP_SMSUM4, in_w[w], 0);
+  uint32_t sum = VEC_CMD(VEC_OP_ACC_GET, 0, 0);
+  for (int c = 0; c < depth; ++c) {
+    if (c == head) c = tail;
+    if (c >= depth) break;
+    const int diff = in[c] - max_in_row;
+    if (diff >= diff_min) sum += static_cast<uint32_t>(accum_lut[-diff]);
+  }
+
+  int num_bits_over_unit;
+  const int32_t scale = GetReciprocal(static_cast<int32_t>(sum),
+                                      accumulation_bits, &num_bits_over_unit);
+  const int out_shift = num_bits_over_unit + 31 - 8;
+  if (out_shift < 0 || out_shift > 31 || scale < 0) return false;
+
+  vec_set_output(scale, -out_shift, -128, -128, 127);
+  for (int w = 0; w < words; ++w)
+    out_w[w] = VEC_CMD(VEC_OP_SMOUT4, in_w[w], 0);
+  // Head and tail bytes go through the unit one at a time.
+  for (int c = 0; c < depth; ++c) {
+    if (c == head) c = tail;
+    if (c >= depth) break;
+    const int diff = in[c] - max_in_row;
+    if (diff >= diff_min) {
+      out[c] = static_cast<int8_t>(VEC_CMD(VEC_OP_SMOUT4, vec_splat(in[c]), 0));
+    } else {
+      out[c] = -128;
+    }
+  }
+  return true;
 }
 
 // Quantized softmax with int8_t/uint8_t input and int8_t/uint8_t/int16_t
@@ -113,9 +177,25 @@ inline void Softmax(const SoftmaxParams& params,
     }
   }
 
+  // Vector unit: LUT_A holds the accumulator term, LUT_B the raw exp, both
+  // indexed by row_max - x; entries below diff_min are already 0.
+  const bool use_vec = VecSoftmaxApplies(input_data, output_data) &&
+                       depth >= 8 && vec_present();
+  if (use_vec) {
+    vec_load_lut_a(exp_accum_lut);
+    vec_load_lut_b(exp_raw_lut);
+  }
+
   for (int i = 0; i < outer_size; ++i) {
     const InputT* in_row = input_data + i * depth;
     OutputT* out_row = output_data + i * depth;
+
+    if (use_vec &&
+        VecSoftmaxRow(reinterpret_cast<const int8_t*>(in_row),
+                      reinterpret_cast<int8_t*>(out_row), depth, diff_min,
+                      exp_accum_lut, exp_raw_lut, kAccumulationIntegerBits)) {
+      continue;
+    }
 
     InputT max_in_row = std::numeric_limits<InputT>::min();
     for (int c = 0; c < depth; ++c) {
@@ -137,6 +217,31 @@ inline void Softmax(const SoftmaxParams& params,
         GetReciprocal(sum_raw, kAccumulationIntegerBits, &num_bits_over_unit));
     const int out_shift = num_bits_over_unit + 31 - (sizeof(OutputT) * 8);
 
+    if (out_shift >= 0 && out_shift <= 31) {
+      // Same arithmetic as below with the row constants held in registers:
+      // both operands of the doubling-high-mul are non-negative, so it is
+      // exactly (a*b + 2^30) >> 31, and the rounding shift needs no sign term.
+      const int32_t sc = shifted_scale.raw();
+      const int32_t mask = static_cast<int32_t>((1u << out_shift) - 1u);
+      const int32_t half = mask >> 1;
+      const int32_t omin = static_cast<int32_t>(std::numeric_limits<OutputT>::min());
+      const int32_t omax = static_cast<int32_t>(std::numeric_limits<OutputT>::max());
+      const int32_t* lut = exp_raw_lut;
+      for (int c = 0; c < depth; ++c) {
+        const int32_t input_diff = static_cast<int32_t>(in_row[c]) - max_in_row;
+        if (input_diff >= diff_min) {
+          const int64_t ab = static_cast<int64_t>(sc) * lut[-input_diff] + (1ll << 30);
+          const int32_t hi = static_cast<int32_t>(ab >> 31);
+          int32_t r = (hi >> out_shift) + (((hi & mask) > half) ? 1 : 0) + omin;
+          r = r > omax ? omax : r;
+          r = r < omin ? omin : r;
+          out_row[c] = static_cast<OutputT>(r);
+        } else {
+          out_row[c] = std::numeric_limits<OutputT>::min();
+        }
+      }
+      continue;
+    }
     for (int c = 0; c < depth; ++c) {
       const int32_t input_diff = static_cast<int32_t>(in_row[c]) - max_in_row;
       if (input_diff >= diff_min) {

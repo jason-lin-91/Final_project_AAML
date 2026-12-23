@@ -330,8 +330,8 @@ inline int8_t SubFromScaled(int32_t scaled1, int32_t scaled2,
                             const ArithmeticParams& params) {
   const int32_t raw_sub = scaled1 - scaled2;
   const int32_t raw_output =
-      MultiplyByQuantizedMultiplierSmallerThanOneExp(
-          raw_sub, params.output_multiplier, params.output_shift) +
+      reference_integer_ops::RequantOut(raw_sub, params.output_multiplier,
+                                        params.output_shift) +
       params.output_offset;
   const int32_t clamped_output =
       std::min(params.quantized_activation_max,
@@ -362,11 +362,26 @@ inline void BroadcastQuantSubSlow(const ArithmeticParams& params,
   reference_integer_ops::BuildAddInputLut(
       params.input2_offset, params, params.input2_multiplier,
       params.input2_shift, lut2);
+  if (reference_integer_ops::VecEwBroadcast(
+          params, VEC_MODE_SUB, lut1, lut2, input1_shape, input1_data,
+          input2_shape, input2_data, output_shape, output_data)) {
+    return;
+  }
   if (input2_shape.FlatSize() == 1 && input1_shape.FlatSize() == out_size) {
     const int32_t s2 = lut2[input2_data[0] + 128];
     int8_t out_lut[256];
     for (int v = 0; v < 256; ++v) out_lut[v] = SubFromScaled(lut1[v], s2, params);
     for (int i = 0; i < out_size; ++i) output_data[i] = out_lut[input1_data[i] + 128];
+    return;
+  }
+  const reference_integer_ops::RqOut rq(params);
+  if (rq.ok) {
+    const int32_t* l1 = lut1 + 128;
+    const int32_t* l2 = lut2 + 128;
+    reference_integer_ops::BroadcastApply4D(
+        input1_shape, input2_shape, output_shape, input1_data, input2_data,
+        output_data,
+        [l1, l2, rq](int8_t a, int8_t b) { return rq(l1[a] - l2[b]); });
     return;
   }
   reference_integer_ops::ForEachBroadcast4D(
@@ -437,6 +452,21 @@ inline void Sub(const ArithmeticParams& params,
   // So it's maximum can be 128 not 127.
   TFLITE_DCHECK_LE(params.input1_offset, 128);
   TFLITE_DCHECK_LE(params.input2_offset, 128);
+  if (flat_size >= reference_integer_ops::kFastLutMinElements &&
+      vec_present()) {
+    int32_t lut1[256], lut2[256];
+    reference_integer_ops::BuildAddInputLut(
+        params.input1_offset, params, params.input1_multiplier,
+        params.input1_shift, lut1);
+    reference_integer_ops::BuildAddInputLut(
+        params.input2_offset, params, params.input2_multiplier,
+        params.input2_shift, lut2);
+    if (reference_integer_ops::VecEwFlat(params, VEC_MODE_SUB, lut1, lut2,
+                                         input1_data, 1, input2_data, 1,
+                                         output_data, flat_size)) {
+      return;
+    }
+  }
   SubElementwise(flat_size, params, input1_data, input2_data, output_data);
 }
 
