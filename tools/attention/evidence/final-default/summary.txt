@@ -1,0 +1,18 @@
+Two interrupted attempts before t. Same bitstream and source throughout.
+Source 410101df24c5c2c3baebbb383dc98750cc52f711 tree e893586ef2f23965a7cf6e78bbdcf99fa6b61215
+Log 8e68a7dd57f53d43b356912c5b852ca707d7b81dc43e5d8c2b31c59c6898b383
+171 compile units. Default firmware matches the independent build a553ecca7ce2d6077edbce9cc9ec324014c7914357bbff06a34dbbeaeec6e12d
+Bitstream 2a3da125891eda0dffef08465bb9eb3ff5df7daa9d6eacf3ca20bfdf47aff5b5  build/out.bit
+Prefix-mapped build roots ['/dev/shm/aaml-final-L3JK9I5r/Final_project_AAML/Platform', '/dev/shm/aaml-cpu-vd2ce9pq/Platform']
+model_check_cycles 748779293 outside Invoke 11.51968143076923 s
+extra_prepare_cycles 347904410 outside Invoke 5.352375538461539 s
+Printed decimal pairs 10 of 10. NULs in menu run 0
+Maximum absolute difference in printed outputs 0.000001
+0 PASS 148868944 2.290291446 149439036 -570092
+1 PASS 145512959 2.238660908 146144006 -631047
+2 PASS 149686763 2.302873277 150377910 -691147
+3 PASS 150633946 2.317445323 151294230 -660284
+4 PASS 155529311 2.392758631 156240609 -711298
+total PASS 750231923 11.542029585 753495791 -3263868
+Time delta seconds -0.050213353846153844 change % -0.4331634017050501
+Time to 1 decimal place 11.5

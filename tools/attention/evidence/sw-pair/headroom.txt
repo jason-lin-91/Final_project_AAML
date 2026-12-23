@@ -1,0 +1,6 @@
+public {'norm_rows': 9375, 'new_keys': 3810, 'distinct_pairs': 3106, 'score_rows': 40000, 'flat': 38570, 'fixed_skips': 30000, 'executed': 4195, 'remaining_flat': 2765, 'dynamic_skips': 5805}
+Flat rows eliminated 92.8312%, dynamic only 67.7363%
+Exact coefficient duplicates reused 88.7701%
+generated {'norm_rows': 37500, 'new_keys': 14621, 'distinct_pairs': 11849, 'score_rows': 160000, 'flat': 153647, 'fixed_skips': 120000, 'executed': 17254, 'remaining_flat': 10901, 'dynamic_skips': 22746}
+Flat rows eliminated 92.9052%, dynamic only 67.6019%
+Exact coefficient duplicates reused 89.1934%

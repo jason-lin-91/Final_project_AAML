@@ -1,0 +1,48 @@
+archive d2d350482ef157c13434905690cbddd0731b4d33fa17a5e3666157aec4c45711
+npu_gemm_v1.v 1c76e7519a55b3bb3b204dbd1983ab8f606eeca37bdfe17290287c84adad4888
+npu_pe_9x9.v 6abbd930fe98bf08aad35d8c6716e05b7517ccb2bc49160a496dedd519b073cf
+npu_sa_8x8.v 582f95d15a0e062a5c6e08f6a4a5728f5831313a25763d896d7e38af873692e1
+npu_requant.v 57a9850c133a59ba3e69b348fabf823a975131f9859671badb93b729d8e7553e
+expand16_d32 enable=0 PASS M=125 N=16 K=512 pad=0 bias=1 delay=32 mode=0 fault=0 cycles=46763 overlap=0 blocked=0 work=16832 ack=251 bytes=2000
+expand16_d32 enable=1 PASS M=125 N=16 K=512 pad=0 bias=1 delay=32 mode=0 fault=0 cycles=37849 overlap=8854 blocked=0 work=16832 ack=251 bytes=2000
+shrink16_d32 enable=0 PASS M=125 N=16 K=2048 pad=0 bias=1 delay=32 mode=0 fault=0 cycles=150447 overlap=0 blocked=0 work=65984 ack=251 bytes=2000
+shrink16_d32 enable=1 PASS M=125 N=16 K=2048 pad=0 bias=1 delay=32 mode=0 fault=0 cycles=141533 overlap=8854 blocked=0 work=65984 ack=251 bytes=2000
+late_bresp enable=0 PASS M=125 N=16 K=512 pad=0 bias=1 delay=96 mode=1 fault=3 cycles=72355 overlap=0 blocked=0 work=16832 ack=251 bytes=2000
+late_bresp enable=1 PASS M=125 N=16 K=512 pad=0 bias=1 delay=96 mode=1 fault=3 cycles=56512 overlap=15780 blocked=8967 work=16832 ack=251 bytes=2000
+mixed_stalls enable=0 PASS M=59 N=125 K=64 pad=0 bias=0 delay=32 mode=1 fault=0 cycles=60581 overlap=0 blocked=0 work=9984 ack=946 bytes=7375
+mixed_stalls enable=1 PASS M=59 N=125 K=64 pad=0 bias=0 delay=32 mode=1 fault=0 cycles=51408 overlap=8736 blocked=26256 work=9984 ack=946 bytes=7375
+one_tile enable=0 PASS M=8 N=9 K=63 pad=4 bias=0 delay=32 mode=1 fault=2 cycles=1328 overlap=0 blocked=0 work=154 ack=17 bytes=72
+one_tile enable=1 PASS M=8 N=9 K=63 pad=4 bias=0 delay=32 mode=1 fault=2 cycles=1328 overlap=0 blocked=0 work=154 ack=17 bytes=72
+tiny enable=0 PASS M=1 N=2 K=512 pad=0 bias=1 delay=0 mode=0 fault=0 cycles=939 overlap=0 blocked=0 work=526 ack=1 bytes=2
+tiny enable=1 PASS M=1 N=2 K=512 pad=0 bias=1 delay=0 mode=0 fault=0 cycles=939 overlap=0 blocked=0 work=526 ack=1 bytes=2
+odd enable=0 PASS M=17 N=13 K=125 pad=4 bias=1 delay=0 mode=0 fault=0 cycles=2319 overlap=0 blocked=0 work=834 ack=35 bytes=221
+odd enable=1 PASS M=17 N=13 K=125 pad=4 bias=1 delay=0 mode=0 fault=0 cycles=2157 overlap=154 blocked=0 work=834 ack=35 bytes=221
+slow enable=0 PASS M=25 N=15 K=3 pad=8 bias=0 delay=24 mode=1 fault=0 cycles=2284 overlap=0 blocked=0 work=136 ack=51 bytes=375
+slow enable=1 PASS M=25 N=15 K=3 pad=8 bias=0 delay=24 mode=1 fault=0 cycles=2193 overlap=102 blocked=1411 work=136 ack=51 bytes=375
+one enable=0 PASS M=9 N=1 K=1 pad=0 bias=0 delay=17 mode=1 fault=0 cycles=295 overlap=0 blocked=0 work=30 ack=9 bytes=9
+one enable=1 PASS M=9 N=1 K=1 pad=0 bias=0 delay=17 mode=1 fault=0 cycles=284 overlap=15 blocked=163 work=30 ack=9 bytes=9
+rerr enable=0 PASS M=16 N=21 K=511 pad=4 bias=1 delay=0 mode=1 fault=1 cycles=11185 overlap=0 blocked=0 work=3150 ack=49 bytes=336
+rerr enable=1 PASS M=16 N=21 K=511 pad=4 bias=1 delay=0 mode=1 fault=1 cycles=10979 overlap=206 blocked=0 work=3150 ack=49 bytes=336
+berr enable=0 PASS M=17 N=18 K=256 pad=0 bias=0 delay=9 mode=1 fault=2 cycles=7105 overlap=0 blocked=0 work=2430 ack=52 bytes=306
+berr enable=1 PASS M=17 N=18 K=256 pad=0 bias=0 delay=9 mode=1 fault=2 cycles=6295 overlap=807 blocked=0 work=2430 ack=52 bytes=306
+last enable=0 PASS M=18 N=19 K=5 pad=0 bias=1 delay=7 mode=1 fault=3 cycles=1591 overlap=0 blocked=0 work=171 ack=55 bytes=342
+last enable=1 PASS M=18 N=19 K=5 pad=0 bias=1 delay=7 mode=1 fault=3 cycles=1456 overlap=114 blocked=552 work=171 ack=55 bytes=342
+maxrow enable=0 PASS M=128 N=8 K=1 pad=0 bias=1 delay=1 mode=0 fault=0 cycles=2584 overlap=0 blocked=0 work=240 ack=129 bytes=1024
+maxrow enable=1 PASS M=128 N=8 K=1 pad=0 bias=1 delay=1 mode=0 fault=0 cycles=2329 overlap=225 blocked=468 work=240 ack=129 bytes=1024
+score enable=0 PASS M=125 N=125 K=64 pad=0 bias=0 delay=0 mode=0 fault=0 cycles=52188 overlap=0 blocked=0 work=19968 ack=2004 bytes=15625
+score enable=1 PASS M=125 N=125 K=64 pad=0 bias=0 delay=0 mode=0 fault=0 cycles=42580 overlap=9128 blocked=0 work=19968 ack=2004 bytes=15625
+attn enable=0 PASS M=125 N=64 K=125 pad=0 bias=0 delay=8 mode=1 fault=0 cycles=51260 overlap=0 blocked=0 work=17792 ack=1002 bytes=8000
+attn enable=1 PASS M=125 N=64 K=125 pad=0 bias=0 delay=8 mode=1 fault=0 cycles=36880 overlap=14402 blocked=0 work=17792 ack=1002 bytes=8000
+expand16 enable=0 PASS M=125 N=16 K=512 pad=0 bias=1 delay=0 mode=0 fault=0 cycles=38731 overlap=0 blocked=0 work=16832 ack=251 bytes=2000
+expand16 enable=1 PASS M=125 N=16 K=512 pad=0 bias=1 delay=0 mode=0 fault=0 cycles=37529 overlap=1142 blocked=0 work=16832 ack=251 bytes=2000
+shrink16 enable=0 PASS M=125 N=16 K=2048 pad=0 bias=1 delay=0 mode=0 fault=0 cycles=142415 overlap=0 blocked=0 work=65984 ack=251 bytes=2000
+shrink16 enable=1 PASS M=125 N=16 K=2048 pad=0 bias=1 delay=0 mode=0 fault=0 cycles=141213 overlap=1142 blocked=0 work=65984 ack=251 bytes=2000
+expand16_slow enable=0 PASS M=125 N=16 K=512 pad=0 bias=1 delay=24 mode=0 fault=0 cycles=44755 overlap=0 blocked=0 work=16832 ack=251 bytes=2000
+expand16_slow enable=1 PASS M=125 N=16 K=512 pad=0 bias=1 delay=24 mode=0 fault=0 cycles=37769 overlap=6926 blocked=0 work=16832 ack=251 bytes=2000
+shrink16_slow enable=0 PASS M=125 N=16 K=2048 pad=0 bias=1 delay=24 mode=0 fault=0 cycles=148439 overlap=0 blocked=0 work=65984 ack=251 bytes=2000
+shrink16_slow enable=1 PASS M=125 N=16 K=2048 pad=0 bias=1 delay=24 mode=0 fault=0 cycles=141453 overlap=6926 blocked=0 work=65984 ack=251 bytes=2000
+expand enable=0 PASS M=125 N=2048 K=512 pad=0 bias=1 delay=0 mode=0 fault=0 cycles=2889497 overlap=0 blocked=0 work=2154496 ack=32063 bytes=256000
+expand enable=1 PASS M=125 N=2048 K=512 pad=0 bias=1 delay=0 mode=0 fault=0 cycles=2735777 overlap=146040 blocked=0 work=2154496 ack=32063 bytes=256000
+shrink enable=0 PASS M=125 N=512 K=2048 pad=0 bias=1 delay=0 mode=0 fault=0 cycles=2553811 overlap=0 blocked=0 work=2111488 ack=8016 bytes=64000
+shrink enable=1 PASS M=125 N=512 K=2048 pad=0 bias=1 delay=0 mode=0 fault=0 cycles=2515381 overlap=36510 blocked=0 work=2111488 ack=8016 bytes=64000
+PASS 21 paired simulations on one RTL, 16 match both archived schedules exactly.

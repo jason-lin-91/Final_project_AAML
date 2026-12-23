@@ -1,0 +1,8 @@
+Compiled 151 v1 kernel/app units.
+Peer kernels reproduce the pinned 25 x 358 trace
+control runner 2 x 5 PASS
+control 25 x 358 PASS, internal bytes/sample 5633000
+control 2 x 25 poison, 5 guard, 5 ASan/UBSan PASS
+embed runner 2 x 5 PASS
+embed 25 x 358 PASS, internal bytes/sample 6017500
+embed 2 x 25 poison, 5 guard, 5 ASan/UBSan PASS

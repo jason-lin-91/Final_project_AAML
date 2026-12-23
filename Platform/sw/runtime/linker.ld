@@ -41,6 +41,8 @@ SECTIONS
         _bss_start = .;
         __bss_start = .;
         *(.bss .bss.*)
+        /* crt0 clears only [__bss_start, __bss_end), including libc state. */
+        *(.sbss .sbss.* .scommon)
         *(COMMON)
         . = ALIGN(4);
         _bss_end = .;

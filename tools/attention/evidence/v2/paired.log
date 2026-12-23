@@ -1,0 +1,2020 @@
+FIXED-LUT-TAIL b6d62bfc082f22d157e215a7222d79328138dea4189ee62fdff2b65670211916
+FIXED-LUT-TAIL-LAYOUT b97d4a95d809890082dca934e19e6c2cfdce4a32d8ac6979adbbe540caa02c2f
+FIXED-LUT-TAIL-NORM 6d5a788c027b22974f0592aca53f1da4222a317854bae1f3489877924a8665fc
+FIXED-LUT-TAIL-LAYOUT-NORM 7422b63695ec47d29d8f15a88d2e96ca78da16f7653dac4465f12a0d8fb089c8
+ROUND 0 FIXED-LUT-TAIL
+$ Platform/build/attention/timing-FIXED-LUT-TAIL Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 94141
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 183775
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 182617
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 180398
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 181405
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 182851
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 0 FIXED-LUT-TAIL-LAYOUT
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 91548
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 180806
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 181162
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 178582
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 178840
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 178012
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 0 FIXED-LUT-TAIL-LAYOUT-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 93688
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 163209
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 164637
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 164800
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 165247
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 165281
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 0 FIXED-LUT-TAIL-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 97092
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 167322
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 166261
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 166370
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 163669
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 165304
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 1 FIXED-LUT-TAIL-LAYOUT
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 93122
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 181629
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 180458
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 180907
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 178033
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 179267
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 1 FIXED-LUT-TAIL-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 96417
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 166747
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 166270
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 166354
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 164364
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 165194
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 1 FIXED-LUT-TAIL
+$ Platform/build/attention/timing-FIXED-LUT-TAIL Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 90989
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 183280
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 183047
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 183073
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 181441
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 182347
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 1 FIXED-LUT-TAIL-LAYOUT-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 95790
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 166277
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 165427
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 165518
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 164860
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 164382
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 2 FIXED-LUT-TAIL-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 95206
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 167175
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 166362
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 166737
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 165387
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 163016
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 2 FIXED-LUT-TAIL-LAYOUT-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 95480
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 165024
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 160207
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 158435
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 160470
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 159818
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 2 FIXED-LUT-TAIL-LAYOUT
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 89677
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 178958
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 177800
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 175192
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 178843
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 179591
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 2 FIXED-LUT-TAIL
+$ Platform/build/attention/timing-FIXED-LUT-TAIL Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 89161
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 181707
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 188172
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 182752
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 183381
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 182214
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 3 FIXED-LUT-TAIL-LAYOUT-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 94806
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 164268
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 166480
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 165329
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 165676
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 165813
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 3 FIXED-LUT-TAIL
+$ Platform/build/attention/timing-FIXED-LUT-TAIL Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 89928
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 181654
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 183605
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 183309
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 182613
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 183119
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 3 FIXED-LUT-TAIL-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 95340
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 167403
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 165746
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 166170
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 166312
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 166597
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 3 FIXED-LUT-TAIL-LAYOUT
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 89845
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 177810
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 179461
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 174849
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 172751
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 172368
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 4 FIXED-LUT-TAIL-LAYOUT-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 91659
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 163225
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 164311
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 162031
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 159486
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 158670
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 4 FIXED-LUT-TAIL
+$ Platform/build/attention/timing-FIXED-LUT-TAIL Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 87344
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 176728
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 180599
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 180769
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 176085
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 174747
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 4 FIXED-LUT-TAIL-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 92284
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 160856
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 164508
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 165319
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 164080
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 162007
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 4 FIXED-LUT-TAIL-LAYOUT
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 91235
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 180445
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 178002
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 179252
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 181004
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 180415
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 5 FIXED-LUT-TAIL-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 96782
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 166603
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 163512
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 165271
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 166425
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 166749
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 5 FIXED-LUT-TAIL-LAYOUT-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 94335
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 160479
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 162708
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 163607
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 165007
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 165593
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 5 FIXED-LUT-TAIL-LAYOUT
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 90614
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 185158
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 181349
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 178179
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 179941
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 181477
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 5 FIXED-LUT-TAIL
+$ Platform/build/attention/timing-FIXED-LUT-TAIL Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 90865
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 183024
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 182373
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 180556
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 181895
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 183718
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 6 FIXED-LUT-TAIL-LAYOUT
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 90470
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 181102
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 179910
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 178515
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 179971
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 180814
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 6 FIXED-LUT-TAIL-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 95307
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 166928
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 166694
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 163043
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 165267
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 166504
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 6 FIXED-LUT-TAIL
+$ Platform/build/attention/timing-FIXED-LUT-TAIL Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 90658
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 182559
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 182955
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 180332
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 181664
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 183108
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 6 FIXED-LUT-TAIL-LAYOUT-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 96066
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 165752
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 166020
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 163048
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 164374
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 166151
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 7 FIXED-LUT-TAIL
+$ Platform/build/attention/timing-FIXED-LUT-TAIL Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 90747
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 183049
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 182957
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 180899
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 181623
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 182782
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 7 FIXED-LUT-TAIL-LAYOUT
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 90710
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 180210
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 177736
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 177878
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 179334
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 181843
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 7 FIXED-LUT-TAIL-LAYOUT-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 96187
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 165419
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 165766
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 164455
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 163451
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 164651
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 7 FIXED-LUT-TAIL-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 96613
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 167487
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 167867
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 168223
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 163264
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 165915
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 8 FIXED-LUT-TAIL-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 96665
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 166791
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 166449
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 166854
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 164609
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 165232
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 8 FIXED-LUT-TAIL-LAYOUT-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 96076
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 167039
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 165916
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 165993
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 165762
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 164350
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 8 FIXED-LUT-TAIL-LAYOUT
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 91128
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 180719
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 186350
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 180587
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 180705
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 177428
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 8 FIXED-LUT-TAIL
+$ Platform/build/attention/timing-FIXED-LUT-TAIL Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 90302
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 183060
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 182860
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 183431
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 182448
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 180274
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 9 FIXED-LUT-TAIL-LAYOUT-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 96287
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 166184
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 165648
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 165524
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 164126
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 162807
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 9 FIXED-LUT-TAIL
+$ Platform/build/attention/timing-FIXED-LUT-TAIL Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 90662
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 182462
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 183199
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 181793
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 177912
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 181161
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 9 FIXED-LUT-TAIL-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 95459
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 166685
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 164705
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 164924
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 164976
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 163961
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 9 FIXED-LUT-TAIL-LAYOUT
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 90213
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 181314
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 180370
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 179139
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 180093
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 179172
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 10 FIXED-LUT-TAIL
+$ Platform/build/attention/timing-FIXED-LUT-TAIL Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 90381
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 182070
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 183907
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 218096
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 197888
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 184946
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 10 FIXED-LUT-TAIL-LAYOUT
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 90302
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 180687
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 180987
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 180753
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 177534
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 176589
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 10 FIXED-LUT-TAIL-LAYOUT-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 96527
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 164556
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 165604
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 165060
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 165374
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 164338
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 10 FIXED-LUT-TAIL-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 95185
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 166432
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 166510
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 166210
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 167650
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 167062
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 11 FIXED-LUT-TAIL-LAYOUT
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 89422
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 179910
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 181084
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 181149
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 180921
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 181024
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 11 FIXED-LUT-TAIL-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 94089
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 165756
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 166649
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 166745
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 166304
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 166785
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 11 FIXED-LUT-TAIL
+$ Platform/build/attention/timing-FIXED-LUT-TAIL Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 90914
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 181217
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 182143
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 180902
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 177324
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 182187
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUND 11 FIXED-LUT-TAIL-LAYOUT-NORM
+$ Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT-NORM Platform/sw/models/bert_medium_int8.tflite
+SETUP_US 94895
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+HOST_INVOKE_US 0 164077
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+HOST_INVOKE_US 1 164350
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+HOST_INVOKE_US 2 165959
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+HOST_INVOKE_US 3 165480
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+HOST_INVOKE_US 4 165903
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0

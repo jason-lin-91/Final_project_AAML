@@ -134,6 +134,7 @@ NPU CAP = 65536 bytes
   * `public_test_4`: **ALL OUTPUTS PASS** — `3,556,141,149` cycles (`54,709 ms`)
   * **Summary**：**`Total PASS: 5, Total FAIL: 0`**
   * **5 筆總計**：**`17,819,029,741` cycles（`274,138 ms` ≈ 4.57 分鐘）**（相較純軟體 `263,170,316,212` cycles / `4,048,774 ms` ≈ 67.5 分鐘，端到端加速 **14.77×**）。
-* **下一步衝排名瓶頸分析**：
-  * 目前 8 層 GEMM（FC + BMM）在 NPU v1 上僅佔約 **~1.5 秒 / sample（< 3%）**；剩餘約 **~53 秒 / sample（> 96%）** 全數為 CPU 執行的 **Non-GEMM ops（GELU / Softmax / LayerNorm / Transpose / Add / Mul）**。
-  * 下階段衝排名雙線並行：(1) 軟體端加速 Non-GEMM ops；(2) 硬體端 v2 升級 16×16 + Double Buffer + 非對齊 DMA + 往上調時脈（或視瓶頸將最耗時的 Non-GEMM op 如 GELU/Softmax 搬進硬體）。
+
+### 後續逐算子實測
+
+[組員的 v1 計時](non_gemm_history.md#3-baseline-實測npu-v1優化前)顯示每筆約 55.05 秒。全連接 1.50 秒與批次矩陣 0.79 秒合計 2.29 秒，約占 4.2%。主要 CPU 開銷含 Softmax、Add、Mul 與正規化相關算子。這份模型的前饋層使用融合的 ReLU，沒有獨立 GELU。上方的資源與時序資料只對應 64 KiB 的 v1，後續 256 KiB 實作見[擴充版紀錄](../tools/attention/v4/README.md)。

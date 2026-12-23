@@ -1,0 +1,5 @@
+stock 2 x 5 runner PASS
+stock 25 x 358 PASS, live bytes/sample 21907421
+old 2 x 5 runner PASS
+old 25 x 358 PASS, live bytes/sample 11086301
+PASS Mac only /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/GEMM-kernels-v5/regression

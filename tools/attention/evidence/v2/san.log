@@ -1,0 +1,49 @@
+$ Platform/build/attention/audit-FIXED-LUT-TAIL-LAYOUT-NORM-san Platform/sw/models/bert_medium_int8.tflite Platform/build/attention/v1.trace compare 5 51
+LUT_TEST layer=1 inputs=256 classes=3 histograms=8001 orders=3 bytes=3000375 PASS
+LUT_TEST layer=4 inputs=256 classes=2 histograms=126 orders=3 bytes=47250 PASS
+SETUP_US 247875
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+INTERNAL sample=0 bytes=5633000 shared_heads=12
+TRACE_OK sample=0 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+INTERNAL sample=1 bytes=5633000 shared_heads=12
+TRACE_OK sample=1 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+INTERNAL sample=2 bytes=5633000 shared_heads=13
+TRACE_OK sample=2 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+INTERNAL sample=3 bytes=5633000 shared_heads=12
+TRACE_OK sample=3 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+INTERNAL sample=4 bytes=5633000 shared_heads=12
+TRACE_OK sample=4 ops=358 ignored=104 partial=36 live=11086301 total=21907421 poison=51
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUNDED_FLOAT_BYTE_MATCH 0/5 (separate diagnostic)

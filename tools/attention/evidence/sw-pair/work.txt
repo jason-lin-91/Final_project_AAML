@@ -1,0 +1,10 @@
+original 890 score rows 40000 MAC 16369955840 reduction % 0.0
+six 350 score rows 10000 MAC 12948700160 reduction % 20.8996
+tail 350 score rows 10000 MAC 11648465920 reduction % 28.84241
+latest 350 score rows 10000 MAC 11587953920 reduction % 29.21206
+cache 350 score rows 10000 MAC 11587953920 reduction % 29.21206
+sum 350 score rows 10000 MAC 11587953920 reduction % 29.21206
+matrix 321 score rows 4195 MAC 11541513920 reduction % 29.49575
+both 321 score rows 4195 MAC 11541513920 reduction % 29.49575
+Two FFN matrices MAC share 79.58684%
+Remaining flat rows 2765, MAC 22120000, share 0.191656%

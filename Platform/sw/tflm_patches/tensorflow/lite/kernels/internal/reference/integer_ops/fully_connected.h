@@ -150,16 +150,14 @@ inline void FullyConnected(
     const uint32_t ldc =
         (batches == 1) ? (((uint32_t)output_depth + 3u) & ~3u)
                        : (uint32_t)output_depth;
-    npu_gemm(input_data, (uint32_t)accum_depth,
-             filter_data, (uint32_t)accum_depth,
-             output_data, ldc,
-             bias_data,
-             (uint32_t)batches, (uint32_t)output_depth, (uint32_t)accum_depth,
-             input_offset, filter_offset,
-             output_multiplier, output_shift,
-             output_offset, output_activation_min, output_activation_max,
-             NPU_CTRL_FC);
-    return;
+    const NpuGemmResult result = npu_gemm_checked(
+        input_data, (uint32_t)accum_depth, filter_data, (uint32_t)accum_depth,
+        output_data, ldc, bias_data, (uint32_t)batches, (uint32_t)output_depth,
+        (uint32_t)accum_depth, input_offset, filter_offset,
+        output_multiplier, output_shift,
+        output_offset, output_activation_min, output_activation_max, NPU_CTRL_FC);
+    if (result.ok) return;
+    // Recompute all rows below, including any partially written chunk.
   }
 #endif
 

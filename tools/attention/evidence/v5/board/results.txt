@@ -1,0 +1,29 @@
+control PASS 5/5 [215873213, 215884480, 215802720, 215819602, 215688304, 1079068319] seconds 16.601051061538463 clean decimals True
+embed PASS 5/5 [175570129, 175524576, 175517189, 175561362, 175628599, 877801855] seconds 13.504643923076923 clean decimals False
+profile PASS 5/5 [175702128, 175664651, 175657413, 175670991, 175746125, 878441308] seconds 13.514481661538461 clean decimals False
+Control 16.601051s -> embed 13.504644s (3.096407s saved, 18.652%, 1.22928x)
+Diagnostic changes vs embed: +0.009838 s, +0.0728%
+Disjoint totals
+14 post-projection norms            358405455 cycles, 5.513930s, 40.800%
+matrix (setup+start+wait)           341816920 cycles, 5.258722s, 38.912%
+attention outside matrix commands   141437134 cycles, 2.175956s, 16.101%
+input norm (6-16)                   26922533 cycles, 0.414193s, 3.065%
+other ops                           8663480 cycles, 0.133284s, 0.986%
+interpreter outside ops             1195786 cycles, 0.018397s, 0.136%
+Within normalization only
+norm_affine                         135773202 cycles, 2.088818s, 15.456%
+norm_residual_mean                  126405788 cycles, 1.944704s, 14.390%
+norm_variance_inv                   72575261 cycles, 1.116542s, 8.262%
+other in fused ranges               28282936 cycles, 0.435122s, 3.220%
+norm_gain_center                    22290801 cycles, 0.342935s, 2.538%
+Within matrix commands only
+expand                              145853379 cycles, 2.243898s, 16.604%
+shrink                              104515128 cycles, 1.607925s, 11.898%
+V                                   41999911 cycles, 0.646152s, 4.781%
+QK                                  20947792 cycles, 0.322274s, 2.385%
+projection                          14615811 cycles, 0.224859s, 1.664%
+scores                              10499843 cycles, 0.161536s, 1.195%
+context                             2694372 cycles, 0.041452s, 0.307%
+classifier                          690684 cycles, 0.010626s, 0.079%
+Logical MAC by role {'V': 1310720000, 'projection': 335544320, 'expand': 4592762880, 'shrink': 4592762880, 'QK': 655360000, 'scores': 80000000, 'context': 19488000, 'classifier': 1315840}
+Reference hit fraction weighted by mean time in each op, gain + affine only. This is exposed time, NOT predicted savings. 1.435109s

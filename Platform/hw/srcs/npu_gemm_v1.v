@@ -130,7 +130,7 @@ module npu_gemm_v1 #(
     reg signed [31:0] reg_mul, reg_shift;
     reg signed [31:0] reg_out_off;
     reg signed [15:0] reg_act_min, reg_act_max;
-    reg [3:0]  reg_ctrl;
+    reg [4:0]  reg_ctrl;
 
     // Latched job registers (active during background execution)
     reg [15:0] job_M, job_N, job_K;
@@ -141,6 +141,7 @@ module npu_gemm_v1 #(
     reg [31:0] job_B_addr, job_ldb;
     reg [31:0] job_C_addr, job_ldc;
     reg [31:0] job_bias_addr;
+    reg        job_overlap;       // SET_CTRL[4], latched alongside the job
     reg signed [9:0]  job_offA, job_offB;
     reg signed [31:0] job_mul, job_shift;
     reg signed [31:0] job_out_off;
@@ -330,6 +331,11 @@ module npu_gemm_v1 #(
     localparam [3:0] G_COMP        = 4'd7;
     localparam [3:0] G_DRAIN       = 4'd8;
     localparam [3:0] G_DRAIN_WAIT  = 4'd9;
+
+    // The store engine owns c_tile_q from handoff until the last BRESP.
+    // It can run concurrently with the next M tile's systolic array, but
+    // never with an AXI read, a change to cur_n_valid, or a new drain.
+    localparam [3:0] W_IDLE        = 4'd0;
     localparam [3:0] G_WR_INIT     = 4'd10;
     localparam [3:0] G_WR_AW       = 4'd11;
     localparam [3:0] G_WR_W        = 4'd12;
@@ -356,12 +362,19 @@ module npu_gemm_v1 #(
     reg [8:0]  dma_burst_len;   // 1..256
     reg [A_ADDR_W-1:0] dma_a_row_base; // (dma_row_idx >> 3) * job_K_words
 
+    // K counters are unsigned, at most 512 words. Resize by assignment:
+    // a direct [A_ADDR_W-1:0] slice reads past bit 10 on 128/256 KiB A.
+    wire [A_ADDR_W-1:0] a_word_offset = dma_word_idx;
+    wire [A_ADDR_W-1:0] a_row_words   = job_K_words;
+
     // Compute & drain counters
     reg [12:0] comp_cyc;
     reg [12:0] comp_last;       // job_K + 13
     reg [2:0]  dr_wait_cnt;
 
     // C writeback counters
+    reg [3:0]  wr_state;
+    reg [3:0]  wr_m_valid; // producer may advance to a shorter M tile
     reg [2:0]  wr_row_idx;
     reg [31:0] wr_row_addr;
     reg [31:0] wr_cur_addr;
@@ -426,7 +439,7 @@ module npu_gemm_v1 #(
             reg_out_off     <= 32'sd0;
             reg_act_min     <= -16'sd128;
             reg_act_max     <= 16'sd127;
-            reg_ctrl        <= 4'b0101;
+            reg_ctrl        <= 5'b00101;
             err_r[1:0]      <= 2'b00;
         end else begin
             cmd_done  <= 1'b0;
@@ -441,7 +454,7 @@ module npu_gemm_v1 #(
                                 reg_M         <= 16'd0;
                                 reg_N         <= 16'd0;
                                 reg_K         <= 16'd0;
-                                reg_ctrl      <= 4'b0101;
+                                reg_ctrl      <= 5'b00101;
                                 err_r[1:0]    <= 2'b00;
                                 cmd_out       <= 32'd0;
                                 cmd_done      <= 1'b1;
@@ -496,7 +509,7 @@ module npu_gemm_v1 #(
                                 cmd_done    <= 1'b1;
                             end
                             OP_SET_CTRL: begin
-                                reg_ctrl <= cmd_rs1[3:0];
+                                reg_ctrl <= cmd_rs1[4:0];
                                 cmd_out  <= 32'd0;
                                 cmd_done <= 1'b1;
                             end
@@ -662,6 +675,7 @@ module npu_gemm_v1 #(
             job_C_addr        <= 32'd0;
             job_ldc           <= 32'd0;
             job_bias_addr     <= 32'd0;
+            job_overlap       <= 1'b0;
             job_offA          <= 10'sd0;
             job_offB          <= 10'sd0;
             job_mul           <= 32'sd0;
@@ -724,6 +738,8 @@ module npu_gemm_v1 #(
             dr_c              <= 3'd0;
             dr_wait_cnt       <= 3'd0;
 
+            wr_state          <= W_IDLE;
+            wr_m_valid        <= 4'd0;
             wr_row_idx        <= 3'd0;
             wr_row_addr       <= 32'd0;
             wr_cur_addr       <= 32'd0;
@@ -770,6 +786,7 @@ module npu_gemm_v1 #(
                         job_C_addr        <= reg_C_addr;
                         job_ldc           <= reg_ldc;
                         job_bias_addr     <= reg_bias_addr;
+                        job_overlap       <= reg_ctrl[4];
                         job_offA          <= reg_offA[9:0];
                         job_offB          <= reg_offB[9:0];
                         job_mul           <= reg_mul;
@@ -818,7 +835,7 @@ module npu_gemm_v1 #(
                         if (dma_target == 2'd0) begin
                             // Write to A bank (dma_row_idx[2:0])
                             a_we    <= (8'd1 << dma_row_idx[2:0]);
-                            a_waddr <= dma_a_row_base + dma_word_idx[A_ADDR_W-1:0];
+                            a_waddr <= dma_a_row_base + a_word_offset;
                             a_wdata <= M_AXI_RDATA;
                         end else if (dma_target == 2'd1) begin
                             // Write to Bias register file
@@ -858,7 +875,7 @@ module npu_gemm_v1 #(
                                 dma_rem_words     <= job_K_words;
                                 dma_word_idx      <= 11'd0;
                                 if ((dma_target == 2'd0) && (dma_row_idx[2:0] == 3'd7)) begin
-                                    dma_a_row_base <= dma_a_row_base + job_K_words[A_ADDR_W-1:0];
+                                    dma_a_row_base <= dma_a_row_base + a_row_words;
                                 end
                                 g_state           <= G_DMA_RD_INIT;
                             end else if (dma_target == 2'd0) begin
@@ -912,7 +929,9 @@ module npu_gemm_v1 #(
                 // ------------------------------------------------------------
                 // Inner M-tile loop (reuses A in BRAM across all nb)
                 // ------------------------------------------------------------
-                G_MB_INIT: begin
+                // Serial mode waits for the final B response of each tile.
+                // With overlap, only the next M block may start early.
+                G_MB_INIT: if (job_overlap || wr_state == W_IDLE) begin
                     if (cur_mb < job_num_mb) begin
                         cur_m_valid <= (({8'd0, cur_m_base} + 16'd8) <= job_M) ? 4'd8 : (job_M[3:0] - cur_m_base[3:0]);
                         sa_clear    <= 1'b1;
@@ -921,7 +940,8 @@ module npu_gemm_v1 #(
                         comp_cyc    <= 13'd0;
                         comp_last   <= job_K[12:0] + 13'd13;
                         g_state     <= G_COMP_PRE;
-                    end else begin
+                    end else if (wr_state == W_IDLE) begin
+                        // Wait for all rows before loading the next B tile.
                         cur_nb     <= cur_nb + 10'd1;
                         cur_n_base <= cur_n_base + 16'd8;
                         g_state    <= G_NB_INIT;
@@ -968,7 +988,9 @@ module npu_gemm_v1 #(
                 // ------------------------------------------------------------
                 // Drain 8x8 accumulators through bias + npu_requant -> c_tile_q
                 // ------------------------------------------------------------
-                G_DRAIN: begin
+                // A slow writeback stalls here with the new accumulators
+                // held in the PE array. Do not overwrite the previous C.
+                G_DRAIN: if (wr_state == W_IDLE) begin
                     // sa_rd_r/c = dr_r/c combinationally -> sa_rd_acc & dr_v1/r1/c1 latch together
                     dr_v1 <= 1'b1;
                     dr_r1 <= dr_r;
@@ -991,15 +1013,24 @@ module npu_gemm_v1 #(
                     if (dr_wait_cnt == 3'd0) begin
                         wr_row_idx  <= 3'd0;
                         wr_row_addr <= job_C_addr + {24'd0, cur_m_base} * job_ldc + {16'd0, cur_n_base};
-                        g_state     <= G_WR_INIT;
+                        wr_m_valid  <= cur_m_valid;
+                        wr_state    <= G_WR_INIT;
+                        cur_mb        <= cur_mb + 5'd1;
+                        cur_m_base    <= cur_m_base + 8'd8;
+                        cur_a_mb_base <= cur_a_mb_base + a_row_words;
+                        g_state       <= G_MB_INIT;
                     end else begin
                         dr_wait_cnt <= dr_wait_cnt - 3'd1;
                     end
                 end
 
-                // ------------------------------------------------------------
-                // Write m_valid rows of c_tile_q to DDR via AXI4 with WSTRB
-                // ------------------------------------------------------------
+                default: g_state <= G_IDLE;
+            endcase
+
+            // G_DRAIN_WAIT transfers ownership only while W_IDLE.
+            // cur_n_valid remains pinned through the entire inner M loop.
+            case (wr_state)
+                W_IDLE: begin end
                 G_WR_INIT: begin
                     wr_cur_addr <= wr_row_addr;
                     wr_need_w1  <= (cur_n_valid > 4'd4);
@@ -1028,7 +1059,7 @@ module npu_gemm_v1 #(
                         wr_second_split <= 1'b0;
                         wr_beat_idx     <= 1'b0;
                     end
-                    g_state <= G_WR_AW;
+                    wr_state <= G_WR_AW;
                 end
 
                 G_WR_AW: begin
@@ -1038,7 +1069,7 @@ module npu_gemm_v1 #(
                         M_AXI_WDATA   <= wr_beat_idx ? c_word1 : c_word0;
                         M_AXI_WSTRB   <= wr_beat_idx ? strb_w1 : strb_w0;
                         M_AXI_WLAST   <= wr_two_beat ? 1'b0 : 1'b1;
-                        g_state       <= G_WR_W;
+                        wr_state       <= G_WR_W;
                     end
                 end
 
@@ -1052,7 +1083,7 @@ module npu_gemm_v1 #(
                         end else begin
                             M_AXI_WVALID <= 1'b0;
                             M_AXI_WLAST  <= 1'b0;
-                            g_state      <= G_WR_B;
+                            wr_state      <= G_WR_B;
                         end
                     end
                 end
@@ -1067,22 +1098,18 @@ module npu_gemm_v1 #(
                             M_AXI_AWADDR    <= wr_cur_addr + 32'd4;
                             M_AXI_AWLEN     <= 8'd0;
                             M_AXI_AWVALID   <= 1'b1;
-                            g_state         <= G_WR_AW;
-                        end else if ({1'b0, wr_row_idx} + 4'd1 < cur_m_valid) begin
+                            wr_state         <= G_WR_AW;
+                        end else if ({1'b0, wr_row_idx} + 4'd1 < wr_m_valid) begin
                             wr_row_idx  <= wr_row_idx + 3'd1;
                             wr_row_addr <= wr_row_addr + job_ldc;
-                            g_state     <= G_WR_INIT;
+                            wr_state     <= G_WR_INIT;
                         end else begin
-                            // Finished current (mb, nb) tile
-                            cur_mb        <= cur_mb + 5'd1;
-                            cur_m_base    <= cur_m_base + 8'd8;
-                            cur_a_mb_base <= cur_a_mb_base + job_K_words[A_ADDR_W-1:0];
-                            g_state       <= G_MB_INIT;
+                            wr_state <= W_IDLE;
                         end
                     end
                 end
 
-                default: g_state <= G_IDLE;
+                default: wr_state <= W_IDLE;
             endcase
         end
     end

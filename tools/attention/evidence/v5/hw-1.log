@@ -1,0 +1,22 @@
+FSM vs RTL PASS tiny 939 939
+FSM vs RTL PASS odd 2319 2157
+FSM vs RTL PASS maxrow 2584 2329
+FSM vs RTL PASS expand16 38731 37529
+FSM vs RTL PASS score 52188 42580
+FSM vs RTL PASS shrink16 142415 141213
+FSM vs RTL PASS expand16_slow 44755 37769
+FSM vs RTL PASS shrink16_slow 148439 141453
+FSM vs RTL PASS expand 2889497 2735777
+FSM vs RTL PASS shrink 2553811 2515381
+PASS 16 benchmark pairs, 3 capacity checks, 4 rejected defects, elaboration, unmodified baseline and patch.
+PASS FFN accounting
+PASS patch equals simulated RTL
+row1 base 0.2s M=1 N=125 K=64 pad=0 bias=0 delay=0 mode=0 fault=0 cycles=3888 overlap=0 blocked=0 work=1248 ack=17 bytes=125
+row1 overlap 0.2s M=1 N=125 K=64 pad=0 bias=0 delay=0 mode=0 fault=0 cycles=3888 overlap=0 blocked=0 work=1248 ack=17 bytes=125
+row4 base 0.2s M=4 N=125 K=64 pad=0 bias=0 delay=0 mode=0 fault=0 cycles=4557 overlap=0 blocked=0 work=1248 ack=65 bytes=500
+row4 overlap 0.2s M=4 N=125 K=64 pad=0 bias=0 delay=0 mode=0 fault=0 cycles=4557 overlap=0 blocked=0 work=1248 ack=65 bytes=500
+row59 overlap 1.2s M=59 N=125 K=64 pad=0 bias=0 delay=0 mode=0 fault=0 cycles=21972 overlap=4260 blocked=0 work=9984 ack=946 bytes=7375
+row59 base 1.3s M=59 N=125 K=64 pad=0 bias=0 delay=0 mode=0 fault=0 cycles=26456 overlap=0 blocked=0 work=9984 ack=946 bytes=7375
+row124 base 2.4s M=124 N=125 K=64 pad=0 bias=0 delay=0 mode=0 fault=0 cycles=51965 overlap=0 blocked=0 work=19968 ack=1988 bytes=15500
+row124 overlap 2.2s M=124 N=125 K=64 pad=0 bias=0 delay=0 mode=0 fault=0 cycles=42357 overlap=9128 blocked=0 work=19968 ack=1988 bytes=15500
+PASS 4 paired workloads /Users/hsun/.codex/.chatgpt-projects/g-p-6aae32489a708191ab1eea6bb2cabda7/work/GEMM-kernels-v5/hw-1/GEMM-kernels-v5/rtl/small

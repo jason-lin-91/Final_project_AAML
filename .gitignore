@@ -3,7 +3,7 @@ utils_1/
 *.git/
 .Xil/
 build/
-Platform/sw/project.mk
+Platform/sw/project.local.mk
 Platform/hw/srcs/sources_1/bd/MMIO/ipshared/
 vivado*.jou
 vivado*.log

@@ -1,0 +1,2 @@
+$ c++ -std=c++11 -fno-rtti -fno-exceptions -fsyntax-only -DATTENTION_FIXED=1 -DATTENTION_LUT=1 -DATTENTION_TAIL=1 Platform/sw/project/attention.cc Platform/sw/project/attention_lut.cc
+PASS no-model translation units

@@ -108,7 +108,10 @@ C[m][n] = clamp( Requant( Σ_k (A[m][k] + offA) · (B[n][k] + offB) + bias[n] ) 
 | 0 | 對 A 範圍做 CMO **writeback**（CPU 剛寫過的 activation） | 1 |
 | 1 | 對 B 範圍做 CMO writeback（權重唯讀，通常不需要；BMM 的 B 是 activation，要開） | 0 |
 | 2 | 對 C 範圍做 CMO：整條 line 都在 C 內 → **invalidate**；只有部分在 C 內 → **flush**（沿用 Lab 5 `OP_STORE_C` 的作法） | 1 |
-| 3 | 🔶v2 B 為 `[K][N]` 排列（省掉軟體 transpose） | 0 |
+| 3 | 保留給 v2 的 B 轉置，V6 忽略 | 0 |
+| 4 | V6 在同一 N 區塊中，前一塊寫回可與下一塊 M 的計算重疊 | reset 0，V6 軟體送 1 |
+
+V6 的 WAIT 仍等到最後寫回確認，寫入停滯時禁止覆寫輸出暫存。正規化走另一組 funct3=5，[操作與資料格式](../tools/attention/v6/README.md)。
 
 `STATUS.err`：bit8 = 位址／stride 未對齊、bit9 = 維度超過上限（含 M×K > `CAP`）、bit10 = AXI 回應錯誤。
 

@@ -1,0 +1,34 @@
+{
+  "cache": {
+    "five_jobs": 350,
+    "five_mac": 11587953920,
+    "all_jobs": 1750,
+    "all_mac": 57924889600,
+    "public_hits": 5565,
+    "public_aligned": 0
+  },
+  "sum": {
+    "five_jobs": 350,
+    "five_mac": 11587953920,
+    "all_jobs": 1750,
+    "all_mac": 57924889600,
+    "public_hits": 5565,
+    "public_aligned": 9375
+  },
+  "matrix": {
+    "five_jobs": 321,
+    "five_mac": 11541513920,
+    "all_jobs": 1598,
+    "all_mac": 57696481600,
+    "public_hits": 5565,
+    "public_aligned": 0
+  },
+  "both": {
+    "five_jobs": 321,
+    "five_mac": 11541513920,
+    "all_jobs": 1598,
+    "all_mac": 57696481600,
+    "public_hits": 5565,
+    "public_aligned": 9375
+  }
+}

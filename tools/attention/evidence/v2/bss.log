@@ -1,0 +1,8 @@
+Platform/build/attention/timing-FIXED-LUT-TAIL
+	Section __bss: 8153184 (zerofill)
+Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT
+	Section __bss: 8172432 (zerofill)
+Platform/build/attention/timing-FIXED-LUT-TAIL-LAYOUT-NORM
+	Section __bss: 8442928 (zerofill)
+Platform/build/attention/timing-FIXED-LUT-TAIL-NORM
+	Section __bss: 8423696 (zerofill)

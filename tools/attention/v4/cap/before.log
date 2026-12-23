@@ -1,0 +1,9 @@
+Baseline 3e32491202170a810f4503caf7e7bfd4fbf3a792
+old.v:821: warning: Part select [12:0] is selecting after the vector dma_word_idx[10:0].
+old.v:821:        : Replacing the out of bound bits with 'bx.
+old.v:861: warning: Part select [12:0] is selecting after the vector job_K_words[10:0].
+old.v:861:        : Replacing the out of bound bits with 'bx.
+old.v:1079: warning: Part select [12:0] is selecting after the vector job_K_words[10:0].
+old.v:1079:        : Replacing the out of bound bits with 'bx.
+FATAL: cap_tb.sv:45: A bank/address mismatch at word 0
+       Time: 161785000  Scope: cap_tb

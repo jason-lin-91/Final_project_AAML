@@ -1,0 +1,50 @@
+public groups 35 columns 71680 nz 768322 out_bytes 2240000 constant_FFN2 12
+  hidden zero density (%) 91.42
+  active 28240 MAC saved 2780160000 pct 60.603
+  packed_k 28288 MAC saved 2777088000 pct 60.536
+  k4 56096 MAC saved 997376000 pct 21.741
+  k16 70432 MAC saved 79872000 pct 1.741
+  k64 71680 MAC saved 0 pct 0.000
+  pre_original 71608 MAC saved 4608000 pct 0.100
+  pre_bias 71644 MAC saved 2304000 pct 0.050
+  pre_beta 71008 MAC saved 43008000 pct 0.938
+  pre_gamma 71108 MAC saved 36608000 pct 0.798
+  original cmd cycles 102185040 s 1.5720775384615384 scan bytes 8960000 written packed bytes 18019456
+  comp-only credit 44433408 s 0.6835908923076923 budget cycles/packed-byte 2.466
+  lower bound new command 36213536 max headroom 65971504 s 1.0149462153846154 cycles/packed-byte 3.661
+synthetic groups 140 columns 286720 nz 2905944 out_bytes 8960000 constant_FFN2 68
+  hidden zero density (%) 91.89
+  active 105114 MAC saved 11622784000 pct 63.339
+  packed_k 105316 MAC saved 11609856000 pct 63.269
+  k4 214632 MAC saved 4613632000 pct 25.142
+  k16 280128 MAC saved 421888000 pct 2.299
+  k64 286720 MAC saved 0 pct 0.000
+  pre_original 286412 MAC saved 19712000 pct 0.107
+  pre_bias 286628 MAC saved 5888000 pct 0.032
+  pre_beta 284096 MAC saved 167936000 pct 0.915
+  pre_gamma 284692 MAC saved 129792000 pct 0.707
+all groups 175 columns 358400 nz 3674266 out_bytes 11200000 constant_FFN2 80
+  hidden zero density (%) 91.8
+  active 133354 MAC saved 14402944000 pct 62.792
+  packed_k 133604 MAC saved 14386944000 pct 62.722
+  k4 270728 MAC saved 5611008000 pct 24.462
+  k16 350560 MAC saved 501760000 pct 2.188
+  k64 358400 MAC saved 0 pct 0.000
+  pre_original 358020 MAC saved 24320000 pct 0.106
+  pre_bias 358272 MAC saved 8192000 pct 0.036
+  pre_beta 355104 MAC saved 210944000 pct 0.920
+  pre_gamma 355800 MAC saved 166400000 pct 0.725
+publicLayer5 groups 5 columns 10240 nz 41227 out_bytes 320000 constant_FFN2 3
+  hidden zero density (%) 96.78
+  active 2221 MAC saved 513216000 pct 78.311
+  packed_k 2228 MAC saved 512768000 pct 78.242
+  k4 6204 MAC saved 258304000 pct 39.414
+  k16 9744 MAC saved 31744000 pct 4.844
+  k64 10240 MAC saved 0 pct 0.000
+  pre_original 10220 MAC saved 1280000 pct 0.195
+  pre_bias 10240 MAC saved 0 pct 0.000
+  pre_beta 10180 MAC saved 3840000 pct 0.586
+  pre_gamma 10192 MAC saved 3072000 pct 0.469
+  original cmd cycles 14601266 s 0.22463486153846154 scan bytes 1280000 written packed bytes 1419236
+  comp-only credit 8204288 s 0.12621981538461538 budget cycles/packed-byte 5.781
+  lower bound new command 3027961 max headroom 11573305 s 0.17805084615384614 cycles/packed-byte 8.155

@@ -1,0 +1,87 @@
+$ Platform/build/attention/audit-LUT-LAYOUT Platform/sw/models/bert_medium_int8.tflite Platform/build/attention/v1.trace compare 25 -1
+SETUP_US 118139
+Loading attention mask for public_test_0...
+Loading input IDs for public_test_0...
+Output[0]: Actual=0.076653, Golden=0.076653 [PASS]
+Output[1]: Actual=0.204408, Golden=0.204408 [PASS]
+[Status] public_test_0: ALL OUTPUTS PASS.
+
+INTERNAL sample=0 bytes=250000 shared_heads=12
+TRACE_OK sample=0 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+Loading attention mask for public_test_1...
+Loading input IDs for public_test_1...
+Output[0]: Actual=0.101352, Golden=0.101352 [PASS]
+Output[1]: Actual=0.186522, Golden=0.186522 [PASS]
+[Status] public_test_1: ALL OUTPUTS PASS.
+
+INTERNAL sample=1 bytes=250000 shared_heads=12
+TRACE_OK sample=1 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+Loading attention mask for public_test_2...
+Loading input IDs for public_test_2...
+Output[0]: Actual=0.017034, Golden=0.017033 [PASS]
+Output[1]: Actual=0.096242, Golden=0.096242 [PASS]
+[Status] public_test_2: ALL OUTPUTS PASS.
+
+INTERNAL sample=2 bytes=250000 shared_heads=13
+TRACE_OK sample=2 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+Loading attention mask for public_test_3...
+Loading input IDs for public_test_3...
+Output[0]: Actual=0.094539, Golden=0.094539 [PASS]
+Output[1]: Actual=0.215480, Golden=0.215480 [PASS]
+[Status] public_test_3: ALL OUTPUTS PASS.
+
+INTERNAL sample=3 bytes=250000 shared_heads=12
+TRACE_OK sample=3 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+Loading attention mask for public_test_4...
+Loading input IDs for public_test_4...
+Output[0]: Actual=0.030661, Golden=0.030661 [PASS]
+Output[1]: Actual=0.160120, Golden=0.160120 [PASS]
+[Status] public_test_4: ALL OUTPUTS PASS.
+
+INTERNAL sample=4 bytes=250000 shared_heads=12
+TRACE_OK sample=4 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=5 bytes=250000 shared_heads=13
+TRACE_OK sample=5 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=6 bytes=250000 shared_heads=13
+TRACE_OK sample=6 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=7 bytes=250000 shared_heads=13
+TRACE_OK sample=7 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=8 bytes=250000 shared_heads=13
+TRACE_OK sample=8 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=9 bytes=250000 shared_heads=13
+TRACE_OK sample=9 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=10 bytes=250000 shared_heads=13
+TRACE_OK sample=10 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=11 bytes=250000 shared_heads=13
+TRACE_OK sample=11 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=12 bytes=250000 shared_heads=13
+TRACE_OK sample=12 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=13 bytes=250000 shared_heads=13
+TRACE_OK sample=13 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=14 bytes=250000 shared_heads=13
+TRACE_OK sample=14 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=15 bytes=250000 shared_heads=13
+TRACE_OK sample=15 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=16 bytes=250000 shared_heads=13
+TRACE_OK sample=16 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=17 bytes=250000 shared_heads=13
+TRACE_OK sample=17 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=18 bytes=250000 shared_heads=13
+TRACE_OK sample=18 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=19 bytes=250000 shared_heads=13
+TRACE_OK sample=19 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=20 bytes=250000 shared_heads=13
+TRACE_OK sample=20 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=21 bytes=250000 shared_heads=13
+TRACE_OK sample=21 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=22 bytes=250000 shared_heads=13
+TRACE_OK sample=22 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=23 bytes=250000 shared_heads=12
+TRACE_OK sample=23 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+INTERNAL sample=24 bytes=250000 shared_heads=13
+TRACE_OK sample=24 ops=358 ignored=14 partial=0 live=20645421 total=21907421 poison=-1
+
+========== Summary ==========
+Total PASS: 5
+Total FAIL: 0
+ROUNDED_FLOAT_BYTE_MATCH 0/5 (separate diagnostic)

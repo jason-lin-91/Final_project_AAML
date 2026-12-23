@@ -1,0 +1,2 @@
+$ Platform/build/attention/tail_test
+PASS first_row: mixed rank, shared dims, alias, rollback, kernel error
